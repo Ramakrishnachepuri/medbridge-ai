@@ -128,5 +128,43 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE CITY CLINIC, BENGALURU Seen - review\n",
+   92
+  ],
+  [
+   "Diagnosis: Acute gastroenteritis\n",
+   96
+  ],
+  [
+   "Rx\n",
+   95
+  ],
+  [
+   "Advice: ORS after every loose stool. Review if blood in stool.\n",
+   94
+  ],
+  [
+   "Signature\n",
+   92
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ],
+  [
+   "SR,\n",
+   0
+  ],
+  [
+   "S) Wry (ED)\n",
+   17
+  ],
+  [
+   "Tien\n",
+   26
+  ]
  ]
 }

@@ -66,5 +66,63 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE REGIONAL MEDICAL CENTER, DEPARTMENT OF IMAGING\n",
+   95
+  ],
+  [
+   "Department of Radiology Seen - review\n\n",
+   93
+  ],
+  [
+   "INDICATION:\n\n",
+   93
+  ],
+  [
+   "Cough.\n\n",
+   95
+  ],
+  [
+   "TECHNIQUE:\n\n",
+   96
+  ],
+  [
+   "PA and lateral views of the chest.\n\n",
+   96
+  ],
+  [
+   "FINDINGS:\n\n",
+   95
+  ],
+  [
+   "The lungs are clear. No pleural effusion or pneumothorax.\n\n",
+   94
+  ],
+  [
+   "Heart size is normal.\n\n",
+   95
+  ],
+  [
+   "IMPRESSION:\n\n",
+   95
+  ],
+  [
+   "No acute cardiopulmonary abnormality.\n\n",
+   96
+  ],
+  [
+   "Dr. H. Example, MD (Radiodiagnosis)\n\n",
+   92
+  ],
+  [
+   "Consultant Radiologist\n\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
  ]
 }

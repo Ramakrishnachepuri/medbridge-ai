@@ -53,5 +53,19 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "ero.\n",
+   40
+  ],
+  [
+   "Rx.\n",
+   75
+  ],
+  [
+   "SONTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   91
+  ]
  ]
 }

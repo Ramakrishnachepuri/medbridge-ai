@@ -205,5 +205,15 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Test Name InRange Out Of Range Reference Range Lab\n\n",
+   81
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
  ]
 }

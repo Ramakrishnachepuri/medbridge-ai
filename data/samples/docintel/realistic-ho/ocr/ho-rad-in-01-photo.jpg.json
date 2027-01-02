@@ -83,5 +83,63 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED, !\n",
+   92
+  ],
+  [
+   "Department of Radiology Seen - et\n",
+   89
+  ],
+  [
+   "CT BRAIN (PLAIN)\n",
+   96
+  ],
+  [
+   "CLINICAL HISTORY:\n",
+   94
+  ],
+  [
+   "Sudden weakness of right arm and leg.\n",
+   95
+  ],
+  [
+   "TECHNIQUE:\n",
+   96
+  ],
+  [
+   "Non contrast axial sections of the brain.\n",
+   94
+  ],
+  [
+   "FINDINGS:\n",
+   96
+  ],
+  [
+   "IMPRESSION:\n",
+   95
+  ],
+  [
+   "Acute left gangliocapsular intracranial haemorrhage with midline shift\n",
+   93
+  ],
+  [
+   "Findings communicated to the treating doctor.\n",
+   96
+  ],
+  [
+   "Dr. H. Example, MD (Radiodiagnosis)\n",
+   93
+  ],
+  [
+   "Consultant Radiologist\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
  ]
 }

@@ -96,5 +96,47 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "( SAMPLE HISTOPATHOLOGY CEN IT RE (NABL, SYNTHETIC) il\n",
+   74
+  ],
+  [
+   "HISTOPATHOLOGY REPORT gi, pais\n\n",
+   63
+  ],
+  [
+   "Specimen: Endoscopic biopsy, gastric antrum\n\n",
+   95
+  ],
+  [
+   "Gross Description\n\n",
+   95
+  ],
+  [
+   "Microscopic Description:\n\n",
+   95
+  ],
+  [
+   "Sections show gastric mucosa with a tumour composed of atypical glands.\n\n",
+   95
+  ],
+  [
+   "Diagnosis:\n\n",
+   94
+  ],
+  [
+   "Dr. S. Example, MD (Pathology)\n",
+   91
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\n",
+   93
+  ],
+  [
+   "SUR\n",
+   28
+  ]
  ]
 }

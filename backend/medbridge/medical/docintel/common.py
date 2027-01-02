@@ -68,13 +68,14 @@ def base_confidence(source: str | None, ocr: float | None) -> float:
 class Ctx:
     base: float
     unsure: set[str]
+    picture: bool = False  # read from a photo or scan (OCR): the spirometry cross-cell and cross-row checks apply
 
     def is_unsure(self, line: str | None) -> bool:
         return bool(line) and bool(self.unsure) and flat(line) in self.unsure
 
 
 def ctx_of(source: str | None, ocr: float | None, unsure: list[str] | set[str] | None) -> Ctx:
-    return Ctx(base_confidence(source, ocr), {flat(u) for u in (unsure or [])})
+    return Ctx(base_confidence(source, ocr), {flat(u) for u in (unsure or [])}, source == "ocr")
 
 
 @dataclass

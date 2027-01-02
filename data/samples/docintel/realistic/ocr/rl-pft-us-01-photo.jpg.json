@@ -250,5 +250,35 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Seen - review\n\n",
+   90
+  ],
+  [
+   "Pulmonary Function Test Report Seen - reviet\n",
+   85
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-BD\n\n",
+   72
+  ],
+  [
+   "Meas Pred %Pred LLN Z-score Meas %Pred  %Chg\n\n",
+   71
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response.\n\n",
+   95
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
  ]
 }

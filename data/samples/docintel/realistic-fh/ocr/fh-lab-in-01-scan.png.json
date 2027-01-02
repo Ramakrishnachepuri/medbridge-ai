@@ -279,5 +279,39 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)\n",
+   95
+  ],
+  [
+   "DEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\n\n",
+   96
+  ],
+  [
+   "Code Investigation Result Flag Units Biological Ref. Interval Method\n\n",
+   83
+  ],
+  [
+   "+++ End of Report +++\n\n",
+   85
+  ],
+  [
+   "Dr. Q. Example, MD (Pathology) Consultant Pathologist\n\n",
+   91
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\n",
+   94
+  ],
+  [
+   "N\\A Veg\n\n",
+   49
+  ],
+  [
+   "a t/\n",
+   0
+  ]
  ]
 }

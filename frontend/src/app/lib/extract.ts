@@ -32,10 +32,18 @@ export type Draft = {
 };
 
 /** WS6: the lines whose lowest number-word confidence is under 60 (the threshold the review already uses). */
-export function uncertainLinesFrom(lineConfidence: Map<string, number> | null | undefined): string[] {
+/** A line with no digit (a narrative or pathology sentence, a heading) whose OCR line confidence is under this is
+ * marked "Check on paper" (WS6 part 2, calibrated on the development photos: misread section lines 21 to 66, clearly
+ * read ones 70 to 93). */
+export const TEXT_UNSURE_BELOW = 70;
+
+export function uncertainLinesFrom(lineConfidence: Map<string, number> | null | undefined, textLineConfidence?: Map<string, number> | null): string[] {
   const out: string[] = [];
   lineConfidence?.forEach((v, k) => {
     if (v < 60 && k.trim().length > 3) out.push(k.trim());
+  });
+  textLineConfidence?.forEach((v, k) => {
+    if (v < TEXT_UNSURE_BELOW && k.trim().length > 3) out.push(k.trim());
   });
   return out;
 }
@@ -151,7 +159,7 @@ export function valueRangeConfidence(words: OcrWord[], valueText: string, refTex
   return { value: words[i].confidence, range: rangeWords.length ? Math.min(...rangeWords.map((w) => w.confidence)) : null };
 }
 
-export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; wordConfidence?: Map<string, OcrWord[]> | null; ocrConfidence?: number | null }): Draft {
+export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; wordConfidence?: Map<string, OcrWord[]> | null; ocrConfidence?: number | null; textLineConfidence?: Map<string, number> | null }): Draft {
   const { meta } = parseText(text, opts.pages);
   const rows: DraftRow[] = [];
   const norm = normaliseText(text);
@@ -189,7 +197,7 @@ export function draftFromText(text: string, opts: { source: Draft["source"]; fil
     }
   }
   const d = normaliseDate(meta.report_date);
-  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method, text, uncertain: uncertainLinesFrom(opts.lineConfidence) };
+  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method, text, uncertain: uncertainLinesFrom(opts.lineConfidence, opts.textLineConfidence) };
 }
 
 export function emptyRow(): DraftRow {
@@ -277,7 +285,7 @@ export async function recognizeRaw(w: import("tesseract.js").Worker, image: Blob
 }
 
 /** OCR of one image; returns text plus each line's lowest number-word confidence. */
-export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<{ text: string; confidence: number; lineConfidence: Map<string, number>; wordConfidence: Map<string, OcrWord[]> }> {
+export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<{ text: string; confidence: number; lineConfidence: Map<string, number>; wordConfidence: Map<string, OcrWord[]>; textLineConfidence: Map<string, number> }> {
   const w = await getOcr(onProgress);
   currentProgress = onProgress;
   onProgress?.("ocr", 0);
@@ -287,6 +295,9 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Pro
     const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, { rotateAuto: true }, { text: true, blocks: true }));
     const lineConfidence = new Map<string, number>();
     const wordConfidence = new Map<string, OcrWord[]>();
+    // WS6 part 2: a line with no digit keeps its own line confidence, so a narrative or pathology section read from a
+    // photo carries one (a low one shows "Check on paper")
+    const textLineConfidence = new Map<string, number>();
     for (const b of data.blocks ?? [])
       for (const p of b.paragraphs)
         for (const l of p.lines) {
@@ -295,9 +306,9 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Pro
           if (nums.length) {
             lineConfidence.set(key, Math.min(...nums.map((x) => x.confidence)));
             wordConfidence.set(key, nums.map((x) => ({ text: normaliseText(x.text), confidence: x.confidence })));
-          }
+          } else if (/[A-Za-z]/.test(key)) textLineConfidence.set(key, l.confidence);
         }
-    return { text: data.text, confidence: data.confidence, lineConfidence, wordConfidence };
+    return { text: data.text, confidence: data.confidence, lineConfidence, wordConfidence, textLineConfidence };
   } finally {
     currentProgress = undefined;
   }
@@ -331,16 +342,18 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
     let text = "";
     const lc = new Map<string, number>();
     const wc = new Map<string, OcrWord[]>();
+    const tlc = new Map<string, number>();
     let conf = 0;
     for (const c of canvases) {
       const r = await ocrImage(c, onProgress);
       text += r.text + "\n";
       r.lineConfidence.forEach((v, k) => lc.set(k, v));
       r.wordConfidence.forEach((v, k) => wc.set(k, v));
+      r.textLineConfidence.forEach((v, k) => tlc.set(k, v));
       conf += r.confidence / canvases.length;
     }
-    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, wordConfidence: wc, ocrConfidence: Math.round(conf) });
-    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text, method: "pdf-ocr", ocrConfidence: Math.round(conf), uncertain: uncertainLinesFrom(lc) });
+    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, wordConfidence: wc, ocrConfidence: Math.round(conf), textLineConfidence: tlc });
+    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text, method: "pdf-ocr", ocrConfidence: Math.round(conf), uncertain: uncertainLinesFrom(lc, tlc) });
     return d;
   }
   if (kind === "png" || kind === "jpeg" || kind === "webp") {
@@ -350,8 +363,8 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
     } catch (e) {
       throw new ExtractError(/image|decode|read/i.test(String(e)) ? "image_damaged" : "ocr_failed", String(e));
     }
-    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, wordConfidence: r.wordConfidence, ocrConfidence: Math.round(r.confidence) });
-    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text: r.text, method: "ocr", ocrConfidence: Math.round(r.confidence), uncertain: uncertainLinesFrom(r.lineConfidence) });
+    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, wordConfidence: r.wordConfidence, ocrConfidence: Math.round(r.confidence), textLineConfidence: r.textLineConfidence });
+    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text: r.text, method: "ocr", ocrConfidence: Math.round(r.confidence), uncertain: uncertainLinesFrom(r.lineConfidence, r.textLineConfidence) });
     return d;
   }
   throw new ExtractError("unsupported");

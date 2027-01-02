@@ -4,5 +4,39 @@
  "confidence": 32,
  "text": "QO wives oe Cre py Cron\npa in yp ¢ MEDICAL \"MONARY pup\nrnc\nWon on Sr a a\nes oe —- Prog Why\n¥ Fey de A, py ade A i ]\nen he :\nNTN A \\\n\\\n",
  "numberLineConfidence": [],
- "numberWords": []
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "QO wives oe Cre py Cron\n",
+   11
+  ],
+  [
+   "pa in yp ¢ MEDICAL \"MONARY pup\n",
+   7
+  ],
+  [
+   "rnc\n",
+   21
+  ],
+  [
+   "Won on Sr a a\n",
+   26
+  ],
+  [
+   "es oe —- Prog Why\n",
+   12
+  ],
+  [
+   "¥ Fey de A, py ade A i ]\n",
+   44
+  ],
+  [
+   "en he :\n",
+   21
+  ],
+  [
+   "NTN A \\\n",
+   61
+  ]
+ ]
 }

@@ -218,5 +218,19 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Test Name InRange ~~ OutOf Range Reference Range Lab\n",
+   79
+  ],
+  [
+   "INN\\S { VE \\\n",
+   65
+  ],
+  [
+   "| snlEiep)\n",
+   1
+  ]
  ]
 }

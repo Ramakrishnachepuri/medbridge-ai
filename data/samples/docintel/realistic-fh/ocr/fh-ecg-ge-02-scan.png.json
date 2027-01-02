@@ -160,5 +160,35 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Sinus tachycardia\n",
+   96
+  ],
+  [
+   "ST elevation consider inferior injury or acute infarct\n",
+   96
+  ],
+  [
+   "Abnormal ECG\n",
+   96
+  ],
+  [
+   "Referred by: Dr. D. Example Unconfirmed\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ],
+  [
+   "INS VERIFIED\n",
+   66
+  ],
+  [
+   "SYNTHETIC\n",
+   96
+  ]
  ]
 }

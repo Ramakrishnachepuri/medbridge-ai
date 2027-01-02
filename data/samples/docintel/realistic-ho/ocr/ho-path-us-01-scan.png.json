@@ -36,5 +36,55 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)\n",
+   96
+  ],
+  [
+   "SURGICAL PATHOLOGY REPORT PL. discuss\n",
+   93
+  ],
+  [
+   "Specimen: Skin, left forearm, shave biopsy\n",
+   94
+  ],
+  [
+   "Final Diagnosis:\n",
+   94
+  ],
+  [
+   "Basal cell carcinoma, nodular type, peripheral margin involved.\n",
+   95
+  ],
+  [
+   "Microscopic Description:\n",
+   95
+  ],
+  [
+   "Nests of basaloid cells with peripheral palisading.\n",
+   94
+  ],
+  [
+   "Electronically signed by Sample Pathologist, MD\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ],
+  [
+   "Vi\n",
+   76
+  ],
+  [
+   "ANN ER IF IE, D\n",
+   63
+  ],
+  [
+   "THER\n",
+   40
+  ]
  ]
 }

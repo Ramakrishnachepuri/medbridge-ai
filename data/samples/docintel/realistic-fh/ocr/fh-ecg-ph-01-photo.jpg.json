@@ -116,5 +116,31 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "sinus rhythm\n",
+   90
+  ],
+  [
+   "First degree AV block\n",
+   95
+  ],
+  [
+   "Borderline ECG\n",
+   96
+  ],
+  [
+   "QTc calculated with Bazett formula\n",
+   89
+  ],
+  [
+   "Technician: S. Example Requested by: Dr. E. Example\n",
+   94
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
  ]
 }

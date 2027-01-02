@@ -43,6 +43,11 @@ export interface Section {
   confidence: number;
 }
 
+/** WS6 part 2: a section read with a confidence under this (a photo line the OCR was unsure of, or a poor photo) is
+ * shown as printed with "Check on paper" and is not used for any explanation. */
+export const SECTION_SURE_FROM = 0.5;
+export const sectionSure = (s: Section): boolean => s.confidence >= SECTION_SURE_FROM;
+
 export interface RxItem {
   line: string;
   name: string | null;
@@ -89,6 +94,11 @@ export interface MedDoc {
   /** WS6 part 2: read from a picture whose OCR page confidence is under POOR_PHOTO_BELOW, or whose type is unsure
    * (typeConfidence under 0.6 or "other"): the card shows the poor-photo or unsure-type safety line (device only) */
   quality?: { poorPhoto: boolean; typeUnsure: boolean; fromPicture: boolean };
+  /** WS6 part 2: a picture with no lab row read whose type is a lab report or unsure, but whose text has lab-like
+   * words (units, reference ranges, test names matched tolerantly): it may be a lab report. critical is the line a
+   * possible critical value raises (always "check_today": the value may be misread), null when none was found; the
+   * card then shows the possible-lab safety line. Never silent (device only). */
+  possibleLab?: { critical: "emergency" | "doctor_today" | "check_today" | null; tokens: number };
 }
 
 export type Lang = "en" | "te" | "hi";

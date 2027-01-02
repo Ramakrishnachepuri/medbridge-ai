@@ -49,5 +49,15 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "QO pr ; a sen ER\n",
+   13
+  ],
+  [
+   "br ok SN /\n",
+   43
+  ]
  ]
 }

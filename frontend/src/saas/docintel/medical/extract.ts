@@ -7,9 +7,11 @@ import type { Field, FieldStatus, RxItem, Section, SpiroCol, SpiroParam, SpiroRo
 export interface Ctx {
   base: number;
   unsure: Set<string>;
+  /** read from a photo or scan (OCR): the spirometry consistency checks across cells and rows apply */
+  picture?: boolean;
 }
 export function ctxOf(source: string | undefined, ocr: number | null | undefined, unsure: string[] | undefined): Ctx {
-  return { base: baseConfidence(source, ocr), unsure: new Set((unsure ?? []).map(flat)) };
+  return { base: baseConfidence(source, ocr), unsure: new Set((unsure ?? []).map(flat)), picture: source === "ocr" };
 }
 
 function field(key: string, value: string | null, line: string | null, c: Ctx, opts: { num?: number | null; unit?: string | null; status?: FieldStatus; note?: string; conf?: number } = {}): Field {
@@ -53,10 +55,26 @@ function colOk(v: number, c: SpiroCol, a: [number, number], b?: [number, number]
   return inA || (b ? v >= b[0] && v <= b[1] : false);
 }
 
-/** The printed % predicted must agree with the printed value and predicted value (catches a misread digit). */
-function inconsistent(v: Partial<Record<SpiroCol, number>>): boolean {
+/** WS6 part 2: a PEF whose absolute cells (measured, predicted, LLN, ULN, post) are not all on one scale: litres per
+ * second (0.5 to 18) when the unit says L/s, litres per minute (30 to 1000) when it says L/min, and with no unit the
+ * cells must not mix the two (a photo lost a decimal point in "8.10" and read "810" beside "6.50"). */
+const ABS_COLS: SpiroCol[] = ["pre", "pred", "lln", "uln", "post"];
+export function scaleMismatch(p: SpiroParam, unit: string | null, v: Partial<Record<SpiroCol, number>>): boolean {
+  if (p !== "pef") return false;
+  const xs = ABS_COLS.map((k) => v[k]).filter((x): x is number => typeof x === "number");
+  if (!xs.length) return false;
+  const u = (unit ?? "").toLowerCase().replace(/\s/g, "");
+  if (/^(l\/s(ec)?|lps)$/.test(u)) return xs.some((x) => x < 0.5 || x > 18);
+  if (/^(l\/min|lpm)$/.test(u)) return xs.some((x) => x < 30 || x > 1000);
+  return xs.some((x) => x < 20) && xs.some((x) => x >= 30);
+}
+
+/** The printed % predicted must agree with the printed value and predicted value (catches a misread digit); read from
+ * a picture, the printed % change must also agree with the measured pre and post values (WS6 part 2). */
+function inconsistent(v: Partial<Record<SpiroCol, number>>, picture = false): boolean {
   const off = (val?: number, pred?: number, pct?: number) => typeof val === "number" && typeof pred === "number" && typeof pct === "number" && pred > 0 && Math.abs((val / pred) * 100 - pct) > 2.5;
   if (off(v.pre, v.pred, v.pctPred) || off(v.post, v.pred, v.pctPredPost)) return true;
+  if (picture && typeof v.pre === "number" && typeof v.post === "number" && typeof v.pctChg === "number" && v.pre > 0 && Math.abs(((v.post - v.pre) / v.pre) * 100 - v.pctChg) > 3) return true;
   if (typeof v.lln === "number" && typeof v.pred === "number" && v.lln > v.pred) return true;
   return false;
 }
@@ -139,7 +157,7 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
           if (cs[i].op === null) row.values[col] = nums[i];
         });
         const bad = use.filter((col) => row.values[col] !== undefined && !PLAUS[p.p](row.values[col]!, col));
-        const note = /\d\s+\.\d|\d\.\s+\d/.test(rest) ? "split_number" : bad.length ? "implausible" : inconsistent(row.values) ? "inconsistent" : null;
+        const note = /\d\s+\.\d|\d\.\s+\d/.test(rest) ? "split_number" : bad.length ? "implausible" : scaleMismatch(p.p, unit, row.values) ? "decimal" : inconsistent(row.values, !!c.picture) ? "inconsistent" : null;
         if (note) {
           row.status = "uncertain";
           row.confidence = round(Math.min(0.4, c.base), 2);
@@ -159,6 +177,7 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
     }
     rows.push(row);
   }
+  if (c.picture) ratioCheck(rows);
   const fields: Field[] = [];
   const g = firstMatch(lines, /\b(?:quality|session|test|fev1|fvc)?\s*grade\s*[:-]?\s*([A-FU])\b/i);
   fields.push(field("quality_grade", g ? g.m[1].toUpperCase() : null, g?.line ?? null, c));
@@ -168,6 +187,33 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
   fields.push(field("reference_equation", eq ? eq.m[1] : null, eq?.line ?? null, c));
   fields.push(printedInterpretation(lines, c));
   return { rows, fields };
+}
+
+/** WS6 part 2, read from a picture: the printed FEV1/FVC must agree with the printed FEV1 and FVC of the same column
+ * (measured pre and post), within 3 points. When it does not, one of the three was misread and it cannot be told which,
+ * so all three rows are shown as printed with "Check on paper". */
+export function ratioCheck(rows: SpiroRow[]): void {
+  const get = (p: SpiroParam) => rows.find((r) => r.param === p && r.status === "read");
+  const f1 = get("fev1");
+  const fv = get("fvc");
+  const ra = get("fev1_fvc");
+  if (!f1 || !fv || !ra) return;
+  const bad = (["pre", "post"] as SpiroCol[]).some((col) => {
+    const a = f1.values[col];
+    const b = fv.values[col];
+    let r = ra.values[col];
+    if (typeof a !== "number" || typeof b !== "number" || typeof r !== "number" || b <= 0) return false;
+    if (r <= 1.5) r *= 100;
+    return Math.abs((a / b) * 100 - r) > 3;
+  });
+  if (!bad) return;
+  for (const row of [f1, fv, ra]) {
+    row.status = "uncertain";
+    row.confidence = round(Math.min(0.4, row.confidence), 2);
+    row.note = "ratio_inconsistent";
+    row.values = {};
+    delete row.printed;
+  }
 }
 
 const STOP_RE = /^(synthetic test document|dr\.?\s|signature|technician|technologist|consultant|electronically|this is a computer|end of report|page \d|\*{3}\s*end)/i;

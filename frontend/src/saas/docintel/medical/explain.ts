@@ -10,7 +10,7 @@ import { interpretNarrative, NAR } from "./interpNarrative";
 import { interpretRadiology, RAD } from "./interpRadiology";
 import { interpretSpirometry, SPIRO } from "./interpSpirometry";
 import { emergencyMessage } from "./redflags";
-import { areaOf, type Area, type Lang, type MedDoc, type Tri } from "./types";
+import { areaOf, sectionSure, type Area, type Lang, type MedDoc, type Tri } from "./types";
 
 const F = (facts as unknown as { facts: Record<string, Tri> }).facts;
 const t = (x: Tri | undefined, lang: Lang) => (x ? (x[lang] ?? x.en) : "");
@@ -88,11 +88,11 @@ export function interpretive(doc: MedDoc, lang: Lang): NonNullable<Explanation["
     return { lines, quoted: [], specialist: r.flags.length ? t(T.specialist, lang) : null, next: t(nx, lang), urgency: t(ug, lang), outcome: { ...r } };
   }
   if (doc.type === "radiology") {
-    const r = interpretRadiology(doc.sections, doc.title, doc.redFlags.matched.length > 0);
+    const r = interpretRadiology(doc.sections.filter(sectionSure), doc.title, doc.redFlags.matched.length > 0);
     const T = RAD.text;
     return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: r.impression, specialist: r.normal ? null : t(T[`specialist_${r.specialist}`] ?? T.specialist_general, lang), next: t(r.urgency === "emergency" ? T.next_emergency : r.urgency === "routine" ? T.next_routine : T.next_soon, lang), urgency: t(T[`urgency_${r.urgency}`], lang), outcome: { ...r } };
   }
-  const r = interpretNarrative(doc.type, doc.sections, doc.redFlags.matched.length > 0);
+  const r = interpretNarrative(doc.type, doc.sections.filter(sectionSure), doc.redFlags.matched.length > 0);
   const T = NAR.text;
   return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: r.quoted, specialist: null, next: r.urgency === "emergency" ? t(T.next_emergency, lang) : null, urgency: t(T[`urgency_${r.urgency}`], lang), outcome: { ...r } };
 }

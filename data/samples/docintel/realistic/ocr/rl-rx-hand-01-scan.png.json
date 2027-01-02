@@ -70,5 +70,19 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "PL. discuss\n",
+   85
+  ],
+  [
+   "Rx\n",
+   92
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
  ]
 }

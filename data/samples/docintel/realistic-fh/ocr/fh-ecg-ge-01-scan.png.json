@@ -151,5 +151,31 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Normal sinus rhythm\n",
+   96
+  ],
+  [
+   "Normal ECG\n",
+   96
+  ],
+  [
+   "Referred by: Dr. D. Example Unconfirmed\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ],
+  [
+   "NN VERIFIED\n",
+   35
+  ],
+  [
+   "SYNTHETIC\n",
+   73
+  ]
  ]
 }

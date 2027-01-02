@@ -16,7 +16,7 @@ export const POOR_PHOTO_BELOW = 60;
 export type ReadCheck = "check_comparator" | "check_lost_digit" | "check_decimals" | "check_range_scale" | "check_date" | "check_earlier" | "check_lookalike" | "check_unsure_critical";
 export const READ_CHECKS: readonly string[] = ["check_comparator", "check_lost_digit", "check_decimals", "check_range_scale", "check_date", "check_earlier", "check_lookalike", "check_unsure_critical"];
 
-export type CheckRow = { valueText: string; value: number | null; unit: string; refLow: number | null; refHigh: number | null; refText: string | null; line: string; printedFlag: string | null };
+export type CheckRow = { valueText: string; value: number | null; unit: string; refLow: number | null; refHigh: number | null; refText: string | null; line: string; printedFlag: string | null; typicalLow?: number | null };
 
 const DATE = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/g;
 const decimals = (s: string): number => (/\.(\d+)/.exec(s)?.[1].length ?? 0);
@@ -69,7 +69,12 @@ export function consistencyCheck(r: CheckRow, reportDate: string | null = null):
   if (em) {
     const earlier = parseFloat(em[1]);
     if (value < earlier / 4 && insertions(num).some((x) => x >= earlier / 2 && x <= earlier * 2)) return "check_earlier";
+    return null;
   }
+  // an upper-bound-only range ("< 150") and no earlier result: a value under the adult population's typical low end
+  // (lab catalogue typical_low) that one more digit brings to it or into the range reads as a lost digit
+  const typ = r.typicalLow;
+  if (lo === null && hi !== null && typ && value < typ && insertions(num).some((x) => x >= typ && x <= hi * 1.5)) return "check_lost_digit";
   return null;
 }
 

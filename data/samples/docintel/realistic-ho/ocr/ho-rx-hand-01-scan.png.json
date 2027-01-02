@@ -66,5 +66,27 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Dr. V. Example (SYNTHETIC)\n",
+   93
+  ],
+  [
+   "Pl. discuss\n",
+   83
+  ],
+  [
+   "Rx\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ],
+  [
+   "\\FIED\n",
+   57
+  ]
  ]
 }

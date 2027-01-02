@@ -1,6 +1,6 @@
 // M9 reports (UAT-03): the v1 report helpers (src/app/lib extract.ts, labs.ts, explain.ts) applied to
 // the SaaS records. Pure functions, unit tested in logic.test.ts. Nothing here talks to a server or an AI.
-import { catalog, computeFlag, matchTest, parseLine, unitKnown, valueOperator } from "../../../demo/parse";
+import { catalog, computeFlag, matchTest, normUnit, parseLine, unitKnown, valueOperator } from "../../../demo/parse";
 import type { LabResult } from "../../../app/data/model";
 import { emptyRow, type Draft, type DraftRow } from "../../../app/lib/extract";
 import { consistencyCheck } from "../../../app/lib/ocrChecks";
@@ -227,7 +227,10 @@ export function decimalMaybeLost(r: Pick<DraftRow, "value" | "valueText" | "refL
 export function tidyDraftRows(rows: DraftRow[], ctx: { reportDate?: string | null; picture?: boolean } = {}): DraftRow[] {
   return tidyRows(rows).map((r) => {
     if (r.needsCheck || r.value === null || (!ctx.picture && r.ocrConfidence === null)) return r;
-    const c = consistencyCheck({ ...r, printedFlag: r.line ? (parseLine(r.line)?.printed_flag ?? null) : null }, ctx.reportDate ?? null);
+    // the adult population's typical low end (lab catalogue typical_low), in the catalogue's first unit only
+    const test = r.testId ? (catalog()[r.testId] as { units: string[]; typical_low?: number } | undefined) : undefined;
+    const typicalLow = test?.typical_low && (!r.unit || (!!test.units[0] && normUnit(r.unit) === normUnit(test.units[0]))) ? test.typical_low : null;
+    const c = consistencyCheck({ ...r, printedFlag: r.line ? (parseLine(r.line)?.printed_flag ?? null) : null, typicalLow }, ctx.reportDate ?? null);
     return c ? { ...r, needsCheck: c } : r;
   });
 }

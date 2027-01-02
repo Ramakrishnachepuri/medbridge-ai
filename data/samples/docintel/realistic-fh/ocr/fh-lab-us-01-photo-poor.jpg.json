@@ -4,5 +4,11 @@
  "confidence": 9,
  "text": "fo\n",
  "numberLineConfidence": [],
- "numberWords": []
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "fo\n",
+   9
+  ]
+ ]
 }

@@ -4,5 +4,19 @@
  "confidence": 29,
  "text": "@) SAMPLE en aos? wAsH See\"\nSA ae es\nans ~S\n",
  "numberLineConfidence": [],
- "numberWords": []
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "@) SAMPLE en aos? wAsH See\"\n",
+   27
+  ],
+  [
+   "SA ae es\n",
+   35
+  ],
+  [
+   "ans ~S\n",
+   15
+  ]
+ ]
 }

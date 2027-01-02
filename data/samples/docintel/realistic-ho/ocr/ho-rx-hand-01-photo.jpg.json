@@ -49,5 +49,23 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "O) mvc era\n",
+   26
+  ],
+  [
+   "LNA si masioss |\n\n",
+   25
+  ],
+  [
+   "Rx\n\n",
+   89
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
  ]
 }

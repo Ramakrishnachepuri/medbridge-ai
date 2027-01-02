@@ -192,5 +192,19 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "erie\n",
+   4
+  ],
+  [
+   "Test Name InRange Out Of Range Reference Range Lab\n",
+   82
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
  ]
 }

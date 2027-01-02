@@ -109,5 +109,35 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Dr. V. Example (SYNTHETIC)\n",
+   93
+  ],
+  [
+   "Seen - review\n",
+   76
+  ],
+  [
+   "Rx\n",
+   86
+  ],
+  [
+   "SONTHETIC TEST DOC UMENT - invented data, not a real patien,\n",
+   75
+  ],
+  [
+   "Pom\n",
+   0
+  ],
+  [
+   "oo\n",
+   39
+  ],
+  [
+   "VE |\n",
+   66
+  ]
  ]
 }

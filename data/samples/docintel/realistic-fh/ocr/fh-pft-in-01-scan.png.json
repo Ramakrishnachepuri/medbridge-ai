@@ -271,5 +271,39 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "Department of Pulmonology - Pulmonary Function Test Seen - review\n",
+   93
+  ],
+  [
+   "SPIROMETRY REPORT\n\n",
+   94
+  ],
+  [
+   "Parameter Pred LLN M.Pre %Pred Post %Pred ~~ %Chg\n\n",
+   80
+  ],
+  [
+   "Session quality grade : A\n\n",
+   94
+  ],
+  [
+   "Interpretation :\n\n",
+   87
+  ],
+  [
+   "Moderately severe obstructive airway disease with reduced FVC. Partial reversibility.\n\n",
+   95
+  ],
+  [
+   "Technician: J. Sample Dr. B. Example, MD (Pulm)\n\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient (=)\n",
+   94
+  ]
  ]
 }

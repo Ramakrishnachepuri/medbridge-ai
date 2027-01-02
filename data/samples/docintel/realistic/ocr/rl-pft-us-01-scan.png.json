@@ -258,5 +258,43 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORAT(\n",
+   92
+  ],
+  [
+   "Pulmonary Function Test Report Seer - review\n",
+   89
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-BD\n",
+   91
+  ],
+  [
+   "Meas Pred %Pred  LLN Z-score Meas %Pred ~~ %Chg\n",
+   65
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response.\n",
+   95
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ],
+  [
+   "SNS \"ERIE Ig\n",
+   8
+  ],
+  [
+   "S NTHET) J\n",
+   46
+  ]
  ]
 }

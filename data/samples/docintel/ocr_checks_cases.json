@@ -20,7 +20,13 @@
     {"id": "clean-normal", "row": {"valueText": "10.8", "value": 10.8, "unit": "g/dL", "refLow": 13.0, "refHigh": 17.0, "refText": "13.0 - 17.0", "line": "Haemoglobin 10.8 L g/dL 13.0-17.0", "printedFlag": "L"}, "expect": null},
     {"id": "clean-high-wbc", "row": {"valueText": "12400", "value": 12400, "unit": "/cumm", "refLow": 4000, "refHigh": 11000, "refText": "4000 - 11000", "line": "Total Leucocyte Count 12400 H /cumm 4000 - 11000", "printedFlag": "H"}, "expect": null},
     {"id": "true-suppressed-tsh-clear", "row": {"valueText": "0.02", "value": 0.02, "unit": "mIU/L", "refLow": 0.4, "refHigh": 4.5, "refText": "0.40 - 4.50", "line": "TSH 0.02 L 0.40-4.50 mIU/L", "printedFlag": "L"}, "expect": null},
-    {"id": "clean-crp-below", "row": {"valueText": "<0.5", "value": 0.5, "unit": "mg/L", "refLow": 0, "refHigh": 5, "refText": "0 - 5", "line": "CRP <0.5 mg/L 0-5", "printedFlag": null}, "expect": null}
+    {"id": "clean-crp-below", "row": {"valueText": "<0.5", "value": 0.5, "unit": "mg/L", "refLow": 0, "refHigh": 5, "refText": "0 - 5", "line": "CRP <0.5 mg/L 0-5", "printedFlag": null}, "expect": null},
+    {"id": "upper-only-lost-digit-tg-2b", "row": {"valueText": "13", "value": 13, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 13 mg/dL < 150", "printedFlag": null, "typicalLow": 30}, "expect": "check_lost_digit"},
+    {"id": "upper-only-lost-digit-chol-2b", "row": {"valueText": "18", "value": 18, "unit": "mg/dL", "refLow": null, "refHigh": 200, "refText": "< 200", "line": "Total Cholesterol 18 mg/dL < 200", "printedFlag": null, "typicalLow": 90}, "expect": "check_lost_digit"},
+    {"id": "upper-only-usual-low-tg-2b", "row": {"valueText": "48", "value": 48, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 48 mg/dL < 150", "printedFlag": null, "typicalLow": 30}, "expect": null},
+    {"id": "upper-only-earlier-first-2b", "row": {"valueText": "13", "value": 13, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 13 mg/dL < 150 142", "printedFlag": null, "typicalLow": 30}, "expect": "check_earlier"},
+    {"id": "upper-only-no-typical-low-2b", "row": {"valueText": "0.3", "value": 0.3, "unit": "mg/dL", "refLow": null, "refHigh": 1.0, "refText": "< 1.0", "line": "CRP 0.3 mg/dL < 1.0", "printedFlag": null}, "expect": null},
+    {"id": "upper-only-no-digit-brings-it-2b", "row": {"valueText": "2", "value": 2, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 2 mg/dL < 150", "printedFlag": null, "typicalLow": 30}, "expect": "check_lost_digit"}
   ],
   "tolerant": [
     {"id": "sodium-5-for-s", "line": "5odium (Na+ 116 mmol/L 135 - 145 L", "expect": {"line": "sodium 116 mmol/L 135 - 145 L", "lookalike": true}, "test": "sodium"},

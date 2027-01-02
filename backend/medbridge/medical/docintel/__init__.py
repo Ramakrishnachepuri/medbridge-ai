@@ -176,7 +176,8 @@ def interpretive(doc: dict, lang: str) -> dict:
     from .common import Section, SpiroRow
 
     fields = [F(**{k: v for k, v in f.items()}) for f in doc["fields"]]
-    secs = [Section(**s) for s in doc["sections"]]
+    # a section read with low confidence (Check on paper) is not used for any explanation (SECTION_SURE_FROM 0.5)
+    secs = [Section(**s) for s in doc["sections"] if s["confidence"] >= 0.5]
     t = doc["type"]
     if t == "spirometry":
         rows = [SpiroRow(**r) for r in doc["spirometry"]]

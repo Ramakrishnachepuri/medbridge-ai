@@ -255,5 +255,35 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "PL. discuss\n",
+   84
+  ],
+  [
+   "Pulmonary Function Test Report Enso\n",
+   77
+  ],
+  [
+   "Meas Pred  %Pred LLN Zscore Meas  %Pred %Chg\n\n",
+   58
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response\n",
+   95
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\n",
+   95
+  ],
+  [
+   "ONT NS\n",
+   24
+  ]
  ]
 }

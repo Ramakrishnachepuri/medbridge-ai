@@ -128,5 +128,35 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "PP Ee\n",
+   24
+  ],
+  [
+   "SAMPLE CITY CLINIC, BENGALURU BL\n",
+   79
+  ],
+  [
+   "Diagnosis: Acute gastroenteritis\n",
+   96
+  ],
+  [
+   "Rx\n",
+   96
+  ],
+  [
+   "Advice: ORS after every loose stool. Review if blood in stool\n",
+   92
+  ],
+  [
+   "Signature\n",
+   85
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
  ]
 }

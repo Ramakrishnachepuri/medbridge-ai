@@ -6,7 +6,7 @@
 // factual explanations, and the interpretive layer only when the area is approved for this account (CA-1).
 import { bQuiet, bSecondary } from "../../clinical/brand";
 import type { Explanation } from "./explain";
-import type { Field, Lang, MedDoc, SpiroCol, SpiroRow } from "./types";
+import { sectionSure, type Field, type Lang, type MedDoc, type SpiroCol, type SpiroRow } from "./types";
 import { label, typeLabel, ui } from "./uiText";
 
 const COL_ORDER: SpiroCol[] = ["pre", "pred", "pctPred", "lln", "uln", "z", "post", "pctPredPost", "zPost", "pctChg"];
@@ -80,7 +80,7 @@ export interface DocResultProps {
 }
 
 export function DocResult({ doc, exp, lang, where, onStartAgain, onAsLab }: DocResultProps) {
-  const anyUncertain = doc.fields.some((f) => f.status === "uncertain") || doc.spirometry.some((r) => r.status === "uncertain") || doc.items.some((i) => i.status === "uncertain");
+  const anyUncertain = doc.sections.some((s) => !sectionSure(s)) || doc.fields.some((f) => f.status === "uncertain") || doc.spirometry.some((r) => r.status === "uncertain") || doc.items.some((i) => i.status === "uncertain");
   const shownFields = doc.fields.filter((f) => f.status !== "missing" && !(doc.type === "ecg" && (f.key === "sex" || f.key === "age")));
   return (
     <section className="grid gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-3.5" data-testid="di-result" data-type={doc.type} aria-labelledby="di-title">
@@ -102,6 +102,17 @@ export function DocResult({ doc, exp, lang, where, onStartAgain, onAsLab }: DocR
         {doc.title ? <p className="m-0 text-[14px] text-muted">{doc.title}</p> : null}
       </div>
       {doc.type === "other_medical" ? <p className="m-0 text-[14.5px]" data-testid="di-other-help">{ui(lang, "otherHelp")}</p> : null}
+      {doc.possibleLab ? (
+        doc.possibleLab.critical ? (
+          <div role="alert" className="m-0 rounded-[10px] border-2 border-[#8a5a00] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="di-possible-lab" data-level={doc.possibleLab.critical}>
+            {ui(lang, "possibleLabCritical")}
+          </div>
+        ) : (
+          <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="di-possible-lab" data-level="none">
+            {ui(lang, "possibleLab")}
+          </p>
+        )
+      ) : null}
       {doc.quality?.poorPhoto || doc.quality?.typeUnsure ? (
         <div className="grid gap-1 rounded-[10px] bg-[#fff4d6] p-2 text-[14.5px] text-[#6b4e00]" data-testid="di-quality" data-poor={doc.quality.poorPhoto ? "1" : "0"} data-type-unsure={doc.quality.typeUnsure ? "1" : "0"}>
           {doc.quality.poorPhoto ? <span data-testid="di-poor-photo">{ui(lang, "poorPhoto")}</span> : null}
@@ -149,8 +160,11 @@ export function DocResult({ doc, exp, lang, where, onStartAgain, onAsLab }: DocR
         <div className="grid gap-2" data-testid="di-sections">
           <h4 className="m-0 text-[16px] font-semibold">{doc.type === "other_medical" ? ui(lang, "otherText") : ui(lang, "sections")}</h4>
           {doc.sections.map((s, i) => (
-            <div key={`${s.key}-${i}`} className="grid gap-0.5" data-testid={`di-section-${s.key}`}>
-              <b className="text-[15px]">{s.key === "section" ? s.heading || label("section", lang) : label(s.key, lang)}</b>
+            <div key={`${s.key}-${i}`} className="grid gap-0.5" data-testid={`di-section-${s.key}`} data-status={sectionSure(s) ? "read" : "uncertain"}>
+              <b className="text-[15px]">
+                {s.key === "section" ? s.heading || label("section", lang) : label(s.key, lang)}
+                {sectionSure(s) ? null : <span className="ml-2 rounded-full bg-[#fff4d6] px-2 py-0.5 text-[13.5px] font-semibold text-[#6b4e00]" data-testid="di-section-check">{ui(lang, "check")}</span>}
+              </b>
               <p className="m-0 whitespace-pre-line text-[15px]">{s.text}</p>
             </div>
           ))}

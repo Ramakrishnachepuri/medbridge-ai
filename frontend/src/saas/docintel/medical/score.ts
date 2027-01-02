@@ -3,7 +3,7 @@
 //   true positive  an expected value read as "read" and equal to the truth
 //   false positive a value read as "read" that differs from the truth (a wrong value shown as sure)
 //   false negative an expected value not read, or read only as "uncertain" (withheld, shown as printed for checking)
-import type { MedDoc } from "./types";
+import { sectionSure, type MedDoc } from "./types";
 
 export interface Truth {
   type: string;
@@ -59,7 +59,8 @@ export function scoreDoc(doc: MedDoc, t: Truth): Score {
   }
   for (const [k, v] of Object.entries(t.sections ?? {})) {
     const sec = doc.sections.find((x) => x.key === k);
-    hit(!!sec && norm(sec.text).includes(norm(v)), !!sec, `section ${k}`);
+    // a section marked "Check on paper" (low confidence) is not shown as sure
+    hit(!!sec && norm(sec.text).includes(norm(v)), !!sec && sectionSure(sec), `section ${k}`);
   }
   for (const it of t.items ?? []) {
     const got = doc.items.find((x) => x.name && norm(x.name).includes(norm(it.name)));

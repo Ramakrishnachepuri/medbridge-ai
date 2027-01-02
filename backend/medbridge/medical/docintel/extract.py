@@ -53,11 +53,32 @@ def col_ok(param: str, v: float, c: str) -> bool:
     return a[0] <= v <= a[1] or (b is not None and b[0] <= v <= b[1])
 
 
-def inconsistent(v: dict) -> bool:
+ABS_COLS = ("pre", "pred", "lln", "uln", "post")
+
+
+def scale_mismatch(param: str, unit: str | None, v: dict) -> bool:
+    """A PEF whose absolute cells are not on one scale: L/s 0.5 to 18, L/min 30 to 1000, no unit: not mixed (scaleMismatch)."""
+    if param != "pef":
+        return False
+    xs = [v[k] for k in ABS_COLS if isinstance(v.get(k), (int, float))]
+    if not xs:
+        return False
+    u = re.sub(r"\s", "", (unit or "").lower())
+    if re.match(r"^(l/s(ec)?|lps)$", u):
+        return any(x < 0.5 or x > 18 for x in xs)
+    if re.match(r"^(l/min|lpm)$", u):
+        return any(x < 30 or x > 1000 for x in xs)
+    return any(x < 20 for x in xs) and any(x >= 30 for x in xs)
+
+
+def inconsistent(v: dict, picture: bool = False) -> bool:
     def off(val, pred, pct):
         return all(isinstance(x, (int, float)) for x in (val, pred, pct)) and pred > 0 and abs(val / pred * 100 - pct) > 2.5
 
     if off(v.get("pre"), v.get("pred"), v.get("pctPred")) or off(v.get("post"), v.get("pred"), v.get("pctPredPost")):
+        return True
+    pre, post, chg = v.get("pre"), v.get("post"), v.get("pctChg")
+    if picture and all(isinstance(x, (int, float)) for x in (pre, post, chg)) and pre > 0 and abs((post - pre) / pre * 100 - chg) > 3:
         return True
     return isinstance(v.get("lln"), (int, float)) and isinstance(v.get("pred"), (int, float)) and v["lln"] > v["pred"]
 
@@ -145,7 +166,17 @@ def extract_spirometry(lines: list[str], c: Ctx) -> tuple[list[SpiroRow], list[F
                     if cs[i][2] is None:  # a cell printed with an operator ("<0.70") is kept as printed, never a number
                         row.values[col] = nums[i]
                 bad = [col for col in use if col in row.values and not col_ok(p, row.values[col], col)]
-                note = "split_number" if re.search(r"\d\s+\.\d|\d\.\s+\d", rest) else "implausible" if bad else "inconsistent" if inconsistent(row.values) else None
+                note = (
+                    "split_number"
+                    if re.search(r"\d\s+\.\d|\d\.\s+\d", rest)
+                    else "implausible"
+                    if bad
+                    else "decimal"
+                    if scale_mismatch(p, unit, row.values)
+                    else "inconsistent"
+                    if inconsistent(row.values, c.picture)
+                    else None
+                )
                 if note:
                     row.status, row.confidence, row.note = "uncertain", low, note
         if c.is_unsure(raw):
@@ -154,6 +185,8 @@ def extract_spirometry(lines: list[str], c: Ctx) -> tuple[list[SpiroRow], list[F
         if row.status == "uncertain":
             row.values, row.printed = {}, None  # no numbers kept: the screen shows the line as printed, for checking against the paper
         rows.append(row)
+    if c.picture:
+        ratio_check(rows)
     fields: list[Field] = []
     g = first_match(lines, re.compile(r"\b(?:quality|session|test|fev1|fvc)?\s*grade\s*[:\-]?\s*([A-FU])\b", IC))
     gf = mkfield("quality_grade", g[0].group(1).upper() if g else None, g[1] if g else None, c)
@@ -167,6 +200,31 @@ def extract_spirometry(lines: list[str], c: Ctx) -> tuple[list[SpiroRow], list[F
     fields.append(mkfield("reference_equation", eq[0].group(1) if eq else None, eq[1] if eq else None, c))
     fields.append(printed_interpretation(lines, c))
     return rows, fields
+
+
+def ratio_check(rows: list[SpiroRow]) -> None:
+    """Read from a picture: FEV1/FVC must agree with FEV1 and FVC of the same column within 3 points, else all three rows are uncertain (ratioCheck)."""
+
+    def get(p):
+        return next((r for r in rows if r.param == p and r.status == "read"), None)
+
+    f1, fv, ra = get("fev1"), get("fvc"), get("fev1_fvc")
+    if not (f1 and fv and ra):
+        return
+    bad = False
+    for col in ("pre", "post"):
+        a, b, r = f1.values.get(col), fv.values.get(col), ra.values.get(col)
+        if not all(isinstance(x, (int, float)) for x in (a, b, r)) or b <= 0:
+            continue
+        if r <= 1.5:
+            r *= 100
+        if abs(a / b * 100 - r) > 3:
+            bad = True
+    if not bad:
+        return
+    for row in (f1, fv, ra):
+        row.status, row.confidence, row.note = "uncertain", rnd(min(0.4, row.confidence)), "ratio_inconsistent"
+        row.values, row.printed = {}, None
 
 
 STOP_RE = re.compile(r"^(synthetic test document|dr\.?\s|signature|technician|technologist|consultant|electronically|this is a computer|end of report|page \d|\*{3}\s*end)", IC)

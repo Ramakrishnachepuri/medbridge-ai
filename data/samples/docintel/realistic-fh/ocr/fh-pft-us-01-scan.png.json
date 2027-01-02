@@ -251,5 +251,31 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORAT(\n",
+   89
+  ],
+  [
+   "Pulmonary Function Test Report Pl. discuss\n",
+   91
+  ],
+  [
+   "Meas Pred  %Pred LIN  Z-score Meas %Pred %Chg\n",
+   62
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response.\n",
+   93
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
  ]
 }

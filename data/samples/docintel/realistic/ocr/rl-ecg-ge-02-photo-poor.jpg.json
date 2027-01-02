@@ -4,5 +4,15 @@
  "confidence": 55,
  "text": "-\nN\\A\ni\n|\n",
  "numberLineConfidence": [],
- "numberWords": []
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "N\\A\n",
+   30
+  ],
+  [
+   "i\n",
+   54
+  ]
+ ]
 }

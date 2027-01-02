@@ -79,6 +79,12 @@ def consistency_check(row: dict, report_date: str | None = None) -> str | None:
         earlier = float(em.group(1))
         if value < earlier / 4 and any(earlier / 2 <= x <= earlier * 2 for x in _insertions(num)):
             return "check_earlier"
+        return None
+    # an upper-bound-only range ("< 150") and no earlier result: a value under the adult population's typical low end
+    # (lab catalogue typical_low) that one more digit brings to it or into the range reads as a lost digit
+    typ = row.get("typicalLow")
+    if lo is None and hi is not None and typ and value < typ and any(typ <= x <= hi * 1.5 for x in _insertions(num)):
+        return "check_lost_digit"
     return None
 
 

@@ -271,5 +271,51 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "ZN anni A etic AI TICDECIAL ITY LOEDITAL EC IEVNTHETIC)\n",
+   22
+  ],
+  [
+   "(~ \\ APOLLO STYLE MULTISPECIALITY HOSPITALS (SYNTHETIC)\n",
+   72
+  ],
+  [
+   "Df as\n",
+   47
+  ],
+  [
+   "Department of Pulmonology - Pulmonary Function Test i ae\n",
+   82
+  ],
+  [
+   "SPIROMETRY REPORT\n",
+   94
+  ],
+  [
+   "Parameter Pred LLN M.Pre %Pred Post %Pred %Chg\n",
+   90
+  ],
+  [
+   "Session quality grade : A\n",
+   93
+  ],
+  [
+   "Interpretation\n",
+   96
+  ],
+  [
+   "Moderately severe obstructive airway disease with reduced FVC. Partial reversibility.\n",
+   95
+  ],
+  [
+   "Technician: J. Sample Dr. B. Example, MD (Pulm)\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
  ]
 }

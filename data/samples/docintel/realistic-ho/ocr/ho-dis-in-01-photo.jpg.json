@@ -151,5 +151,51 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE MULTISPECIALITY HOSPITAL (NABH, SYNTHETIC)\n",
+   94
+  ],
+  [
+   "DISCHARGE SUMMARY ok fou.\n",
+   85
+  ],
+  [
+   "Consultant: Dr. T. Example, MD (General Medicine)\n",
+   94
+  ],
+  [
+   "Final Diagnosis\n",
+   96
+  ],
+  [
+   "Course in Hospital\n",
+   91
+  ],
+  [
+   "Managed with IV fluids and monitoring. Platelets recovered\n",
+   96
+  ],
+  [
+   "Condition at Discharge: Stable, afebrile\n",
+   96
+  ],
+  [
+   "Medications on Discharge:\n",
+   93
+  ],
+  [
+   "Follow Up\n",
+   96
+  ],
+  [
+   "Dr. T. Example\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
  ]
 }

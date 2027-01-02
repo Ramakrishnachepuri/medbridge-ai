@@ -83,5 +83,23 @@
     ]
    ]
   ]
+ ],
+ "textLineConfidence": [
+  [
+   "— Dr. V. Example (SYNTHETIC)\n\n",
+   77
+  ],
+  [
+   "Rx\n",
+   93
+  ],
+  [
+   "GLmep Zl\n\n",
+   0
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
  ]
 }

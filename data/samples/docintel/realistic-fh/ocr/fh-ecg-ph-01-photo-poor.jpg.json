@@ -4,5 +4,51 @@
  "confidence": 28,
  "text": "aC) S\nenc) oF\nGNTHED : -\nENC LL\ncane al\ngE pt h\naS\na WT\n() »\n\\\n\\ /)\n=f oi\nJ [Te\ny\n|\n",
  "numberLineConfidence": [],
- "numberWords": []
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "aC) S\n",
+   0
+  ],
+  [
+   "enc) oF\n",
+   0
+  ],
+  [
+   "GNTHED : -\n",
+   1
+  ],
+  [
+   "ENC LL\n",
+   32
+  ],
+  [
+   "cane al\n",
+   28
+  ],
+  [
+   "gE pt h\n",
+   11
+  ],
+  [
+   "aS\n",
+   15
+  ],
+  [
+   "a WT\n",
+   21
+  ],
+  [
+   "=f oi\n",
+   23
+  ],
+  [
+   "J [Te\n",
+   35
+  ],
+  [
+   "y\n",
+   59
+  ]
+ ]
 }
