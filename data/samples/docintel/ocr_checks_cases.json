@@ -1,5 +1,5 @@
 {
-  "note": "WS6 part 2 shared cases for the OCR consistency checks, tolerant look-alike matching and the critical-value check (frontend/src/app/lib/ocrChecks.ts and backend/medbridge/reports/ocr_checks.py must both pass every case). Synthetic rows only, written for these checks; none is taken from a held-out document. Rows read from development photos are marked dev.",
+  "note": "WS6 part 2 shared cases for the OCR consistency checks, tolerant look-alike matching and the critical-value check (frontend/src/app/lib/ocrChecks.ts and backend/medbridge/reports/ocr_checks.py must both pass every case). Synthetic rows only, written for these checks; none is taken from a held-out document. Rows read from development photos are marked dev. WS6 fix 5 (2027-01-02): new synthetic cases prefixed fix5- (catalogue range scale and unit plausibility, low potassium and unspecified glucose critical levels, drafts applied only when passed, missing units); the scale list checks unitScale. None is taken from a held-out document (held-out fi is development data since it was opened, and was not re-scored).",
   "check": [
     {"id": "comparator-290-dev", "row": {"valueText": "290", "value": 290, "unit": "ng/mL", "refLow": 30, "refHigh": 100, "refText": "30 - 100", "line": "Vitamin D (25-OH) 290 ng/mL 30-100 CLIA", "printedFlag": null}, "expect": "check_comparator"},
     {"id": "comparator-760-lower-only", "row": {"valueText": "760", "value": 760, "unit": "mL/min/1.73m2", "refLow": 60, "refHigh": null, "refText": "> 60", "line": "eGFR 760 mL/min/1.73m2 >60", "printedFlag": null}, "expect": "check_comparator"},
@@ -26,7 +26,15 @@
     {"id": "upper-only-usual-low-tg-2b", "row": {"valueText": "48", "value": 48, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 48 mg/dL < 150", "printedFlag": null, "typicalLow": 30}, "expect": null},
     {"id": "upper-only-earlier-first-2b", "row": {"valueText": "13", "value": 13, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 13 mg/dL < 150 142", "printedFlag": null, "typicalLow": 30}, "expect": "check_earlier"},
     {"id": "upper-only-no-typical-low-2b", "row": {"valueText": "0.3", "value": 0.3, "unit": "mg/dL", "refLow": null, "refHigh": 1.0, "refText": "< 1.0", "line": "CRP 0.3 mg/dL < 1.0", "printedFlag": null}, "expect": null},
-    {"id": "upper-only-no-digit-brings-it-2b", "row": {"valueText": "2", "value": 2, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 2 mg/dL < 150", "printedFlag": null, "typicalLow": 30}, "expect": "check_lost_digit"}
+    {"id": "upper-only-no-digit-brings-it-2b", "row": {"valueText": "2", "value": 2, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 2 mg/dL < 150", "printedFlag": null, "typicalLow": 30}, "expect": "check_lost_digit"},
+    {"id": "fix5-platelets-lakh-whole-line-lost-decimals", "row": {"valueText": "52", "value": 52, "unit": "lakh/cumm", "refLow": 18, "refHigh": 45, "refText": "18 - 45", "line": "HM021 Platelet Count 52 H lakh/cumm 18 - 45 Impedance", "printedFlag": "H", "catalogRef": [1.5, 4.5], "unitPlausible": [0.01, 20]}, "expect": "check_range_scale"},
+    {"id": "fix5-hba1c-whole-line-lost-decimals", "row": {"valueText": "64", "value": 64, "unit": "%", "refLow": 40, "refHigh": 56, "refText": "40 - 56", "line": "HbA1c 64 H % 40 - 56 HPLC", "printedFlag": "H", "catalogRef": [4, 5.6], "unitPlausible": [3, 20]}, "expect": "check_range_scale"},
+    {"id": "fix5-creatinine-range-hundred-times", "row": {"valueText": "112", "value": 112, "unit": "mg/dL", "refLow": 70, "refHigh": 130, "refText": "70 - 130", "line": "Serum Creatinine 112 mg/dL 70 - 130 Jaffe", "printedFlag": null, "catalogRef": [0.6, 1.3], "unitPlausible": [0.1, 20]}, "expect": "check_range_scale"},
+    {"id": "fix5-platelets-value-impossible-in-unit", "row": {"valueText": "38", "value": 38, "unit": "lakh/cumm", "refLow": 1.5, "refHigh": 4.1, "refText": "1.5 - 4.1", "line": "Platelet Count 38 H lakh/cumm 1.5 - 4.1", "printedFlag": "H", "catalogRef": [1.5, 4.5], "unitPlausible": [0.01, 20]}, "expect": "check_unit_scale"},
+    {"id": "fix5-platelets-true-high-not-asked", "row": {"valueText": "6.2", "value": 6.2, "unit": "lakh/cumm", "refLow": 1.5, "refHigh": 4.1, "refText": "1.5 - 4.1", "line": "Platelet Count 6.2 H lakh/cumm 1.5 - 4.1", "printedFlag": "H", "catalogRef": [1.5, 4.5], "unitPlausible": [0.01, 20]}, "expect": null},
+    {"id": "fix5-hb-female-range-not-asked", "row": {"valueText": "11.9", "value": 11.9, "unit": "g/dL", "refLow": 11.5, "refHigh": 15.5, "refText": "11.5 - 15.5", "line": "Haemoglobin 11.9 g/dL 11.5 - 15.5", "printedFlag": null, "catalogRef": [12, 17.5], "unitPlausible": [3, 25]}, "expect": null},
+    {"id": "fix5-wbc-cumm-not-asked", "row": {"valueText": "7200", "value": 7200, "unit": "/cumm", "refLow": 4000, "refHigh": 11000, "refText": "4000 - 11000", "line": "Total Leucocyte Count 7200 /cumm 4000 - 11000", "printedFlag": null, "catalogRef": [4000, 11000], "unitPlausible": [100, 500000]}, "expect": null},
+    {"id": "fix5-no-unit-not-guessed", "row": {"valueText": "48", "value": 48, "unit": "", "refLow": 15, "refHigh": 41, "refText": "15 - 41", "line": "Platelet Count 48 H 15 - 41", "printedFlag": "H", "catalogRef": null, "unitPlausible": null}, "expect": null}
   ],
   "tolerant": [
     {"id": "sodium-5-for-s", "line": "5odium (Na+ 116 mmol/L 135 - 145 L", "expect": {"line": "sodium 116 mmol/L 135 - 145 L", "lookalike": true}, "test": "sodium"},
@@ -47,12 +55,43 @@
     {"id": "potassium-unreadable", "row": {"testId": "potassium", "valueText": "6.8", "value": null, "unit": "mmol/L", "needsCheck": null, "unreadable": true}, "expect": {"redFlag": "critical_potassium", "urgency": "emergency", "unsure": true}},
     {"id": "potassium-above-sign-away", "row": {"testId": "platelets", "valueText": ">10", "value": 10, "unit": "x10^3/uL", "needsCheck": null}, "expect": null},
     {"id": "hb-6-8", "row": {"testId": "hemoglobin", "valueText": "6.8", "value": 6.8, "unit": "g/dL", "needsCheck": null}, "expect": {"redFlag": "critical_hemoglobin", "urgency": "within_24_hours", "unsure": false}},
-    {"id": "unknown-unit-unsure", "row": {"testId": "potassium", "valueText": "7.1", "value": 7.1, "unit": "mmoI", "needsCheck": null}, "expect": {"redFlag": "critical_potassium", "urgency": "emergency", "unsure": true}}
+    {"id": "unknown-unit-unsure", "row": {"testId": "potassium", "valueText": "7.1", "value": 7.1, "unit": "mmoI", "needsCheck": null}, "expect": {"redFlag": "critical_potassium", "urgency": "emergency", "unsure": true}},
+    {"id": "fix5-k-low-2.3-drafts", "drafts": true, "row": {"testId": "potassium", "valueText": "2.3", "value": 2.3, "unit": "mmol/L", "needsCheck": null}, "expect": {"redFlag": "critical_low_potassium", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-k-low-2.3-reviewed-floor-only", "row": {"testId": "potassium", "valueText": "2.3", "value": 2.3, "unit": "mmol/L", "needsCheck": null}, "expect": null},
+    {"id": "fix5-k-low-2.5-meq-drafts", "drafts": true, "row": {"testId": "potassium", "valueText": "2.5", "value": 2.5, "unit": "mEq/L", "needsCheck": null}, "expect": {"redFlag": "critical_low_potassium", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-k-low-no-unit-unambiguous", "drafts": true, "row": {"testId": "potassium", "valueText": "2.4", "value": 2.4, "unit": "", "needsCheck": null}, "expect": {"redFlag": "critical_low_potassium", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-k-2.6-not-critical", "drafts": true, "row": {"testId": "potassium", "valueText": "2.6", "value": 2.6, "unit": "mmol/L", "needsCheck": null}, "expect": null},
+    {"id": "fix5-k-low-asked-is-unsure", "drafts": true, "row": {"testId": "potassium", "valueText": "2.1", "value": 2.1, "unit": "mmol/L", "needsCheck": "check_range_scale"}, "expect": {"redFlag": "critical_low_potassium", "urgency": "emergency", "unsure": true}},
+    {"id": "fix5-k-high-still-floor", "row": {"testId": "potassium", "valueText": "6.9", "value": 6.9, "unit": "mmol/L", "needsCheck": null}, "expect": {"redFlag": "critical_potassium", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-glucose-unspecified-high", "drafts": true, "row": {"testId": null, "valueText": "480", "value": 480, "unit": "mg/dL", "needsCheck": null, "name": "Blood Glucose", "refLow": 70, "refHigh": 140}, "expect": {"redFlag": "critical_glucose", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-glucose-unspecified-low-mmol", "drafts": true, "row": {"testId": null, "valueText": "2.4", "value": 2.4, "unit": "mmol/L", "needsCheck": null, "name": "Plasma Glucose", "refLow": 3.9, "refHigh": 7.8}, "expect": {"redFlag": "critical_low_glucose", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-glucose-unspecified-2.8-mmol-not", "drafts": true, "row": {"testId": null, "valueText": "2.8", "value": 2.8, "unit": "mmol/L", "needsCheck": null, "name": "Glucose", "refLow": 3.9, "refHigh": 7.8}, "expect": null},
+    {"id": "fix5-glucose-unspecified-no-unit-unsure", "drafts": true, "row": {"testId": null, "valueText": "38", "value": 38, "unit": "", "needsCheck": null, "name": "Glucose", "refLow": 70, "refHigh": 140}, "expect": {"redFlag": "critical_low_glucose", "urgency": "emergency", "unsure": true}},
+    {"id": "fix5-glucose-unspecified-no-range-unsure", "drafts": true, "row": {"testId": null, "valueText": "500", "value": 500, "unit": "mg/dL", "needsCheck": null, "name": "Glucose"}, "expect": {"redFlag": "critical_glucose", "urgency": "emergency", "unsure": true}},
+    {"id": "fix5-urine-glucose-not-blood", "drafts": true, "row": {"testId": null, "valueText": "500", "value": 500, "unit": "mg/dL", "needsCheck": null, "name": "Urine Glucose"}, "expect": null},
+    {"id": "fix5-glucose-unspecified-reviewed-floor-only", "row": {"testId": null, "valueText": "480", "value": 480, "unit": "mg/dL", "needsCheck": null, "name": "Blood Glucose", "refLow": 70, "refHigh": 140}, "expect": null},
+    {"id": "fix5-random-glucose-low", "drafts": true, "row": {"testId": "glucose_random", "valueText": "42", "value": 42, "unit": "mg/dL", "needsCheck": null}, "expect": {"redFlag": "critical_low_glucose", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-pp-glucose-low", "drafts": true, "row": {"testId": "glucose_pp", "valueText": "2.6", "value": 2.6, "unit": "mmol/L", "needsCheck": null}, "expect": {"redFlag": "critical_low_glucose", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-random-glucose-high-floor", "row": {"testId": "glucose_random", "valueText": "512", "value": 512, "unit": "mg/dL", "needsCheck": null}, "expect": {"redFlag": "critical_glucose", "urgency": "emergency", "unsure": false}},
+    {"id": "fix5-hb-no-unit-ambiguous-unsure", "row": {"testId": "hemoglobin", "valueText": "6.5", "value": 6.5, "unit": "", "needsCheck": null}, "expect": {"redFlag": "critical_hemoglobin", "urgency": "within_24_hours", "unsure": true}}
   ],
   "level": [
     {"id": "sure-emergency", "rows": [{"testId": "sodium", "valueText": "116", "value": 116, "unit": "mmol/L", "needsCheck": null}], "expect": "emergency"},
     {"id": "unsure-emergency-is-check-today", "rows": [{"testId": "sodium", "valueText": "116", "value": 116, "unit": "mmol/L", "needsCheck": "check_lookalike"}], "expect": "check_today"},
     {"id": "sure-24h", "rows": [{"testId": "hemoglobin", "valueText": "6.8", "value": 6.8, "unit": "g/dL", "needsCheck": null}], "expect": "doctor_today"},
-    {"id": "none", "rows": [{"testId": "hemoglobin", "valueText": "10.8", "value": 10.8, "unit": "g/dL", "needsCheck": null}], "expect": null}
+    {"id": "none", "rows": [{"testId": "hemoglobin", "valueText": "10.8", "value": 10.8, "unit": "g/dL", "needsCheck": null}], "expect": null},
+    {"id": "fix5-k-low-drafts-emergency", "drafts": true, "rows": [{"testId": "potassium", "valueText": "2.2", "value": 2.2, "unit": "mmol/L", "needsCheck": null}], "expect": "emergency"},
+    {"id": "fix5-k-low-reviewed-floor-none", "rows": [{"testId": "potassium", "valueText": "2.2", "value": 2.2, "unit": "mmol/L", "needsCheck": null}], "expect": null},
+    {"id": "fix5-glucose-no-unit-check-today", "drafts": true, "rows": [{"testId": null, "valueText": "35", "value": 35, "unit": "", "needsCheck": null, "name": "Glucose", "refLow": 70, "refHigh": 140}], "expect": "check_today"}
+  ],
+  "scale": [
+    {"id": "platelets-lakh", "testId": "platelets", "unit": "lakh/cumm", "expect": {"ref": [1.5, 4.5], "plausible": [0.01, 20]}},
+    {"id": "platelets-lakhs-case", "testId": "platelets", "unit": "Lakhs/cumm", "expect": {"ref": [1.5, 4.5], "plausible": [0.01, 20]}},
+    {"id": "platelets-k-ul", "testId": "platelets", "unit": "x10^3/uL", "expect": {"ref": [150, 450], "plausible": [1, 2000]}},
+    {"id": "hb-g-l", "testId": "hemoglobin", "unit": "g/L", "expect": {"ref": [120, 175], "plausible": [30, 250]}},
+    {"id": "creatinine-micro", "testId": "creatinine", "unit": "µmol/L", "expect": {"ref": [53, 115], "plausible": [9, 1770]}},
+    {"id": "no-unit", "testId": "platelets", "unit": "", "expect": null},
+    {"id": "unlisted-unit", "testId": "platelets", "unit": "Makhcumen", "expect": null},
+    {"id": "test-without-by-unit", "testId": "vitamin_d", "unit": "ng/mL", "expect": null}
   ]
 }

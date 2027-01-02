@@ -41,6 +41,39 @@ def _num(value_text: str) -> str:
     return (m.group(0) if m else "").rstrip(".")
 
 
+@lru_cache(maxsize=1)
+def _by_unit() -> dict[str, dict]:
+    root = Path(__file__).resolve().parents[3]
+    tests = json.loads((root / "data/lab_catalog.json").read_text(encoding="utf-8"))["tests"]
+    return {t["id"]: t["by_unit"] for t in tests if t.get("by_unit")}
+
+
+def unit_scale(test_id: str | None, unit: str) -> dict | None:
+    """WS6 fix 5 (see unitScale): {"ref": [lo, hi], "plausible": [lo, hi]} for the test in the printed unit, or None
+    when the unit is missing or not listed for the test (a missing unit is never guessed)."""
+    if not test_id or not (unit or "").strip():
+        return None
+    by = _by_unit().get(test_id)
+    if not by:
+        return None
+    u = norm_unit(unit)
+    return next((v for k, v in by.items() if norm_unit(k) == u), None)
+
+
+def range_scale_off(lo: float | None, hi: float | None, ref: list[float]) -> float | None:
+    """The factor (10, 100, 0.1, 0.01) a printed range is off the catalogue interval for its unit (see rangeScaleOff)."""
+    if hi is None or hi <= 0:
+        return None
+    ratios = [hi / ref[1]] + ([lo / ref[0]] if lo is not None and lo > 0 else [])
+
+    def within(f: float) -> bool:
+        return all(f / 2.2 <= x <= f * 2.2 for x in ratios)
+
+    if within(1):
+        return None
+    return next((f for f in (10, 100, 0.1, 0.01) if within(f)), None)
+
+
 def consistency_check(row: dict, report_date: str | None = None) -> str | None:
     """The first check a row read by OCR fails, or None (same order and thresholds as consistencyCheck)."""
     num = _num(row["valueText"])
@@ -65,6 +98,14 @@ def consistency_check(row: dict, report_date: str | None = None) -> str | None:
             return "check_comparator"
     if lo is not None and hi is not None and len(bounds) >= 2 and all("." not in b for b in bounds) and "." in num and value < lo and lo <= value * 10 <= hi:
         return "check_range_scale"
+    # WS6 fix 5: the whole line lost its decimal points (value, range and printed H agree): the printed range is ten or a
+    # hundred times off the lab catalogue's usual interval for the printed unit; or the value cannot exist in that unit
+    cref = row.get("catalogRef")
+    if cref and range_scale_off(lo, hi, cref) is not None:
+        return "check_range_scale"
+    plaus = row.get("unitPlausible")
+    if plaus and not (plaus[0] <= value <= plaus[1]):
+        return "check_unit_scale"
     if lo is not None and lo > 0 and value >= 1 and value < lo / 3:
         top = (hi if hi is not None else lo * 3) * 1.5
         if any(lo / 1.5 <= x <= top for x in _insertions(num)):
@@ -170,35 +211,53 @@ def _critical() -> list[dict]:
     return json.loads((root / "data/medical/report_rules.json").read_text(encoding="utf-8"))["critical"]
 
 
-def critical_of(row: dict) -> dict | None:
-    """The critical rule a row's number meets (see criticalOf)."""
-    if not row.get("testId"):
+_GLUCOSE_WORD = re.compile(r"\b(?:glucose|sugar)\b")
+_GLUCOSE_TIMING = re.compile(r"\brandom\b|\(\s*r\s*\)|\bfasting\b|\(\s*f\s*\)|\bpp\b|\bpost\s*-?\s*prandial\b|\bpostprandial\b|\bpost\s+meal\b|\bafter\s+(?:food|meal)\b")
+_NOT_BLOOD = re.compile(r"\b(?:urine|urinary|csf|fluid|stool|dipstick)\b")
+
+
+def unspecified_glucose(name: str) -> bool:
+    """A glucose result printed with no timing (see unspecifiedGlucose); not a urine, CSF or other fluid glucose."""
+    n = re.sub(r"\s+", " ", (name or "").lower()).strip()
+    return bool(_GLUCOSE_WORD.search(n)) and not _GLUCOSE_TIMING.search(n) and not _NOT_BLOOD.search(n)
+
+
+def critical_of(row: dict, drafts: bool = False) -> dict | None:
+    """The critical rule a row's number meets (see criticalOf). drafts: also apply rules marked draft (awaiting clinician
+    review), only for an account that may see area REPORTS (CA-1)."""
+    test_id = row.get("testId") or ("glucose_unspecified" if unspecified_glucose(row.get("name") or "") else None)
+    if not test_id:
         return None
     num = _num(row["valueText"])
     if not num:
         return None
     cm = re.match(r"^\s*(<=|>=|<|>)", row["valueText"])
     cmp = cm.group(1) if cm else None
-    u = norm_unit(row.get("unit") or "")
+    unit = row.get("unit") or ""
+    u = norm_unit(unit)
     for rule in _critical():
-        if rule["test"] != row["testId"]:
+        if rule["test"] != test_id or (rule.get("draft") and not drafts):
             continue
         known = next((k for k in rule["units"] if norm_unit(k) == u), None)
-        factor = rule["units"][known] if known else next(iter(rule["units"].values()), 1.0)
+        factors = list(rule["units"].values())
+        factor = rule["units"][known] if known else (factors[0] if factors else 1.0)
         x = float(num) * factor
         below = rule["op"].startswith("<")
         if cmp and cmp.startswith("<") != below:
             continue
         op, lim = rule["op"], rule["value"]
         meets = x < lim if op == "<" else x <= lim if op == "<=" else x > lim if op == ">" else x >= lim
-        if meets:
-            unsure = bool(row.get("needsCheck")) or bool(row.get("unreadable")) or row.get("value") is None or (known is None and bool(row.get("unit")))
-            return {"redFlag": rule["red_flag"], "urgency": rule["urgency"], "unsure": unsure}
+        if not meets:
+            continue
+        unit_unsure = known is None and (bool(unit.strip()) or len(set(factors)) > 1)
+        range_unsure = bool(rule.get("needs_range")) and row.get("refLow") is None and row.get("refHigh") is None
+        unsure = bool(row.get("needsCheck")) or bool(row.get("unreadable")) or row.get("value") is None or unit_unsure or range_unsure
+        return {"redFlag": rule["red_flag"], "urgency": rule["urgency"], "unsure": unsure}
     return None
 
 
-def critical_level(rows: list[dict]) -> str | None:
-    cs = [c for c in (critical_of(r) for r in rows) if c]
+def critical_level(rows: list[dict], drafts: bool = False) -> str | None:
+    cs = [c for c in (critical_of(r, drafts) for r in rows) if c]
     if any(not c["unsure"] and c["urgency"] == "emergency" for c in cs):
         return "emergency"
     if any(not c["unsure"] for c in cs):

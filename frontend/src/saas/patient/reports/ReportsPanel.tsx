@@ -93,7 +93,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
           <ReportUpload lang={lang} sex={person.sex} approvals={approvals} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
         </UploadBox>
       ) : null}
-      {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}
+      {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} approvals={approvals} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}
       {reports.length && (part === "all" || part === "list") ? <SavedReports api={api} lang={lang} reports={reports} person={person} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} onWhichDoctor={wd ? onWhichDoctor : undefined} /> : null}
       {part === "all" || part === "trend" ? <ReportTrends reports={reports} lang={lang} /> : null}
       {/* WS2 (N1.4, owner decision; rc2 integration): exactly one safety notice on the results screen, at its foot */}

@@ -8,15 +8,37 @@
 // Every check only ASKS: a row that fails one keeps its value in view and is marked "Check on paper" with the
 // printed line as it was read. Nothing is corrected, removed or hidden, and a critical value always raises its line.
 import { critical as criticalRules } from "../../../../data/medical/report_rules.json"; // named: only this part is bundled
-import { matchTest, normUnit } from "../../demo/parse";
+import { catalog, matchTest, normUnit } from "../../demo/parse";
 
 /** An OCR page confidence under this is a poor photo (development photos: poor 23 to 55, clear 76 to 93). */
 export const POOR_PHOTO_BELOW = 60;
 
-export type ReadCheck = "check_comparator" | "check_lost_digit" | "check_decimals" | "check_range_scale" | "check_date" | "check_earlier" | "check_lookalike" | "check_unsure_critical";
-export const READ_CHECKS: readonly string[] = ["check_comparator", "check_lost_digit", "check_decimals", "check_range_scale", "check_date", "check_earlier", "check_lookalike", "check_unsure_critical"];
+export type ReadCheck = "check_comparator" | "check_lost_digit" | "check_decimals" | "check_range_scale" | "check_date" | "check_earlier" | "check_lookalike" | "check_unsure_critical" | "check_unit_scale";
+export const READ_CHECKS: readonly string[] = ["check_comparator", "check_lost_digit", "check_decimals", "check_range_scale", "check_date", "check_earlier", "check_lookalike", "check_unsure_critical", "check_unit_scale"];
 
-export type CheckRow = { valueText: string; value: number | null; unit: string; refLow: number | null; refHigh: number | null; refText: string | null; line: string; printedFlag: string | null; typicalLow?: number | null };
+export type CheckRow = { valueText: string; value: number | null; unit: string; refLow: number | null; refHigh: number | null; refText: string | null; line: string; printedFlag: string | null; typicalLow?: number | null; catalogRef?: [number, number] | null; unitPlausible?: [number, number] | null };
+
+/** WS6 fix 5: the lab catalogue's typical adult interval (ref) and plausible bounds for a test in the unit printed on
+ * the row (data/lab_catalog.json by_unit), or null when the unit is missing or not one the catalogue lists for it
+ * (a missing unit is never guessed). Used only to ask about a row read from a picture. */
+export function unitScale(testId: string | null, unit: string): { ref: [number, number]; plausible: [number, number] } | null {
+  if (!testId || !unit.trim()) return null;
+  const byUnit = (catalog()[testId] as { by_unit?: Record<string, { ref: [number, number]; plausible: [number, number] }> } | undefined)?.by_unit;
+  if (!byUnit) return null;
+  const u = normUnit(unit);
+  const k = Object.keys(byUnit).find((x) => normUnit(x) === u);
+  return k ? byUnit[k] : null;
+}
+
+/** The factor (10, 100, 0.1 or 0.01) by which a printed range is off the catalogue interval for its unit, or null when
+ * it is on the same scale (within 2.2 times at each printed bound) or on no clear scale. A low bound of 0 is not used. */
+export function rangeScaleOff(lo: number | null, hi: number | null, ref: [number, number]): number | null {
+  if (hi === null || hi <= 0) return null;
+  const ratios = [hi / ref[1], ...(lo !== null && lo > 0 ? [lo / ref[0]] : [])];
+  const within = (f: number) => ratios.every((x) => x >= f / 2.2 && x <= f * 2.2);
+  if (within(1)) return null;
+  return [10, 100, 0.1, 0.01].find(within) ?? null;
+}
 
 const DATE = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/g;
 const decimals = (s: string): number => (/\.(\d+)/.exec(s)?.[1].length ?? 0);
@@ -55,6 +77,12 @@ export function consistencyCheck(r: CheckRow, reportDate: string | null = null):
   // the printed range lost its decimal points ("1.5 - 4.1" read "15 - 41"): a decimal result under it that ten
   // times over lies inside it
   if (lo !== null && hi !== null && bounds.length >= 2 && bounds.every((b) => !b.includes(".")) && num.includes(".") && value < lo && value * 10 >= lo && value * 10 <= hi) return "check_range_scale";
+  // WS6 fix 5: the whole line lost its decimal points, value and range alike ("4.8 ... 1.5 - 4.1" read "48 ... 15 - 41"),
+  // so the value agrees with its range and its printed H: the printed range is ten or a hundred times off the lab
+  // catalogue's usual interval for the printed unit
+  if (r.catalogRef && rangeScaleOff(lo, hi, r.catalogRef) !== null) return "check_range_scale";
+  // a value that cannot exist in the printed unit (platelets 48 lakh/cumm)
+  if (r.unitPlausible && (value < r.unitPlausible[0] || value > r.unitPlausible[1])) return "check_unit_scale";
   // a digit lost below the range's low end ("22" read "2"): under a third of the low end, and one more digit puts it
   // near the range (a true fall, such as 9.4 against 13.0, is well above a third and is not asked about); a value under
 // 1 is left to the decimals check, since a suppressed result such as TSH 0.02 is a true reading
@@ -141,29 +169,53 @@ export function tolerantLine(line: string): { line: string; lookalike: boolean }
 // ---------------------------------------------------------------------------------------------------------------
 // Critical values (data/medical/report_rules.json "critical", the same rule floor the server answer writer uses)
 
-type CriticalRule = { test: string; op: "<" | "<=" | ">" | ">="; value: number; units: Record<string, number>; red_flag: string; urgency: "emergency" | "within_24_hours"; seriousness: string };
+type CriticalRule = { test: string; op: "<" | "<=" | ">" | ">="; value: number; units: Record<string, number>; red_flag: string; urgency: "emergency" | "within_24_hours"; seriousness: string; draft?: boolean; needs_range?: boolean };
 const CRITICAL = criticalRules as unknown as CriticalRule[];
 
 export type Critical = { redFlag: string; urgency: CriticalRule["urgency"]; unsure: boolean };
+/** drafts: also apply the rules marked draft in report_rules.json (new thresholds awaiting clinician review). They are
+ * clinical interpretation behind CA-1: pass true only when the account may see area REPORTS (GET
+ * /clinical/approvals: synthetic accounts, or REPORTS signed off); every other account gets the reviewed floor only. */
+export type CriticalOpts = { drafts?: boolean };
+
+const GLUCOSE_WORD = /\b(?:glucose|sugar)\b/;
+const GLUCOSE_TIMING = /\brandom\b|\(\s*r\s*\)|\bfasting\b|\(\s*f\s*\)|\bpp\b|\bpost\s*-?\s*prandial\b|\bpostprandial\b|\bpost\s+meal\b|\bafter\s+(?:food|meal)\b/;
+const NOT_BLOOD = /\b(?:urine|urinary|csf|fluid|stool|dipstick)\b/;
+
+/** WS6 fix 5: a glucose result printed with no timing ("Glucose", "Blood Glucose", "Plasma Glucose"): the reader
+ * leaves its test unnamed (never guessed as fasting, random or after a meal), and the critical check reads it as
+ * glucose_unspecified. A urine, CSF or other fluid glucose is not this test. */
+export function unspecifiedGlucose(name: string): boolean {
+  const n = name.toLowerCase().replace(/\s+/g, " ").trim();
+  return GLUCOSE_WORD.test(n) && !GLUCOSE_TIMING.test(n) && !NOT_BLOOD.test(n);
+}
 
 /** The critical rule a row's number meets, with unsure set when the number may be misread (marked to check, read
  * with low confidence, or its unit not one the rule knows). A value printed with an inequality that points away from
- * the critical side ("> 20" platelets) does not meet it. */
-export function criticalOf(r: { testId: string | null; valueText: string; value: number | null; unit: string; needsCheck?: string | null; unreadable?: boolean }): Critical | null {
-  if (!r.testId) return null;
+ * the critical side ("> 20" platelets) does not meet it. A missing unit is converted only when every unit the rule
+ * knows has the same factor (potassium mmol/L = mEq/L); otherwise the value is checked in the rule's first unit and
+ * marked unsure, so it can only raise "check the paper today", never a sure critical claim. A rule marked needs_range
+ * (unspecified glucose) is unsure on a row with no printed numeric range (a urine dipstick row prints none). */
+export function criticalOf(r: { testId: string | null; name?: string; valueText: string; value: number | null; unit: string; needsCheck?: string | null; unreadable?: boolean; refLow?: number | null; refHigh?: number | null }, opts: CriticalOpts = {}): Critical | null {
+  const testId = r.testId ?? (r.name && unspecifiedGlucose(r.name) ? "glucose_unspecified" : null);
+  if (!testId) return null;
   const num = (r.valueText.match(/\d[\d.]*/) ?? [""])[0].replace(/\.$/, "");
   if (!num) return null;
   const cmp = (/^\s*(<=|>=|<|>)/.exec(r.valueText) ?? [])[1] ?? null;
   const u = normUnit(r.unit);
   for (const rule of CRITICAL) {
-    if (rule.test !== r.testId) continue;
+    if (rule.test !== testId || (rule.draft && !opts.drafts)) continue;
     const known = Object.keys(rule.units).find((k) => normUnit(k) === u);
-    const factor = known ? rule.units[known] : (Object.values(rule.units)[0] ?? 1);
+    const factors = Object.values(rule.units);
+    const factor = known ? rule.units[known] : (factors[0] ?? 1);
     const x = parseFloat(num) * factor;
     const below = rule.op.startsWith("<");
     if (cmp && cmp.startsWith("<") !== below) continue;
     const meets = rule.op === "<" ? x < rule.value : rule.op === "<=" ? x <= rule.value : rule.op === ">" ? x > rule.value : x >= rule.value;
-    if (meets) return { redFlag: rule.red_flag, urgency: rule.urgency, unsure: !!r.needsCheck || !!r.unreadable || r.value === null || (!known && !!r.unit) };
+    if (!meets) continue;
+    const unitUnsure = !known && (!!r.unit.trim() || new Set(factors).size > 1);
+    const rangeUnsure = !!rule.needs_range && (r.refLow ?? null) === null && (r.refHigh ?? null) === null;
+    return { redFlag: rule.red_flag, urgency: rule.urgency, unsure: !!r.needsCheck || !!r.unreadable || r.value === null || unitUnsure || rangeUnsure };
   }
   return null;
 }
@@ -172,8 +224,8 @@ export function criticalOf(r: { testId: string | null; valueText: string; value:
  * doctor today for a sure critical value whose rule says within 24 hours, and "check the paper today" for a critical
  * value that may be misread (pending owner decision whether a possibly misread emergency-level value should say
  * emergency instead). null when no row meets a critical rule. */
-export function criticalLevel(rows: Parameters<typeof criticalOf>[0][]): "emergency" | "doctor_today" | "check_today" | null {
-  const cs = rows.map(criticalOf).filter((c): c is Critical => c !== null);
+export function criticalLevel(rows: Parameters<typeof criticalOf>[0][], opts: CriticalOpts = {}): "emergency" | "doctor_today" | "check_today" | null {
+  const cs = rows.map((r) => criticalOf(r, opts)).filter((c): c is Critical => c !== null);
   if (cs.some((c) => !c.unsure && c.urgency === "emergency")) return "emergency";
   if (cs.some((c) => !c.unsure)) return "doctor_today";
   return cs.length ? "check_today" : null;
