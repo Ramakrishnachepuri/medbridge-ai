@@ -31,6 +31,12 @@ async function watch(page: Page) {
       constructor(u: string | URL, o?: WorkerOptions) {
         super(u, o);
         w.__wd.created++;
+        // the newest worker and how many "e2e-busy" replies it sent (busyStep below); kept apart from __wd
+        const port = { worker: this as Worker, busyAcks: 0 };
+        (window as unknown as { __wdPort: typeof port }).__wdPort = port;
+        this.addEventListener("message", (e: MessageEvent) => {
+          if ((e.data as { op?: string } | null)?.op === "e2e-busy") port.busyAcks++;
+        });
       }
       terminate() {
         if (!this.done) w.__wd.terminated++;
@@ -42,6 +48,22 @@ async function watch(page: Page) {
       if (document.querySelector(`[data-testid="${stalledId}"]`)) w.__wd.stalledSeen = true;
     }).observe(document, { childList: true, subtree: true });
   }, STALLED);
+}
+type WdPort = { worker: Worker; busyAcks: number };
+/**
+ * Holds the demo worker in one synchronous step of `ms`, beginning as soon as this returns. Playwright #44998:
+ * worker.evaluate into a worker that is still busy (PGlite's synchronous start) crashes the page in Firefox
+ * 162, so the page posts the worker's test-only "e2e-busy" message (src/demo-env/pglite.worker.ts) and waits
+ * for its reply, sent once the worker is free and has scheduled the step, as the evaluate returned before.
+ */
+async function busyStep(page: Page, ms: number) {
+  const before = await page.evaluate((m) => {
+    const p = (window as unknown as { __wdPort: WdPort }).__wdPort;
+    p.worker.postMessage({ op: "e2e-busy", ms: m });
+    return p.busyAcks;
+  }, ms);
+  // as long as one silent step may take (the watchdog's own limit), in real time with the page's clock paused
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __wdPort: WdPort }).__wdPort.busyAcks), { timeout: BOOT_STALL_MS }).toBe(before + 1);
 }
 const workers = (page: Page) => page.evaluate(() => (window as unknown as { __wd: { created: number; terminated: number; stalledSeen: boolean } }).__wd);
 
@@ -153,20 +175,14 @@ async function bundlesOneByOne(page: Page, context: BrowserContext, busyMs: numb
   await expect.poll(() => bundles.hold.held.length, { timeout: 45_000 }).toBe(2);
   await expect.poll(() => phase(page)).toBe("extensions:2/2");
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
-  const worker = page.workers()[0];
   bundles.hold.on = false;
   for (let i = 1; i <= 2; i++) {
     await page.clock.fastForward(BOOT_STALL_MS - MARGIN);
     await expect(page.getByTestId(STALLED)).toHaveCount(0);
     if (busyMs && i === 1) {
-      // one synchronous step of busyMs in the worker: it begins as soon as this evaluate has returned,
+      // one synchronous step of busyMs in the worker: it begins as soon as busyStep has returned,
       // before the bundle below is released
-      await worker.evaluate((ms) => {
-        setTimeout(() => {
-          const end = performance.now() + ms;
-          while (performance.now() < end);
-        }, 0);
-      }, busyMs);
+      await busyStep(page, busyMs);
     }
     await bundles.hold.held.shift()!.continue();
     // the page has seen this bundle arrive before its clock moves on

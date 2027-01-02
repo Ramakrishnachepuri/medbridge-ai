@@ -97,7 +97,21 @@ async function start(a: BootAssets, progress: Progress): Promise<PGlite> {
 
 const scope = self as unknown as { postMessage(m: FromWorker): void; onmessage: ((ev: MessageEvent<ToWorker>) => void) | null };
 const handle = workerHandler((m) => scope.postMessage(m), start);
+/** Longest step the "e2e-busy" test hook will hold the worker in. */
+const E2E_BUSY_MAX_MS = 10_000;
 scope.onmessage = (ev) => {
+  // Test hook, demo worker only (e2e-saas/saas-m9-boot-watchdog.spec.ts): hold this worker in one synchronous
+  // step of `ms`, starting right after the reply. The test used worker.evaluate for this, which crashes the page
+  // in Firefox 162 when the worker is busy (playwright #44998); a message waits until the worker is free instead.
+  if (ev.data.op === "e2e-busy") {
+    const ms = Math.min(Math.max(0, Number(ev.data.ms) || 0), E2E_BUSY_MAX_MS);
+    setTimeout(() => {
+      const end = performance.now() + ms;
+      while (performance.now() < end);
+    }, 0);
+    scope.postMessage({ op: "e2e-busy" });
+    return;
+  }
   if (ev.data.op === "boot" && typeof ev.data.clock === "number") followPageClock(ev.data.clock);
   void handle(ev.data);
 };
