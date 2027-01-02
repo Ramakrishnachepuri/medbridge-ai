@@ -19,7 +19,7 @@ PY="${PYTHON:-python}"
 eval "$("$PY" - "$ROOT/render.production.yaml" <<'PYEOF'
 import re, shlex, sys
 txt = open(sys.argv[1], encoding="utf-8").read()
-keep = re.compile(r"^(SAAS_FLAG_[A-Z0-9_]+|SAAS_SERVICE_COUNTRY|SAAS_TRANSCRIBER|SAAS_NOTE_PROVIDER|SAAS_NOTE_FALLBACK|SAAS_VIDEO_FALLBACK|SAAS_ASSISTANT_RETRIEVER)$")
+keep = re.compile(r"^(SAAS_FLAG_[A-Z0-9_]+|SAAS_NAMED_TESTERS|SAAS_SERVICE_COUNTRY|SAAS_TRANSCRIBER|SAAS_NOTE_PROVIDER|SAAS_NOTE_FALLBACK|SAAS_VIDEO_FALLBACK|SAAS_ASSISTANT_RETRIEVER)$")
 n = 0
 for m in re.finditer(r"- key: (\S+)\n\s+value: \"?([^\"\n#]*?)\"?\s*(?:#.*)?\n", txt):
     k, v = m.group(1), m.group(2).strip()
@@ -32,7 +32,7 @@ print(f"export PRODCFG_SWITCHES_READ={n}")
 PYEOF
 )"
 # The documented activation switches (AUDIT-162.csv activation_steps, PLAN.md WS4 batches). Anything else is refused.
-ALLOWED=" SAAS_FLAG_CREDITS=on SAAS_FLAG_ADMIN_DELETION=on SAAS_FLAG_RECORDS_LIBRARY=on SAAS_BLOB_ADAPTER=postgres_sealed SAAS_FLAG_CONNECTED_HISTORY=on SAAS_FLAG_MESSAGING=on SAAS_FLAG_NEXT_STEPS=on SAAS_FLAG_DOCUMENT_ANALYSIS=on "
+ALLOWED=" SAAS_FLAG_CREDITS=on SAAS_FLAG_ADMIN_DELETION=on SAAS_FLAG_RECORDS_LIBRARY=on SAAS_BLOB_ADAPTER=postgres_sealed SAAS_FLAG_CONNECTED_HISTORY=on SAAS_FLAG_MESSAGING=on SAAS_FLAG_NEXT_STEPS=on SAAS_FLAG_DOCUMENT_ANALYSIS=on SAAS_NAMED_TESTERS=on "
 for kv in ${PRODCFG_ACTIVATE:-}; do
   case "$ALLOWED" in *" $kv "*) export "$kv" ;; *) echo "prodcfg: $kv is not a documented activation switch" >&2; exit 2 ;; esac
 done

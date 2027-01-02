@@ -15,6 +15,7 @@ import type { DocIntelApi, MedicineReading, ReadRow, Reading, ReportReading, Ser
 import { changeText, confidencePct, errorKey, reportSpeech, isHandwritten, isUnclear, offerFor, sourceText, statusKey, urgencyKey, urgencyOf, valueText } from "./logic";
 import { dit, docTypeName } from "./text";
 import { SpeakButton } from "../voice/voice";
+import { NotApproved } from "../tester/Tester";
 
 export interface DocReadsProps {
   intel: DocIntelApi;
@@ -135,6 +136,7 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
   const ms = r.measurements ?? [];
   return (
     <div className="grid gap-3" data-testid="dr-report">
+      <NotApproved lang={lang} />
       {uk === "emergency" ? <div role="alert"><Note alert icon="shield" testId="dr-emergency">{dit(lang, "emergency")}</Note></div> : null}
       {r.type ? (
         <p className="m-0 text-[15px]" data-testid="dr-type">

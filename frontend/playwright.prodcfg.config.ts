@@ -13,6 +13,12 @@ import { defineConfig, devices } from "@playwright/test";
  *   PRODCFG_SET=docs       records library (sealed blobs) and document reading: 1.4 pages not read, 8.5 read aloud
  *   PRODCFG_SET=deletion   PRODCFG_ACTIVATE="SAAS_FLAG_ADMIN_DELETION=on" (10.16 retention card)
  *   PRODCFG_SET=docintel   PRODCFG_ACTIVATE=""            (WS6: medical documents on the upload screen, production as pinned)
+ *   PRODCFG_SET=testers    PRODCFG_ACTIVATE="SAAS_NAMED_TESTERS=on SAAS_BLOB_ADAPTER=postgres_sealed"
+ *                          (named testers, 0071: the master switch and the sealed store the records library needs; the
+ *                          tester row is written with psql in each test, since the admin add refuses writes in review
+ *                          mode; SAAS_MEDICINE_LIVE=0 so medicine information reads the saved copies, no network).
+ *                          Two runs, each with its own API process: --grep @today (the non-tester) and --grep-invert
+ *                          @today (the testers), because the API keeps each account's tester answer for 15 seconds.
  *
  * Build first: VITE_API_BASE=http://127.0.0.1:8866 the review build into dist-prodcfg (README in e2e/prodcfg).
  * One worker, no retries: the per-test database restore and the authenticator steps are shared (e2e-review).
@@ -29,6 +35,7 @@ const SETS: Record<string, string> = {
   docs: "SAAS_FLAG_RECORDS_LIBRARY=on SAAS_BLOB_ADAPTER=postgres_sealed SAAS_FLAG_DOCUMENT_ANALYSIS=on",
   deletion: "SAAS_FLAG_ADMIN_DELETION=on",
   docintel: "",
+  testers: "SAAS_NAMED_TESTERS=on SAAS_BLOB_ADAPTER=postgres_sealed",
 };
 export const PRODCFG_SET = process.env.PRODCFG_SET ?? "credits";
 if (!(PRODCFG_SET in SETS)) throw new Error(`PRODCFG_SET must be one of ${Object.keys(SETS).join(", ")}`);
@@ -58,7 +65,12 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: false,
       stdout: "pipe",
-      env: { REVIEW_BOOTSTRAP_TOKEN: PRODCFG_BOOTSTRAP_TOKEN, SAAS_ALLOWED_ORIGINS: PRODCFG_ORIGIN, PRODCFG_ACTIVATE: SETS[PRODCFG_SET] },
+      env: {
+        REVIEW_BOOTSTRAP_TOKEN: PRODCFG_BOOTSTRAP_TOKEN,
+        SAAS_ALLOWED_ORIGINS: PRODCFG_ORIGIN,
+        PRODCFG_ACTIVATE: SETS[PRODCFG_SET],
+        ...(PRODCFG_SET === "testers" ? { SAAS_MEDICINE_LIVE: "0" } : {}),
+      },
     },
     {
       command: `npx vite preview --outDir dist-prodcfg --base / --host 127.0.0.1 --port ${PRODCFG_WEB_PORT} --strictPort --bypass-lock`,

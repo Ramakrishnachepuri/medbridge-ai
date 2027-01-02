@@ -58,6 +58,7 @@ import {
   todayIst,
 } from "./types";
 import { CLINIC_TZ, zoneLabel } from "../shell/zone";
+import { NamedTestersCard } from "../tester/NamedTesters";
 
 // M10 Phase 2b: the redesign's looks (ds/tokens.ts, mockups c-* and x-*). Row buttons are the small size
 // (still 44 px tall); a pause, withdraw or remove is the outlined burgundy button of the mockups.
@@ -2158,6 +2159,7 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
       return platform && api.platform ? (
         <>
           <RegistrationCard api={api.platform} t={tenant} stepApi={api} lang={lang} />
+          {roles.includes("platform_admin") && !api.offline && api.testers ? <NamedTestersCard api={api.testers} t={tenant} stepApi={api} lang={lang} /> : null}
           <AccountsDirectory key="p41-accounts" api={api.platform} t={tenant} title={ta(lang, "accounts")} testId="p41-accounts" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} retention={roles.includes("platform_admin")} />
         </>
       ) : null;

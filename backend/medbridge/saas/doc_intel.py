@@ -51,6 +51,7 @@ from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
 from ..medical import docintel
+from ..medical import medicine_info as mi
 from ..medical import medicines as meds
 from ..medical.doctype import detect
 from ..medical.history import history_match
@@ -224,6 +225,16 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             r = cur.fetchone()
             return bool(r and r["is_synthetic"])
 
+    def tester_made_profile(c: Ctx, pid: str) -> bool:
+        """Named testers (0071): True only inside the tester app (every request there has passed tester_access) for a
+        profile marked tester_made (created while its owner or guardian was an open named tester: made-up data)."""
+        if not getattr(app.state, "tester_mode", False):
+            return False
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT tester_made FROM patients WHERE id = %s", (pid,))
+            r = cur.fetchone()
+            return bool(r and r["tester_made"])
+
     def document(c: Ctx, did: str) -> dict:
         """The record's details through rec_doc_get (the library's own access check and audit row)."""
 
@@ -334,8 +345,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         action = "prescription_read" if kind == "prescription" else "medicine_photo"
         limited(c, "medicine_read", F.medicine_reads_per_hour)
 
+        # Named testers: a tester's made-up profile may use the built-in synthetic medicine reference (local data, no
+        # network, no model). The data class stays personal, so every model and external AI path stays closed.
+        srcs = mi.sources_for("synthetic") if not synth and tester_made_profile(c, str(doc["patient_id"])) else None
+
         def work():
-            return medicine_reads.read_and_store(c.db(), did, pages, idem, enabled=True, data_class=dc, handwritten=hand, uncertain_lines=unsure)
+            return medicine_reads.read_and_store(c.db(), did, pages, idem, enabled=True, data_class=dc, handwritten=hand, uncertain_lines=unsure, sources=srcs)
 
         stored, credit = db(charged, action, c, str(doc["patient_id"]), f"mr-{idem}"[:100], work, lambda r: r.get("status") != "failed", False)
         out = medicine_view(c, stored["id"])

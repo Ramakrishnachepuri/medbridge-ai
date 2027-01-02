@@ -8,6 +8,7 @@ import { bQuiet, bSecondary } from "../../clinical/brand";
 import type { Explanation } from "./explain";
 import { sectionSure, type Field, type Lang, type MedDoc, type SpiroCol, type SpiroRow } from "./types";
 import { label, typeLabel, ui } from "./uiText";
+import { NotApproved } from "../../tester/Tester";
 
 const COL_ORDER: SpiroCol[] = ["pre", "pred", "pctPred", "lln", "uln", "z", "post", "pctPredPost", "zPost", "pctChg"];
 
@@ -84,6 +85,7 @@ export function DocResult({ doc, exp, lang, where, onStartAgain, onAsLab }: DocR
   const shownFields = doc.fields.filter((f) => f.status !== "missing" && !(doc.type === "ecg" && (f.key === "sex" || f.key === "age")));
   return (
     <section className="grid gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-3.5" data-testid="di-result" data-type={doc.type} aria-labelledby="di-title">
+      <NotApproved lang={lang} />
       {exp.emergency ? (
         <div className="grid gap-1 rounded-[12px] border-2 border-danger bg-danger-soft p-3 text-danger" role="alert" data-testid="di-emergency">
           <b className="text-[16px]">{ui(lang, "emergencyTitle")}</b>

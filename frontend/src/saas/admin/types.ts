@@ -7,6 +7,7 @@ import type { AccountInvitesApi } from "./AccountInvites";
 // PgliteAdmin -> the demo's in-browser PostgreSQL). Both call the same adm_* database functions
 // (db/migrations/0013_clinic_admin_workspace.sql), so the rules are the same in both.
 import { CLINIC_TZ, dayIn } from "../shell/zone";
+import type { TestersApi } from "../tester/adminText";
 export type Json = Record<string, unknown>;
 
 export interface Overview {
@@ -356,6 +357,8 @@ export interface AdminApi {
   pricing?: PricingApi;
   /** WS4 7.12, 7.13: Platform Admin plans, promo codes and credit changes (credits on). */
   creditsAdmin?: CreditsAdminApi;
+  /** Named testers (0071): Platform Admin add, list and revoke (servers only). */
+  testers?: TestersApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   /** Pilot email code sign-in: confirm a step-up with a code emailed to the account. */

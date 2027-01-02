@@ -13,6 +13,7 @@ import { byMonth, fileKind, jpegsToPdf, MAX_PAGES, monthText, newKey, type RecCa
 import { folderName, rt } from "./text";
 import { DocReadsPart } from "../docintel/parts";
 import { canDrag, movePage } from "./pageOrder";
+import { MadeUpOnly } from "../tester/Tester";
 
 type View = "library" | "timeline" | "bin" | "shares";
 type Sort = NonNullable<ListQuery["sort"]>;
@@ -333,6 +334,7 @@ function AddBar({ lang, fileMb, disabled, onFiles, onPages }: { lang: Lang; file
         <Button kind="secondary" icon="file" disabled={disabled} onClick={onPages} testId="rec-pages">{rt(lang, "pagesTitle")}</Button>
       </div>
       <p className="m-0 text-[14px] text-[#5f6166]">{rt(lang, "addHint", { mb: fileMb })}</p>
+      <MadeUpOnly lang={lang} />
       <input ref={pick} type="file" multiple accept="application/pdf,image/jpeg,image/png" className="hidden" onChange={(e) => take(e.currentTarget)} data-testid="rec-file-input" />
       <input ref={cam} type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={(e) => take(e.currentTarget)} data-testid="rec-camera-input" />
     </section>

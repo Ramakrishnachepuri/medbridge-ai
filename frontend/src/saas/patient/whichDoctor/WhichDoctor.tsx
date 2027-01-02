@@ -18,6 +18,7 @@ import { ReadResult } from "../v2/results";
 import { answerSpeech } from "./speech";
 import { clearWdPrefill, peekWdPrefill } from "./fromReport";
 import { fmtDay } from "../../shell/format";
+import { NotApproved } from "../../tester/Tester";
 
 const DURATION_KEY: Record<string, WdKey> = {
   today: "d_today",
@@ -246,6 +247,7 @@ export function Answer({ card, lang, onNav, onClose, onAgain, extra, bookKind = 
     <Screen title={wt(lang, "title")} onBack={onClose} lang={lang} testId="wd-answer" tab="home">
       <Narrow>
         <div className="grid gap-5" data-testid="wd-sections" data-order={order.join(",")}>
+          <NotApproved lang={lang} />
           {card.input_notes.includes("instructions_ignored") ? <Note testId="wd-ignored">{wt(lang, "instructionsIgnored")}</Note> : null}
           {order.map(part)}
           {extra}
