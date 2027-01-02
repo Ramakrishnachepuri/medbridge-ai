@@ -241,14 +241,14 @@ Application roles (rows in `mb.roles`, checked by `mb.role_permissions` and the 
 
 ## 6. Migration chain
 
-`db/migrations/` holds **56 files**, numbered 0001 to 0070, applied in file-name order by `python -m medbridge.saas.migrate` (each in its own transaction, recorded in `mb_meta.schema_migrations` with its SHA-256; a file changed after it was applied stops the run). Unused numbers (14): 0025, 0026, 0032, 0033, 0034, 0036, 0037, 0038, 0039, 0042, 0046, 0047, 0049, 0050. Gaps change nothing. `--seed` also applies the 6 synthetic seed files in `db/seed/` (refused in production), so a seeded database has 62 rows in `schema_migrations` and a production database 56.
+`db/migrations/` holds **58 files**, numbered 0001 to 0072, applied in file-name order by `python -m medbridge.saas.migrate` (each in its own transaction, recorded in `mb_meta.schema_migrations` with its SHA-256; a file changed after it was applied stops the run). Unused numbers (14): 0025, 0026, 0032, 0033, 0034, 0036, 0037, 0038, 0039, 0042, 0046, 0047, 0049, 0050. Gaps change nothing. `--seed` also applies the 6 synthetic seed files in `db/seed/` (refused in production), so a seeded database has 64 rows in `schema_migrations` and a production database 58.
 
 | Range | Down script | Rollback |
 |---|---|---|
 | 0001 to 0056 | none | Restore from backup (section 7). |
-| 0057 to 0070 | `0057_p4_1_platform_admin_lists.down.sql`, `0058_p4_2_admin_lifecycle.down.sql`, `0059_p4_3_test_data_deletion.down.sql`, `0060_p5l_records_library.down.sql`, `0061_p51_document_analyses.down.sql`, `0062_mad_message_a_doctor.down.sql`, `0064_0066_p5c_credits.down.sql`, `0067_p54_medicine_photo.down.sql`, `0068_p5s_audit_anchors.down.sql`, `0070_gaps_owner_lock_deletion_jobs.down.sql`, `0063_p52_guidance_sessions.down.sql`, `0069_p5v_voice_summary.down.sql` | Run the down script by hand, newest first, as the migration owner, only with the owner's written approval (never production without a separate approved plan). |
+| 0057 to 0072 | `0057_p4_1_platform_admin_lists.down.sql`, `0058_p4_2_admin_lifecycle.down.sql`, `0059_p4_3_test_data_deletion.down.sql`, `0060_p5l_records_library.down.sql`, `0061_p51_document_analyses.down.sql`, `0062_mad_message_a_doctor.down.sql`, `0064_0066_p5c_credits.down.sql`, `0067_p54_medicine_photo.down.sql`, `0068_p5s_audit_anchors.down.sql`, `0070_gaps_owner_lock_deletion_jobs.down.sql`, `0063_p52_guidance_sessions.down.sql`, `0069_p5v_voice_summary.down.sql`, `0071_named_testers.down.sql`, `0072_msg_person_age_india_day.down.sql` | Run the down script by hand, newest first, as the migration owner, only with the owner's written approval (never production without a separate approved plan). |
 
-Two folders hold down scripts (`db/rollback/` and `db/down/`) because milestones chose differently; the chain checker and `backend/tests_saas/later_migrations.py` look in both. P5.C uses one down script for 0064 to 0066. Some down scripts refuse while their tables hold data unless a `SET LOCAL` discard setting is given (0064 to 0066, 0068, 0070).
+Two folders hold down scripts (`db/rollback/` and `db/down/`) because milestones chose differently; the chain checker and `backend/tests_saas/later_migrations.py` look in both. P5.C uses one down script for 0064 to 0066. Some down scripts refuse while their tables hold data unless a `SET LOCAL` discard setting is given (0064 to 0066, 0068, 0070, 0071).
 
 ## 7. Rollback approach
 
