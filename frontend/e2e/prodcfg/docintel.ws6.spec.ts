@@ -193,6 +193,24 @@ test("other medical document (referral letter): its text as printed with the oth
   await shot(page, info, "ws6", "other-referral");
 });
 
+test("poor photo of a lab report (WS6 part 2b): never silent, the poor-photo safety line and a retake tip, never a bare error", async ({ page }, info) => {
+  // lab-us-poor-01.jpg: a synthetic US lab report photographed badly (development set fh, invented data)
+  await openUpload(page);
+  await page.getByTestId("rep-file-photo").setInputFiles(join(CORPUS, "lab-us-poor-01.jpg"));
+  const card = page.getByTestId("di-result");
+  const review = page.getByTestId("rep-review");
+  await expect(card.or(review)).toBeVisible({ timeout: 110_000 });
+  await expect(page.getByTestId("rep-extract-error")).toHaveCount(0);
+  if (await card.isVisible()) {
+    await expect(page.getByTestId("di-poor-photo")).toBeVisible();
+    await expect(page.getByTestId("di-retake")).toBeVisible();
+    // a possible lab report with a critical-looking value says check the paper today, never a sure emergency
+    if (await page.getByTestId("di-possible-lab").count()) await expect(page.getByTestId("di-possible-lab")).not.toHaveAttribute("data-level", /emergency|doctor_today/);
+  } else await expect(page.getByTestId("rv-poor-photo")).toBeVisible();
+  await axeClean(page);
+  await shot(page, info, "ws6", "lab-poor-photo");
+});
+
 test("a blood test PDF still goes to the lab review", async ({ page }) => {
   await openUpload(page);
   await page.getByTestId("rep-file-pdf").setInputFiles(join(CORPUS, "lab-in-01.pdf"));
