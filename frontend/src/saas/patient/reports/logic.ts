@@ -3,7 +3,7 @@
 import { catalog, computeFlag, matchTest, normUnit, parseLine, unitKnown, valueOperator } from "../../../demo/parse";
 import type { LabResult } from "../../../app/data/model";
 import { emptyRow, type Draft, type DraftRow } from "../../../app/lib/extract";
-import { consistencyCheck } from "../../../app/lib/ocrChecks";
+import { consistencyCheck, unitScale } from "../../../app/lib/ocrChecks";
 import { buildTrends, flagFor, type Trend } from "../../../app/lib/labs";
 import { tr, type Key } from "../../../app/i18n/strings";
 import type { Lang, Report, ReportIn, ReportValue, ValueFix } from "../types";
@@ -230,7 +230,9 @@ export function tidyDraftRows(rows: DraftRow[], ctx: { reportDate?: string | nul
     // the adult population's typical low end (lab catalogue typical_low), in the catalogue's first unit only
     const test = r.testId ? (catalog()[r.testId] as { units: string[]; typical_low?: number } | undefined) : undefined;
     const typicalLow = test?.typical_low && (!r.unit || (!!test.units[0] && normUnit(r.unit) === normUnit(test.units[0]))) ? test.typical_low : null;
-    const c = consistencyCheck({ ...r, printedFlag: r.line ? (parseLine(r.line)?.printed_flag ?? null) : null, typicalLow }, ctx.reportDate ?? null);
+    // WS6 fix 5: the catalogue's usual interval and plausible bounds in the printed unit (none for a missing unit)
+    const sc = unitScale(r.testId, r.unit);
+    const c = consistencyCheck({ ...r, printedFlag: r.line ? (parseLine(r.line)?.printed_flag ?? null) : null, typicalLow, catalogRef: sc?.ref ?? null, unitPlausible: sc?.plausible ?? null }, ctx.reportDate ?? null);
     return c ? { ...r, needsCheck: c } : r;
   });
 }

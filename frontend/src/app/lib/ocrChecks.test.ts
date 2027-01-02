@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import cases from "../../../../data/samples/docintel/ocr_checks_cases.json";
 import { parseLine } from "../../demo/parse";
-import { consistencyCheck, criticalLevel, criticalOf, tolerantLine } from "./ocrChecks";
+import { consistencyCheck, criticalLevel, criticalOf, tolerantLine, unitScale } from "./ocrChecks";
 import { draftFromText } from "./extract";
 import { tidyDraftRows } from "../../saas/patient/reports/logic";
 
@@ -15,8 +15,9 @@ describe("shared OCR check cases (TS/Python parity)", () => {
     expect(got).toEqual(c.expect);
     if (c.test) expect(parseLine(got!.line)?.test_id).toBe(c.test);
   });
-  it.each(cases.critical as C["critical"])("critical $id", (c) => expect(criticalOf(c.row as never)).toEqual(c.expect));
-  it.each(cases.level as C["level"])("level $id", (c) => expect(criticalLevel(c.rows as never)).toBe(c.expect));
+  it.each(cases.critical as C["critical"])("critical $id", (c) => expect(criticalOf(c.row as never, { drafts: (c as { drafts?: boolean }).drafts === true })).toEqual(c.expect));
+  it.each(cases.level as C["level"])("level $id", (c) => expect(criticalLevel(c.rows as never, { drafts: (c as { drafts?: boolean }).drafts === true })).toBe(c.expect));
+  it.each(cases.scale as C["scale"])("scale $id", (c) => expect(unitScale(c.testId, c.unit)).toEqual(c.expect));
 });
 
 const photo = (text: string, conf = 90) => {

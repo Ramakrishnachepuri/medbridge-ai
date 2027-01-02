@@ -51,10 +51,23 @@ function ratio(a: string, b: string): number {
   return a.length + b.length ? (2 * match(0, a.length, 0, b.length)) / (a.length + b.length) : 0;
 }
 
+const GLUCOSE_TIMING: [string, RegExp][] = [
+  ["glucose_random", /\brandom\b|\(\s*r\s*\)/],
+  ["glucose_fasting", /\bfasting\b|\(\s*f\s*\)/],
+  ["glucose_pp", /\bpp\b|\bpost\s*-?\s*prandial\b|\bpostprandial\b|\bpost\s+meal\b|\bafter\s+(?:food|meal)\b/],
+];
+
 export function matchTest(raw: string): LabTest | null {
   const n = normName(raw);
   const candidates = [n, n.replace(/\s*\(.*?\)\s*/g, " ").trim(), n.replace("serum ", "").trim(), ...[...n.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim())];
   for (const c of candidates) if (ALIAS.has(c)) return CATALOG[ALIAS.get(c)!];
+  // a glucose name with its timing anywhere is the test of that timing; with no timing or more than one it is left
+  // unnamed, never matched by spelling (backend reports/catalog.py _glucose_timing, round 7; WS6 fix 5 parity:
+  // "Blood Glucose" used to be matched by spelling to the after-meal test here)
+  if (/\b(?:glucose|sugar)\b/.test(n)) {
+    const hits = new Set(GLUCOSE_TIMING.filter(([, rx]) => rx.test(n)).map(([id]) => id));
+    return hits.size === 1 ? CATALOG[[...hits][0]] : null;
+  }
   const target = candidates[1] || n;
   let best: string | null = null,
     bestR = 0.88;
@@ -108,7 +121,7 @@ const LOWER = new RegExp(String.raw`(>=|≥|>|more than|greater than|above)\s*($
 const SKIP = /^(test|date|age|investigation|parameter|page \d|printed|report|sample|specimen|method|note|end of report)\b/i;
 
 export function normaliseText(text: string): string {
-  text = text.replace(/[–—−]/g, "-").replaceAll("\u00a0", " ").replaceAll("≤", "<=").replaceAll("≥", ">=");
+  text = text.replace(/[\u2013\u2014\u2212]/g, "-").replaceAll("\u00a0", " ").replaceAll("≤", "<=").replaceAll("≥", ">=");
   text = text.replace(/(?<=\d),(?=\d{3}\b)/g, "");
   text = text.replace(/(?<=\s)[_=|~'‘’"`]+(?=\s)/g, " ");
   return text;

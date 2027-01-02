@@ -14,7 +14,7 @@ import { criticalLevel, POOR_PHOTO_BELOW, READ_CHECKS } from "../../../app/lib/o
 
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
 
-export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }: { api: PatientApi; pid: string; lang: Lang; draft: Draft; saved: Report[]; onSaved: (msg: string) => void; onCancel: () => void }) {
+export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel, approvals = {} }: { api: PatientApi; pid: string; lang: Lang; draft: Draft; saved: Report[]; onSaved: (msg: string) => void; onCancel: () => void; approvals?: Record<string, boolean> }) {
   const [date, setDate] = useState(draft.date);
   const [lab, setLab] = useState(draft.lab);
   const [rows, setRows] = useState<EditRow[]>(() => (draft.rows.length ? draft.rows.map(toEdit) : [newEditRow()]));
@@ -29,8 +29,10 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
   const [busy, setBusy] = useState(false);
   const names = testSearchNames();
   // WS6 part 2: a critical value is never hidden: the line is worked out from the rows as read (report_rules.json
-  // critical), so editing a row does not silence it before it is saved
-  const crit = criticalLevel(draft.rows);
+  // critical), so editing a row does not silence it before it is saved. WS6 fix 5: the thresholds still awaiting
+  // clinician review (report_rules.json "draft": low potassium, unspecified glucose, low random and after-meal glucose)
+  // count only for an account that may see area REPORTS (CA-1: synthetic accounts, or REPORTS signed off)
+  const crit = criticalLevel(draft.rows, { drafts: approvals.REPORTS === true });
   const t = (k: Parameters<typeof tr>[0], v?: Record<string, string | number>) => tr(k, lang, v);
   const upd = (id: string, patch: Partial<EditRow>) => setRows((rs) => rs.map((r) => (r.id === id ? applyEdit(r, patch) : r)));
 
