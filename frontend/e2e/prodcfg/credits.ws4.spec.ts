@@ -4,7 +4,11 @@
 // refunds, never-needs-credits). Real local API, no mocks.
 import { expect, test } from "../../e2e-review/fixtures";
 import { openTab } from "../../e2e-saas/nav";
+import { ct } from "../../src/saas/credits/text";
+import type { Lang } from "../../src/saas/shell/i18n";
 import { ADMIN, ASHA, axeClean, pageErrors, shot, signIn, withStepUp } from "./support";
+
+const LANGS: Lang[] = ["en", "te", "hi"];
 
 const openCredits = async (page: import("@playwright/test").Page) => {
   await signIn(page, ASHA, "/patient.html", "pa-home");
@@ -146,4 +150,32 @@ test("7.12, 7.13: a Platform Admin sees plans and what they include, changes one
   await expect(change.getByTestId("cr-move-amount")).toHaveText("+7");
   await ctx.close();
   expect(errors).toEqual([]);
+});
+
+test("EN/TE/HI: My credits and the Platform Admin plans, promo codes and credit changes in English, Telugu and Hindi", async ({ page, browser }, info) => {
+  const errors = pageErrors(page);
+  await openCredits(page);
+  for (const l of LANGS) {
+    await page.getByTestId("pa-lang").selectOption(l);
+    await expect(page.getByTestId("cr-screen")).toContainText(ct(l, "title"));
+    await expect(page.getByTestId("cr-not-yet")).toHaveText(ct(l, "notYet"));
+    await expect(page.getByTestId("cr-left")).toHaveText(ct(l, "enoughFor", { n: Number(await page.getByTestId("cr-left").getAttribute("data-n")) }));
+    await axeClean(page);
+    await shot(page, info, "lang", `my-credits-${l}`);
+  }
+  const ctx = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL });
+  const p2 = await ctx.newPage();
+  const e2 = pageErrors(p2);
+  await openAdminCredits(p2);
+  for (const l of LANGS) {
+    await p2.getByTestId("adm-lang").selectOption(l);
+    await expect(p2.getByTestId("pln-admin")).toContainText(ct(l, "plnTitle"));
+    await expect(p2.getByTestId("prm-admin")).toContainText(ct(l, "prmTitle"));
+    await expect(p2.getByTestId("adj-admin")).toContainText(ct(l, "adjTitle"));
+    await axeClean(p2);
+    await p2.getByTestId("pln-admin").scrollIntoViewIfNeeded();
+    await shot(p2, info, "lang", `admin-credits-${l}`);
+  }
+  await ctx.close();
+  expect([...errors, ...e2]).toEqual([]);
 });

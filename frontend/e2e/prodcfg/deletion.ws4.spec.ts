@@ -1,21 +1,25 @@
 // WS4 prodcfg, production switches plus only Delete test data and the retention sweep (PRODCFG_SET=deletion).
-// 10.16: no job runs the retention sweep on production, so the card says when the next monthly sweep is due and that a
-// Platform Admin runs it here (recorded in the audit log). Real local API, no mocks.
+// 10.16: the server offers Delete test data and the retention sweep only with the admin deletion switch on AND outside
+// the review mode (platform_admin.deletion_on). This harness must run in review mode (production refuses synthetic
+// accounts), so the run proves the guard: with the switch on, the review-mode server still draws no retention card and
+// no retention or deletion route is asked. The card's monthly-sweep note itself is covered by the unit tests
+// (p43TestData.test.ts) and the e2e-saas P4.3 suite; on production it shows once the owner turns the switch on.
 import { expect, test } from "../../e2e-review/fixtures";
 import { openTab } from "../../e2e-saas/nav";
 import { ADMIN, axeClean, pageErrors, shot, signIn } from "./support";
 
-test("10.16: the retention card says the sweep is run here once a month and when the next one is due", async ({ page }, info) => {
+test("10.16: with the deletion switch on, the review-mode server still offers no retention sweep or test-data deletion (the guard holds)", async ({ page }, info) => {
   const errors = pageErrors(page);
+  const calls: string[] = [];
+  page.on("request", (r) => /\/api\/v2\/admin\/platform\/(retention|test-data)/.test(r.url()) && calls.push(r.url()));
   await signIn(page, ADMIN, "/admin.html", "ws-header");
   await openTab(page, "accounts");
-  const card = page.getByTestId("p43-retention");
-  await expect(card).toBeVisible({ timeout: 45_000 });
-  await expect(card.getByTestId("p43-retention-due")).toHaveText(/^\d+$/);
-  await expect(card.getByTestId("p43-retention-manual")).toHaveText("No job runs this on its own on production. Run the sweep here once a month; it is recorded in the audit log.");
-  await expect(card.getByTestId("p43-retention-every")).toHaveText("Due now"); // no sweep has run on this fresh database
+  await expect(page.getByTestId("p41-accounts").getByTestId("p41-accounts-row").first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId("p41-accounts-rows")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("p43-retention")).toHaveCount(0);
+  await expect(page.getByTestId("p43-act-delete")).toHaveCount(0);
   await axeClean(page);
-  await card.scrollIntoViewIfNeeded();
-  await shot(page, info, "10.16", "retention-monthly-note");
+  await shot(page, info, "10.16", "review-guard-no-sweep");
+  expect(calls).toEqual([]);
   expect(errors).toEqual([]);
 });

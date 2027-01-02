@@ -3,6 +3,8 @@
 // 8.5: the reading result has a read aloud button (on-device voice, the existing SpeakButton). Real local API, no mocks.
 import { expect, test } from "../../e2e-review/fixtures";
 import { openTab } from "../../e2e-saas/nav";
+import type { Browser, Page } from "@playwright/test";
+import { dit } from "../../src/saas/docintel/text";
 import { ASHA, axeClean, pageErrors, shot, signIn } from "./support";
 
 /**
@@ -45,8 +47,8 @@ function photoPdf(jpeg: Buffer, w: number, h: number, total: number): Buffer {
 const TOTAL = 14; // photographed pages are read on the device up to 12, one at a time
 const REPORT = ["Sunrise Diagnostics (synthetic)", "Patient: SYNTHETIC WS4   Age/Sex: 48 Y / Female", "COMPLETE BLOOD COUNT", "Haemoglobin 11.2 g/dL 12.0 - 15.0", "Serum Creatinine 0.9 mg/dL 0.6 - 1.1"];
 
-test("1.4, 8.5: a 14-page photographed report is read past page 3 up to 12 pages, the person is told pages 13 to 14 were not read, and the result can be read aloud", async ({ page, browser }, info) => {
-  const errors = pageErrors(page);
+/** Sign in as the person, upload the 14-page photographed report to the records library and read it on the device. */
+async function uploadAndRead(page: Page, browser: Browser) {
   // a picture of a printed synthetic report, drawn by the browser (595 x 842 points at 2x)
   const pic = await browser.newPage({ viewport: { width: 1190, height: 1684 } });
   await pic.setContent(`<body style="margin:0;background:#fff;font:34px Arial;padding:80px">${REPORT.map((l) => `<p>${l}</p>`).join("")}</body>`);
@@ -62,6 +64,11 @@ test("1.4, 8.5: a 14-page photographed report is read past page 3 up to 12 pages
   await expect(page.getByTestId("rec-doc-sheet")).toBeVisible();
   await page.getByTestId("dr-start").click();
   await expect(page.getByTestId("dr-report")).toBeVisible({ timeout: 100_000 });
+}
+
+test("1.4, 8.5: a 14-page photographed report is read past page 3 up to 12 pages, the person is told pages 13 to 14 were not read, and the result can be read aloud", async ({ page, browser }, info) => {
+  const errors = pageErrors(page);
+  await uploadAndRead(page, browser);
   await expect(page.getByTestId("dr-pages-not-read")).toHaveText(
     `This file has ${TOTAL} pages. Only the first 12 were read on this device, so pages 13 to ${TOTAL} are not in this reading. Please check those pages yourself in the original.`,
   );
@@ -72,5 +79,21 @@ test("1.4, 8.5: a 14-page photographed report is read past page 3 up to 12 pages
   await shot(page, info, "1.4", "pages-not-read");
   await page.getByTestId("dr-speak").scrollIntoViewIfNeeded();
   await shot(page, info, "8.5", "read-aloud-on-reading");
+  expect(errors).toEqual([]);
+});
+
+test("EN/TE/HI: the records library and the reading of a long report, with the pages not read named, in English, Telugu and Hindi", async ({ page, browser }, info) => {
+  const errors = pageErrors(page);
+  await uploadAndRead(page, browser);
+  for (const l of ["en", "te", "hi"] as const) {
+    await page.getByTestId("pa-lang").selectOption(l);
+    await expect(page.getByTestId("dr-pages-not-read")).toHaveText(dit(l, "pagesNotRead", { total: TOTAL, read: 12, next: 13 }));
+    await expect(page.getByTestId("rec-doc-sheet")).toContainText(dit(l, "section"));
+    if (l !== "en") await expect(page.getByTestId("dr-lang-note")).toHaveText(dit(l, "langNote"));
+    await expect(page.getByTestId("dr-speak")).toBeVisible();
+    await axeClean(page);
+    await page.getByTestId("dr-pages-not-read").scrollIntoViewIfNeeded();
+    await shot(page, info, "lang", `document-reading-${l}`);
+  }
   expect(errors).toEqual([]);
 });
