@@ -87,6 +87,9 @@ html[data-text-size] .text-\[11px\] {
 html[data-text-size] .text-\[12px\] {
   font-size: max(min(12px, 14px), calc(12px * var(--mb-ts)));
 }
+html[data-text-size] .text-\[12\.5px\] {
+  font-size: max(min(12.5px, 14px), calc(12.5px * var(--mb-ts)));
+}
 html[data-text-size] .text-\[13\.5px\] {
   font-size: max(min(13.5px, 14px), calc(13.5px * var(--mb-ts)));
 }
@@ -141,6 +144,9 @@ html[data-text-size] .text-\[28px\] {
 html[data-text-size] .text-\[32px\] {
   font-size: max(min(32px, 14px), calc(32px * var(--mb-ts)));
 }
+html[data-text-size] .text-\[36px\] {
+  font-size: max(min(36px, 14px), calc(36px * var(--mb-ts)));
+}
 html[data-text-size="large"] button,
 html[data-text-size="large"] [role="button"],
 html[data-text-size="large"] select,
@@ -194,8 +200,14 @@ html[data-text-size="large"] [data-workspace] :where(p, li, dd, dt, h1, h2, h3, 
   html[data-text-size] .md\:text-\[34px\] {
     font-size: max(min(34px, 14px), calc(34px * var(--mb-ts)));
   }
+  html[data-text-size] .md\:text-\[36px\] {
+    font-size: max(min(36px, 14px), calc(36px * var(--mb-ts)));
+  }
   html[data-text-size] .md\:text-\[40px\] {
     font-size: max(min(40px, 14px), calc(40px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[48px\] {
+    font-size: max(min(48px, 14px), calc(48px * var(--mb-ts)));
   }
 }
 @media (min-width: 80rem) {
@@ -204,5 +216,8 @@ html[data-text-size="large"] [data-workspace] :where(p, li, dd, dt, h1, h2, h3, 
   }
   html[data-text-size] .xl\:text-\[46px\] {
     font-size: max(min(46px, 14px), calc(46px * var(--mb-ts)));
+  }
+  html[data-text-size] .xl\:text-\[56px\] {
+    font-size: max(min(56px, 14px), calc(56px * var(--mb-ts)));
   }
 }
