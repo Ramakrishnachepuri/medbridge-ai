@@ -297,9 +297,17 @@ export function WorkspaceShell(p: ShellProps) {
   );
   // WS3 (N4.1, N5.1): the initials open Profile and settings (text size and My roles) in every workspace.
   // M10 D-L2: a long name ("Meena (synthetic family member)") wraps instead of being cut.
+  // The signed-in person's name sits inside the Profile and settings button, next to the initials, with its full
+  // text as the title; on phones it is read by screen readers only, so the top bar keeps its width.
+  const identity = (
+    <span className={desktop ? "hidden max-w-[16rem] text-left leading-tight xl:grid" : "sr-only"} title={p.me.display_name} data-testid="ws-user-name">
+      <span className="break-words font-semibold">{p.me.display_name}</span>
+      <span className="min-w-0 text-[14px] text-[#f8edf0] [overflow-wrap:anywhere]">{badge.name}</span>
+    </span>
+  );
   const user = (
     <span className="flex items-center gap-2 text-[15px] text-white" data-testid="ws-user">
-      <ProfileSettingsButton me={p.me} current={p.ws} api={p.rolesApi} lang={p.lang} onApply={p.onApply} onSwitch={p.onSwitch && showSwitch(p.me) ? p.onSwitch : undefined} desktop={desktop} badgeName={badge.name}>
+      <ProfileSettingsButton me={p.me} current={p.ws} api={p.rolesApi} lang={p.lang} onApply={p.onApply} onSwitch={p.onSwitch && showSwitch(p.me) ? p.onSwitch : undefined} desktop={desktop} badgeName={badge.name} identity={identity}>
         <TextSizeControl lang={p.lang} testId="ws-text-size" />
       </ProfileSettingsButton>
     </span>

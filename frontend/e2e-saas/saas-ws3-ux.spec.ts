@@ -7,8 +7,7 @@
 // * N8.1, N8.2: the report screen shows every value's existing explanation without a click, and a summary block.
 // * N15.2: the doctor search with no match offers Show all doctors; a place with no open times offers another doctor.
 // * N16.2: the Platform Admin row panel says what each action does.
-// Screenshots go to WS3_SHOTS when it is set (local review only). Synthetic people only.
-import { mkdirSync } from "node:fs";
+// Screenshots are taken when WS3_SHOTS is set (local review only), into each test's own output folder. Synthetic people only.
 import { expect, type Locator, type Page, test, type TestInfo } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { pinClock } from "./clock";
@@ -64,10 +63,10 @@ async function closeSheet(page: Page) {
 /** Buttons of the page cut sideways (their words wider than the button). */
 const cutButtons = (page: Page) =>
   page.locator("[data-workspace] button:visible").evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.getAttribute("data-testid") ?? b.textContent?.slice(0, 30)));
+// Each test writes only under its own output folder (e2eIsolation); page.screenshot makes the folder itself.
 async function shot(page: Page, info: TestInfo, name: string) {
   if (!SHOTS) return;
-  mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/${info.project.name === "mobile" ? "mobile" : "desktop"}-${name}.png`, fullPage: false });
+  await page.screenshot({ path: info.outputPath(`${info.project.name === "mobile" ? "mobile" : "desktop"}-${name}.png`), fullPage: false });
 }
 
 test.describe("WS3 text size and Profile and settings in every workspace (N5.1, N5.2, N4.1)", () => {

@@ -127,7 +127,7 @@ export function openProfileSettings() {
  * initials in the top bar open one sheet with the text size (A-, A, A+) and My roles: the workspaces this account
  * may open (open one from here), the roles a clinic paused, and the doctor and clinic applications. It replaces the
  * My roles button of the header; the role model is unchanged (the server's list only, nothing here gives a role). */
-export function ProfileSettingsButton({ me, current, api, lang, onApply, onSwitch, desktop, badgeName, children }: {
+export function ProfileSettingsButton({ me, current, api, lang, onApply, onSwitch, desktop, badgeName, identity, children }: {
   me: Pick<Me, "memberships" | "workspaces" | "suspended_roles" | "display_name">;
   current: ShellWs;
   api?: OnboardingApi;
@@ -137,6 +137,8 @@ export function ProfileSettingsButton({ me, current, api, lang, onApply, onSwitc
   desktop: boolean;
   /** The role badge words shown under the name (the workspace and role). */
   badgeName: string;
+  /** The name and role words inside the button; the shell passes its own (M10 D-L2: the name wraps, full text as title). */
+  identity?: React.ReactNode;
   /** The text size control (kept in the shell so the sheet and the pages share one). */
   children?: React.ReactNode;
 }) {
@@ -152,10 +154,12 @@ export function ProfileSettingsButton({ me, current, api, lang, onApply, onSwitc
       <button type="button" className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-[12px] px-1 text-[15px] text-white outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white" aria-expanded={open} aria-haspopup="dialog" title={label} onClick={() => setOpen((o) => !o)} data-testid="ws-profile-button">
         <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[14px] font-bold text-[#800020]" aria-hidden="true" data-testid="avatar">{initialsOf(me.display_name)}</span>
         <span className="sr-only">{label}: </span>
-        <span className={desktop ? "hidden max-w-[16rem] text-left leading-tight xl:grid" : "sr-only"} title={me.display_name}>
-          <span className="break-words font-semibold">{me.display_name}</span>
-          <span className="min-w-0 text-[14px] text-[#f8edf0] [overflow-wrap:anywhere]">{badgeName}</span>
-        </span>
+        {identity ?? (
+          <span className={desktop ? "hidden max-w-[16rem] text-left leading-tight xl:grid" : "sr-only"} title={me.display_name}>
+            <span className="break-words font-semibold">{me.display_name}</span>
+            <span className="min-w-0 text-[14px] text-[#f8edf0] [overflow-wrap:anywhere]">{badgeName}</span>
+          </span>
+        )}
       </button>
       {open ? (
         <Sheet title={label} onClose={() => setOpen(false)} lang={lang} testId="ws-profile-menu">
