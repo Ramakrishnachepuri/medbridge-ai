@@ -38,10 +38,20 @@ async function noAxe(page: Page, where: string) {
 async function loadImages(page: Page) {
   // the pictures below the first screen are lazy: scroll through once so every one shown loads (a phone hides the
   // small phone frame of the hero), then back to the top
+  // CI #550 (WebKit): the 60 ms-per-step pass scrolled past the family photo before WebKit's lazy loader had run a
+  // rendering update with it in view, so it was never requested and the check below waited on an image that would not
+  // load at the top of the page. Each shown picture is now brought into view and held there for two rendering frames
+  // (the lazy loader's trigger point) before the next; the check itself is unchanged.
   await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
     for (let y = 0; y < document.body.scrollHeight; y += 500) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 60));
+    }
+    for (const i of [...document.images].filter((x) => x.getClientRects().length > 0)) {
+      i.scrollIntoView({ block: "center" });
+      await frame();
+      await frame();
     }
     window.scrollTo(0, 0);
   });
