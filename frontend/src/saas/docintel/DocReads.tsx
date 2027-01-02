@@ -13,7 +13,7 @@ import { canAdd, fieldText, initialAnswer, type ItemAnswer, reasonKey, refusedKe
 import { mrt, type MrtKey } from "../patient/medReadText";
 import type { DocIntelApi, MedicineReading, ReadRow, Reading, ReportReading, Served } from "./api";
 import { changeText, confidencePct, errorKey, isHandwritten, isUnclear, offerFor, sourceText, statusKey, urgencyKey, urgencyOf, valueText } from "./logic";
-import { dit } from "./text";
+import { dit, docTypeName } from "./text";
 
 export interface DocReadsProps {
   intel: DocIntelApi;
@@ -133,7 +133,7 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
       {uk === "emergency" ? <div role="alert"><Note alert icon="shield" testId="dr-emergency">{dit(lang, "emergency")}</Note></div> : null}
       {r.type ? (
         <p className="m-0 text-[15px]" data-testid="dr-type">
-          <span className="font-semibold">{dit(lang, "typeFound")}:</span> {r.type.label} <span className="text-[#5f6166]">({dit(lang, "sure")} {confidencePct(r.type.confidence)})</span>
+          <span className="font-semibold">{dit(lang, "typeFound")}:</span> {docTypeName(r.type.type, r.type.label, lang)} <span className="text-[#5f6166]">({dit(lang, "sure")} {confidencePct(r.type.confidence)})</span>
           {r.type.type === "other" ? <span className="block text-[14px] text-[#5f6166]" data-testid="dr-type-other">{dit(lang, "typeOther")}</span> : null}
         </p>
       ) : null}

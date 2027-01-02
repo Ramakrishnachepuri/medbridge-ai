@@ -98,3 +98,34 @@ export const DIT = {
 export type DitKey = keyof typeof DIT;
 export const dit = (lang: Lang, k: DitKey, vars: Record<string, string | number> = {}): string =>
   Object.entries(vars).reduce((s, [k2, v]) => s.split(`{${k2}}`).join(String(v)), DIT[k][lang] || DIT[k].en);
+
+// WS4 handoff (2027-01-01): the identified document type in the reader's language. The server sends its English
+// label with the type key; Telugu and Hindi are AI-written drafts that await native review (the screen says so).
+export const DOC_TYPE_NAMES: Record<string, Entry> = {
+  blood_test: { en: "blood test report", te: "రక్త పరీక్ష రిపోర్ట్", hi: "ख़ून की जाँच की रिपोर्ट" },
+  urine_test: { en: "urine test report", te: "మూత్ర పరీక్ష రిపోర్ట్", hi: "पेशाब की जाँच की रिपोर्ट" },
+  xray: { en: "X-ray report", te: "ఎక్స్‌రే రిపోర్ట్", hi: "एक्स-रे रिपोर्ट" },
+  ct: { en: "CT scan report", te: "CT స్కాన్ రిపోర్ట్", hi: "CT स्कैन रिपोर्ट" },
+  mri: { en: "MRI report", te: "MRI రిపోర్ట్", hi: "MRI रिपोर्ट" },
+  ultrasound: { en: "ultrasound report", te: "అల్ట్రాసౌండ్ రిపోర్ట్", hi: "अल्ट्रासाउंड रिपोर्ट" },
+  ecg: { en: "ECG report", te: "ECG రిపోర్ట్", hi: "ECG रिपोर्ट" },
+  echo: { en: "echocardiogram report", te: "ఎకోకార్డియోగ్రామ్ రిపోర్ట్", hi: "इकोकार्डियोग्राम रिपोर्ट" },
+  tmt: { en: "treadmill test report", te: "ట్రెడ్‌మిల్ టెస్ట్ రిపోర్ట్", hi: "ट्रेडमिल टेस्ट रिपोर्ट" },
+  holter: { en: "Holter monitor report", te: "హోల్టర్ మానిటర్ రిపోర్ట్", hi: "होल्टर मॉनिटर रिपोर्ट" },
+  pft: { en: "breathing test (spirometry) report", te: "శ్వాస పరీక్ష (స్పైరోమెట్రీ) రిపోర్ట్", hi: "साँस की जाँच (स्पाइरोमेट्री) रिपोर्ट" },
+  pathology: { en: "biopsy (histopathology) report", te: "బయాప్సీ (హిస్టోపాథాలజీ) రిపోర్ట్", hi: "बायोप्सी (हिस्टोपैथोलॉजी) रिपोर्ट" },
+  endoscopy: { en: "endoscopy report", te: "ఎండోస్కోపీ రిపోర్ట్", hi: "एंडोस्कोपी रिपोर्ट" },
+  colonoscopy: { en: "colonoscopy report", te: "కొలనోస్కోపీ రిపోర్ట్", hi: "कोलोनोस्कोपी रिपोर्ट" },
+  eye: { en: "eye examination report", te: "కంటి పరీక్ష రిపోర్ట్", hi: "आँखों की जाँच की रिपोर्ट" },
+  dental: { en: "dental examination report", te: "దంత పరీక్ష రిపోర్ట్", hi: "दाँतों की जाँच की रिपोर्ट" },
+  discharge_summary: { en: "hospital discharge summary", te: "ఆసుపత్రి డిశ్చార్జ్ సారాంశం", hi: "अस्पताल डिस्चार्ज सारांश" },
+  referral_letter: { en: "referral letter", te: "రెఫరల్ లేఖ", hi: "रेफ़रल पत्र" },
+  consultation_note: { en: "consultation note", te: "సంప్రదింపు నోట్", hi: "परामर्श नोट" },
+  prescription: { en: "prescription", te: "ప్రిస్క్రిప్షన్", hi: "पर्चा (प्रिस्क्रिप्शन)" },
+  medicine_package: { en: "medicine package", te: "మందు ప్యాకెట్", hi: "दवा का पैकेट" },
+};
+/** The type's name in this language; the server's own label when the type is not one of the known ones. */
+export function docTypeName(type: string, serverLabel: string, lang: Lang): string {
+  const e = DOC_TYPE_NAMES[type];
+  return lang === "en" || !e ? serverLabel : e[lang] || serverLabel;
+}
