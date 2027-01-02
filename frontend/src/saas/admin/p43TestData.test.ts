@@ -152,6 +152,14 @@ describe("P4.3 on the Accounts list", () => {
     expect((q("p43-act-delete") as HTMLButtonElement).disabled).toBe(true);
     expect(q("p43-delete-blocked")!.textContent).toBe(P43.needSuspended);
   });
+  it("WS3 N16.2: Delete test data says who it is for and that it cannot be undone, unlike Suspend and Archive", async () => {
+    await mount(view(fake([acct("u1", "suspended")])));
+    await press(q("p42-accounts-menu", rowOf("u1")));
+    expect(q("p43-delete-help")!.textContent).toBe(P43.deleteHelp);
+    expect(P43.deleteHelp).toContain("This cannot be undone.");
+    for (const lang of ["en", "te", "hi"] as const) expect(P43_TABLES[lang].deleteHelp).not.toMatch(/[\u2013\u2014]/);
+    expect(new Set((["en", "te", "hi"] as const).map((l) => P43_TABLES[l].deleteHelp)).size).toBe(3);
+  });
   it("preview, wrong words, then the delete with a fresh code; the list reloads and says what happened", async () => {
     let first = true;
     const api = fake([acct("u1", "suspended")], true, {

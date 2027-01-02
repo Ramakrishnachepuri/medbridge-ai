@@ -4,9 +4,9 @@
 // Ask or My family tile, with no 404 and no request for a module that is not built; with both on they take their
 // places 3 and 4 among the shown modules (owner order 5 and 6); with every switch on (which_doctor, voice_assistant,
 // medicine_reads with records_library, messaging in the workspace features, credits) all ten modules show in the
-// owner's order, in English, Telugu and Hindi, with no What It Means module (wire-ux 8.1); every tile and the Larger text switch are at least
-// 44 px; Larger text is kept on this device, survives a reload, applies on other screens and is removed when turned
-// off; nothing overflows at 320 px wide even with Larger text; Telugu and Hindi module labels carry no English;
+// owner's order, in English, Telugu and Hindi, with no What It Means module (wire-ux 8.1); every tile and the text size
+// steps (WS3: A-, A, A+ replace the Larger text switch) are at least 44 px; the text size is kept on this device,
+// survives a reload, applies on other screens and goes back to Default; nothing overflows at 320 px wide at Large; Telugu and Hindi module labels carry no English;
 // axe finds nothing serious or critical on Home (normal and large text); the booking confirmation, a saved report and the Which
 // Doctor answer end with next steps and are read aloud with a device voice, the emergency guidance first.
 import { readFileSync } from "node:fs";
@@ -116,7 +116,7 @@ async function axeSerious(page: Page): Promise<string[]> {
 }
 
 async function sizesAtLeast44(page: Page) {
-  for (const id of [...(await tileIds(page)), "pa-large-text"]) {
+  for (const id of [...(await tileIds(page)), "pa-text-size-small", "pa-text-size-default", "pa-text-size-large"]) {
     const box = (await page.getByTestId(id!).boundingBox())!;
     expect(box.height, id!).toBeGreaterThanOrEqual(44);
     expect(box.width, id!).toBeGreaterThanOrEqual(44);
@@ -130,8 +130,10 @@ test.describe("P5.3 patient dashboard", () => {
     await expect.poll(() => tileIds(page)).toEqual(FOUR);
     await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveText(["Upload Medical Report", "My Health Records", "My Medicines and Reminders", "Book Appointment"]);
     for (const id of [...LATER, "pa-tile-which-doctor", "pa-tile-voice"]) await expect(page.getByTestId(id)).toHaveCount(0);
-    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("role", "switch");
-    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "false");
+    // WS3 (D7): A-, A, A+ as one radio group, Default chosen
+    await expect(page.getByTestId("pa-text-size").getByRole("radiogroup")).toHaveCount(1);
+    await expect(page.getByTestId("pa-text-size").getByRole("radio")).toHaveText(["A-", "A", "A+"]);
+    await expect(page.getByTestId("pa-text-size-default")).toHaveAttribute("aria-checked", "true");
     await sizesAtLeast44(page);
     expect(await axeSerious(page)).toEqual([]);
     expect(S.calls.filter((c) => /which-doctor|voice|prescription|scan|messag|credit/.test(c))).toEqual([]);
@@ -195,12 +197,13 @@ test.describe("P5.3 patient dashboard", () => {
     for (const id of ["pa-tile-prescription", "pa-tile-scan"]) await expect(page.getByTestId(id)).toHaveCount(0);
     expect(T.missing).toEqual([]);
   });
-  test("Larger text: a real switch kept on this device; survives a reload, applies on other screens, removed when off; axe clean", async ({ page }) => {
+  test("Text size A-, A, A+ (WS3 D7): kept on this device; survives a reload, applies on other screens, back to Default; axe clean", async ({ page }) => {
     await patient(page, { wd: true, voice: true });
     const label = page.getByTestId("pa-quick-book");
     const before = await label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    await page.getByTestId("pa-large-text").click();
-    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("pa-text-size-default")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("pa-text-size-large").click();
+    await expect(page.getByTestId("pa-text-size-large")).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
     expect(await page.evaluate(() => localStorage.getItem("mb.textsize"))).toBe("large");
     expect(await label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(before);
@@ -208,14 +211,20 @@ test.describe("P5.3 patient dashboard", () => {
     expect(await axeSerious(page)).toEqual([]);
     await page.reload();
     await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("pa-text-size-large")).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
     await page.getByTestId("pa-quick-book").click();
     await expect(page.getByTestId("pa-directory")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
     await page.getByTestId("ws-nav-home").click();
-    await page.getByTestId("pa-large-text").click();
-    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "false");
+    await page.getByTestId("pa-text-size-small").click();
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "small");
+    expect(await page.evaluate(() => localStorage.getItem("mb.textsize"))).toBe("small");
+    expect(await label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeLessThanOrEqual(before);
+    expect(await label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(14);
+    await sizesAtLeast44(page); // Small never shrinks a touch target
+    await page.getByTestId("pa-text-size-default").click();
+    await expect(page.getByTestId("pa-text-size-default")).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("html")).not.toHaveAttribute("data-text-size", /.+/);
     expect(await page.evaluate(() => localStorage.getItem("mb.textsize"))).toBeNull();
   });
@@ -225,8 +234,8 @@ test.describe("P5.3 patient dashboard", () => {
     await patient(page, { wd: true, voice: true });
     await expect.poll(() => tileIds(page)).toEqual(SIX);
     for (const large of [false, true]) {
-      if (large) await page.getByTestId("pa-large-text").click();
-      await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", String(large));
+      if (large) await page.getByTestId("pa-text-size-large").click();
+      await expect(page.getByTestId("pa-text-size-large")).toHaveAttribute("aria-checked", String(large));
       expect(await pageOverflow(page), `large=${large}`).toBeLessThanOrEqual(0);
       const cut = await page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.getAttribute("data-testid")));
       expect(cut, `large=${large}`).toEqual([]);
@@ -234,15 +243,17 @@ test.describe("P5.3 patient dashboard", () => {
   });
 
   for (const [lang, script, other] of [["te", /[\u0c00-\u0c7f]/, /[\u0900-\u097f]/], ["hi", /[\u0900-\u097f]/, /[\u0c00-\u0c7f]/]] as const) {
-    test(`${lang}: every module label and the Larger text switch in ${lang === "te" ? "Telugu" : "Hindi"}, no English`, async ({ page }) => {
+    test(`${lang}: every module label and the text size control in ${lang === "te" ? "Telugu" : "Hindi"}, no English`, async ({ page }) => {
       const S = await patient(page, { wd: true, voice: true, lang });
       await expect.poll(() => tileIds(page)).toEqual(SIX);
       const texts = await page.getByTestId("pa-tiles").getByRole("button").allTextContents();
       expect(texts).toHaveLength(6);
-      for (const t of [...texts, await page.getByTestId("pa-large-text").textContent()]) {
+      const sizeWords = [await page.locator("#pa-text-size-title").textContent(), await page.locator("#pa-text-size-hint").textContent(), ...(await page.getByTestId("pa-text-size").getByRole("radio").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label"))))];
+      expect(sizeWords).toHaveLength(5);
+      for (const t of [...texts, ...sizeWords]) {
         expect(t).toMatch(script);
         expect(t).not.toMatch(other);
-        expect(t!.replace(/^A/, "")).not.toMatch(/[A-Za-z]{2,}/);
+        expect(t!).not.toMatch(/[A-Za-z]{2,}/);
       }
       expect(await axeSerious(page)).toEqual([]);
       expect(S.n404).toEqual([]);

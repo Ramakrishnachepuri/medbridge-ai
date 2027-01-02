@@ -97,6 +97,19 @@ export function RowPanel({ api, t, kind, rowId, name, plan, lang, panelId, onAct
           {L[plan.actions.find((a) => a.blocked)!.blocked!]}
         </p>
       ) : null}
+      {plan.actions.length ? (
+        // WS3 (N16.2): what each action here does, and how to undo it, before anything is pressed
+        <section className="grid gap-1 text-[14px] text-[#3d3d42]" aria-label={L.helpTitle} data-testid={`p42-${kind}-help`}>
+          <p className="m-0 font-semibold">{L.helpTitle}</p>
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {plan.actions.map((a) => (
+              <li key={a.id} data-testid={`p42-${kind}-help-${a.id}`}>
+                <b>{L[a.id]}</b>: {L.help[a.id]}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {view === "details" && api.details ? <DetailsView api={api} t={t} id={rowId} lang={lang} /> : null}
       {view === "activity" && api.activity ? <ActivityView api={api} t={t} id={rowId} lang={lang} /> : null}
     </div>

@@ -81,6 +81,12 @@ const S = {
     "ఈ ఫైల్ నుంచి రక్త పరీక్ష ఫలితాలు చదవలేకపోయాను. MedBridge రక్త పరీక్ష రిపోర్ట్‌లను (రక్త కణాలు, షుగర్, కిడ్నీ, లివర్, కొలెస్ట్రాల్ వంటివి) చదువుతుంది. ఊపిరితిత్తుల పనితీరు (స్పైరోమెట్రీ), స్కాన్, ఎక్స్‌రే, ECG రిపోర్ట్‌లను ఇంకా చదవదు. బదులుగా మీరే విలువలు టైప్ చేయవచ్చు.",
     "इस फ़ाइल से खून की जाँच के नतीजे नहीं पढ़ पाया। MedBridge खून की जाँच की रिपोर्ट (जैसे खून की गिनती, शुगर, किडनी, लिवर और कोलेस्ट्रॉल) पढ़ता है। फेफड़ों की जाँच (स्पाइरोमेट्री), स्कैन, एक्स-रे और ECG रिपोर्ट अभी नहीं पढ़ी जातीं। आप ख़ुद मान टाइप कर सकते हैं।",
   ],
+  // WS3 (N8.1, N8.2): the report summary block and the explanations shown without a click. Screen words only; every
+  // clinical sentence under them is the existing v1 explanation (app/lib/explain.ts) and v1 strings. TE/HI: native review.
+  summaryTitle: ["Summary of this report", "ఈ రిపోర్ట్ సారాంశం", "इस रिपोर्ट का सारांश"],
+  summaryOutside: ["Outside the range printed on your report", "మీ రిపోర్ట్‌లో ముద్రించిన రేంజ్ బయట ఉన్నవి", "आपकी रिपोर्ट पर छपी रेंज से बाहर"],
+  summaryCheck: ["Please check these values", "దయచేసి ఈ విలువలను సరిచూడండి", "कृपया ये मान जाँचें"],
+  explainEach: ["What each result means", "ప్రతి ఫలితం అర్థం", "हर नतीजे का मतलब"],
 } satisfies Record<string, [string, string, string]>;
 
 export type RKey = keyof typeof S;

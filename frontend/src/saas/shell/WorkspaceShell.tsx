@@ -11,7 +11,6 @@ import { type Lang, pick, ts, WS_TEXT } from "./i18n";
 import { ShellIcon } from "./icons";
 import { barName, entryOf, groupNav, mobileSplit, type NavEntry, type NavItem } from "./navConfig";
 import { DsIcon, InitialsAvatar, Segmented, Sheet } from "../ds/components";
-import { initialsOf } from "../ds/initials";
 import { at } from "../auth/authText";
 import { OtherDevicesButton } from "./OtherDevices";
 import { AccountExtrasButton } from "../auth/AccountExtras";
@@ -20,7 +19,8 @@ import { roleBadgeText } from "./roleBadge";
 import { authorisedWorkspaces, type ShellWs, showSwitch } from "./workspaces";
 import { OfflineGate } from "../offline/OfflineGate";
 import type { OnboardingApi, OnboardKind } from "../onboarding/api";
-import { RolesButton, RolesSection } from "./RolesSheet";
+import { ProfileSettingsButton } from "./RolesSheet";
+import { TextSizeControl, useTextSizeRoot } from "./textSize";
 import { rt3 } from "./rolesText";
 import { offlineAllowed } from "../offline/rules";
 import { NEXT_LABEL, nextStepOf } from "./nextSteps";
@@ -52,7 +52,7 @@ export function RoleBadge({ me, ws, tenantId, lang = "en" }: { me: Pick<Me, "mem
 /** Renders nothing for single-workspace users: the switch is never offered when there is nowhere to go.
  * M10 Phase 2a (mockups a-switch-meena, a-switch-kiran): the choice opens as one sheet over the page, a row
  * per workspace with an initials avatar, its purpose and a radio mark for the one open now. */
-export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en", rolesApi, onApply }: { me: Pick<Me, "memberships" | "workspaces" | "suspended_roles">; current: ShellWs; onSwitch: (ws: ShellWs) => void; lang?: Lang; rolesApi?: OnboardingApi; onApply?: (kind: OnboardKind) => void }) {
+export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en", onApply }: { me: Pick<Me, "memberships" | "workspaces" | "suspended_roles">; current: ShellWs; onSwitch: (ws: ShellWs) => void; lang?: Lang; rolesApi?: OnboardingApi; onApply?: (kind: OnboardKind) => void }) {
   const [open, setOpen] = useState(false);
   if (!showSwitch(me)) return null;
   const list = authorisedWorkspaces(me);
@@ -82,9 +82,9 @@ export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en", rolesApi
               );
             })}
           </div>
-          {/* P3 (assessment section 6 item 2, mockup 08): the paused roles and the doctor and clinic applications */}
-          {onApply ? <RolesSection me={me} current={current} api={rolesApi} lang={lang} includeHeld={false} onApply={(k) => (setOpen(false), onApply(k))} /> : null}
-          {onApply ? <p className="mb-0 mt-3 text-[14px] text-[#5f6166]">{rt3(lang, "switchNote")}</p> : null}
+          {/* WS3 (N4.1, D6): the paused roles and the doctor and clinic applications moved to Profile and settings */}
+          {onApply ? <p className="mb-0 mt-3 text-[14px] text-[#5f6166]" data-testid="switch-roles-in-profile">{rt3(lang, "rolesInProfile")}</p> : null}
+          {onApply ? <p className="mb-0 mt-2 text-[14px] text-[#5f6166]">{rt3(lang, "switchNote")}</p> : null}
         </Sheet>
       ) : null}
     </div>
@@ -126,13 +126,15 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
         {bar.map((n) => (
           <button key={n.id} type="button" aria-label={barName(n)} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`${slot} ${isOn(n) ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
             <ShellIcon name={n.icon} size={24} />
-            <span className="max-w-full whitespace-nowrap">{n.short}</span>
+            {/* WS3 (N5.2): a word wider than its fifth of a narrow phone (320 px, or Large text) goes on to a second
+                line instead of being cut; the 14 px floor (D-L3) stays */}
+            <span className="max-w-full text-center hyphens-auto [overflow-wrap:anywhere]">{n.short}</span>
           </button>
         ))}
         {rest.length ? (
           <button type="button" aria-expanded={more} aria-controls="ws-more" onClick={() => setMore((m) => !m)} className={`${slot} ${inMore || more ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid="ws-nav-more">
             <ShellIcon name="more" size={24} />
-            <span className="whitespace-nowrap">{ts(lang, "more")}</span>
+            <span className="max-w-full text-center hyphens-auto [overflow-wrap:anywhere]">{ts(lang, "more")}</span>
           </button>
         ) : null}
       </div>
@@ -229,6 +231,7 @@ function NextStep({ ws, tab, lang }: { ws: ShellWs; tab: string; lang: Lang }) {
 }
 
 export function WorkspaceShell(p: ShellProps) {
+  useTextSizeRoot(); // WS3 (N5.1): the device's text size applies to every screen of every workspace
   const cur = p.items.find((n) => n.id === p.tab) ?? p.items[0];
   // M10 Phase 2a (O8): level 1 is at most five items; grouped tabs open with a level-2 switch on the page
   const entries = groupNav(p.ws, p.items, p.lang);
@@ -292,14 +295,21 @@ export function WorkspaceShell(p: ShellProps) {
       <span className="truncate text-[18px] font-bold leading-tight" data-testid="ws-brand">{WORKSPACE_BRAND}</span>
     </span>
   );
+  // WS3 (N4.1, N5.1): the initials open Profile and settings (text size and My roles) in every workspace.
+  // M10 D-L2: a long name ("Meena (synthetic family member)") wraps instead of being cut.
+  // The signed-in person's name sits inside the Profile and settings button, next to the initials, with its full
+  // text as the title; on phones it is read by screen readers only, so the top bar keeps its width.
+  const identity = (
+    <span className={desktop ? "hidden max-w-[16rem] text-left leading-tight xl:grid" : "sr-only"} title={p.me.display_name} data-testid="ws-user-name">
+      <span className="break-words font-semibold">{p.me.display_name}</span>
+      <span className="min-w-0 text-[14px] text-[#f8edf0] [overflow-wrap:anywhere]">{badge.name}</span>
+    </span>
+  );
   const user = (
     <span className="flex items-center gap-2 text-[15px] text-white" data-testid="ws-user">
-      <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[14px] font-bold text-[#800020]" aria-hidden="true" data-testid="avatar">{initialsOf(p.me.display_name)}</span>
-      <span className={desktop ? "hidden max-w-[16rem] leading-tight xl:grid" : "sr-only"} title={p.me.display_name}>
-        {/* M10 D-L2: a long name ("Meena (synthetic family member)") wraps instead of being cut */}
-        <span className="break-words font-semibold">{p.me.display_name}</span>
-        <span className="min-w-0 text-[14px] text-[#f8edf0] [overflow-wrap:anywhere]">{badge.name}</span>
-      </span>
+      <ProfileSettingsButton me={p.me} current={p.ws} api={p.rolesApi} lang={p.lang} onApply={p.onApply} onSwitch={p.onSwitch && showSwitch(p.me) ? p.onSwitch : undefined} desktop={desktop} badgeName={badge.name} identity={identity}>
+        <TextSizeControl lang={p.lang} testId="ws-text-size" />
+      </ProfileSettingsButton>
     </span>
   );
   const signOut = p.onSignOut ? (
@@ -332,8 +342,6 @@ export function WorkspaceShell(p: ShellProps) {
         <div className="flex flex-wrap items-center gap-2 border-b border-[#e4dfe1] bg-white px-3 py-1.5 md:px-5" data-testid="ws-context">
           <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
           {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} rolesApi={p.rolesApi} onApply={p.onApply} /> : null}
-          {/* P3: one workspace (no Switch workspace): My roles lists it with the paused roles and the applications */}
-          {p.onApply && !(p.onSwitch && showSwitch(p.me)) ? <RolesButton me={p.me} current={p.ws} api={p.rolesApi} lang={p.lang} onApply={p.onApply} /> : null}
           {placePicker}
           {!desktop ? <span className="ml-auto">{lang}</span> : null}
           {/* M9 DEC-7: on phones in this row (it wraps), so the top bar keeps its width */}

@@ -117,8 +117,10 @@ describe("#33 read aloud on report explanations", () => {
   for (const [lang, speech, heading] of [["en", "en-IN", "What it measures"], ["te", "te-IN", "ఇది ఏమి కొలుస్తుంది"], ["hi", "hi-IN", "यह क्या मापता है"]] as const) {
     it(`${lang}: the explanation is spoken in ${speech}, headings and text in screen order`, async () => {
       const spoken = fakeSynth(["en-IN", "te-IN", "hi-IN"]);
-      await render(createElement(SavedReports, { api: apiWith([]), lang: lang as Lang, reports: [rep("r1", "2026-06-18", 6.9), rep("r2", "2026-11-22", 7.4)], person: { name: "Asha", sex: "female" }, country: "IN", canEdit: false, onChanged: () => undefined }));
-      await act(async () => (host.querySelector('[data-testid="pa-value-explain"]') as HTMLButtonElement).click());
+      await render(createElement(SavedReports, { api: apiWith([]), lang: lang as Lang, reports: [rep("r1", "2026-06-18", 6.9), rep("r2", "2026-11-22", 7.4)], person: { name: "Asha", sex: "female" }, canEdit: false, onChanged: () => undefined }));
+      // WS3 (N8.1): the explanation is already shown, no per-value button to press
+      expect(host.querySelector('[data-testid="pa-value-explain"]')).toBeNull();
+      expect(host.querySelectorAll('[data-testid="pa-explain"]')).toHaveLength(2);
       const btn = q("pa-explain-speak")!;
       await act(async () => btn.click());
       expect(spoken).toHaveLength(1);
@@ -131,8 +133,8 @@ describe("#33 read aloud on report explanations", () => {
   }
   it("no Telugu voice on the device: says so and speaks nothing", async () => {
     const spoken = fakeSynth(["en-IN"]);
-    await render(createElement(SavedReports, { api: apiWith([]), lang: "te", reports: [rep("r1", "2026-06-18", 6.9)], person: { name: "Asha", sex: "female" }, country: "IN", canEdit: false, onChanged: () => undefined }));
-    await act(async () => (host.querySelector('[data-testid="pa-value-explain"]') as HTMLButtonElement).click());
+    await render(createElement(SavedReports, { api: apiWith([]), lang: "te", reports: [rep("r1", "2026-06-18", 6.9)], person: { name: "Asha", sex: "female" }, canEdit: false, onChanged: () => undefined }));
+    expect(q("pa-explain")).not.toBeNull(); // WS3 (N8.1): shown without a click
     await act(async () => q("pa-explain-speak")!.click());
     expect(spoken).toEqual([]);
     expect(q("pa-explain-speak-msg")).not.toBeNull();

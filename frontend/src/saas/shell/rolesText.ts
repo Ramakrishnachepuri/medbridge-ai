@@ -5,6 +5,12 @@ import { type Lang, pick, type T3 } from "./i18n";
 
 export const ROLES_TEXT = Object.freeze({
   rolesButton: ["My roles", "నా పాత్రలు", "मेरी भूमिकाएँ"],
+  // WS3 (N4.1, owner decision D6, 2026-12-31): My roles moved from the header into Profile and settings (TE/HI: native review)
+  profileButton: ["Profile and settings", "ప్రొఫైల్, సెట్టింగ్‌లు", "प्रोफ़ाइल और सेटिंग"],
+  profileLead: ["Your text size and your roles for this account.", "ఈ ఖాతాకు మీ అక్షరాల పరిమాణం, మీ పాత్రలు.", "इस खाते के लिए आपके अक्षरों का आकार और आपकी भूमिकाएँ।"],
+  rolesInProfile: ["To apply for another role, open Profile and settings.", "మరో పాత్రకు దరఖాస్తు చేయడానికి ప్రొఫైల్, సెట్టింగ్‌లు తెరవండి.", "दूसरी भूमिका के लिए आवेदन करने को प्रोफ़ाइल और सेटिंग खोलें।"],
+  rolesRowSub: ["See your workspaces, switch, or apply as a doctor or clinic.", "మీ వర్క్‌స్పేస్‌లు చూడండి, మార్చండి, లేదా డాక్టర్ లేదా క్లినిక్‌గా దరఖాస్తు చేయండి.", "अपने वर्कस्पेस देखें, बदलें, या डॉक्टर या क्लिनिक के रूप में आवेदन करें।"],
+  tryAgain: ["Try again", "మళ్లీ ప్రయత్నించండి", "फिर से कोशिश करें"],
   rolesTitle: ["Your workspaces and roles", "మీ వర్క్‌స్పేస్‌లు మరియు పాత్రలు", "आपके वर्कस्पेस और भूमिकाएँ"],
   oneAccount: ["One account and one sign-in for every role.", "ప్రతి పాత్రకు ఒకే ఖాతా, ఒకే సైన్ ఇన్.", "हर भूमिका के लिए एक ही खाता और एक ही साइन इन।"],
   otherRoles: ["Other roles", "ఇతర పాత్రలు", "दूसरी भूमिकाएँ"],

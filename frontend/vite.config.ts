@@ -27,7 +27,7 @@ function contentSecurityPolicy(): Plugin {
     apply: "build",
     transformIndexHtml: {
       order: "pre",
-      handler: (html) => html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    ${cspMetaTag(process.env.VITE_API_BASE, !!(process.env.VITE_TURNSTILE_SITE_KEY ?? "").trim())}`),
+      handler: (html) => html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    ${cspMetaTag(process.env.VITE_API_BASE, !!(process.env.VITE_TURNSTILE_SITE_KEY ?? "").trim(), process.env.VITE_DETECT_ORIGIN)}`),
     },
   };
 }

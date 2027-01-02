@@ -7,8 +7,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LARGE_TEXT, LargeTextRoot, LargeTextSwitch } from "../../shell/largeText";
-import { storedLargeText, TEXT_KEY } from "../../shell/prefs";
+import { TEXT_SIZE, TextSizeControl, TextSizeRoot } from "../../shell/textSize";
+import { storedTextSize, TEXT_KEY } from "../../shell/prefs";
 import type { PatientApi } from "../types";
 import { HomeScreen } from "./Home";
 import { MODULES, visibleModules } from "./modules";
@@ -71,7 +71,7 @@ describe("the ten modules (8.1)", () => {
       expect(m.label[2]).not.toBe(m.label[0]);
       expect(m.label.join(" ")).not.toMatch(/[\u2013\u2014]/);
     }
-    for (const s of [...LARGE_TEXT.on, ...LARGE_TEXT.hint]) expect(s).not.toMatch(/[\u2013\u2014]/);
+    for (const s of Object.values(TEXT_SIZE).flat()) expect(s).not.toMatch(/[\u2013\u2014]/);
   });
   it("show the always four alone, and each other one only when served, keeping the order", () => {
     expect(visibleModules({}).map((m) => m.id)).toEqual(["upload_report", "records", "medicines", "book"]);
@@ -104,33 +104,61 @@ describe("Home draws the served modules", () => {
     expect(labels()).toEqual(["వైద్య రిపోర్ట్ అప్‌లోడ్", "నా ఆరోగ్య రికార్డులు", "నా మందులు, రిమైండర్లు", "అపాయింట్‌మెంట్ బుక్ చేయండి"]);
     await draw({ lang: "hi" });
     expect(labels()[0]).toBe("मेडिकल रिपोर्ट अपलोड करें");
-    expect(q("pa-large-text")!.textContent).toContain(LARGE_TEXT.on[2]);
+    expect(host.querySelector("#pa-text-size-title")!.textContent).toBe(TEXT_SIZE.title[2]);
+    expect(q("pa-text-size-large")!.getAttribute("aria-label")).toBe(TEXT_SIZE.large[2]);
   });
 });
 
-describe("large-text mode (8.2)", () => {
-  it("is a 44 px switch that keeps only the word large on this device and marks the page root", async () => {
-    await act(async () => root.render(createElement("div", null, createElement(LargeTextRoot), createElement(LargeTextSwitch, { lang: "en", testId: "sw" }))));
-    const sw = q("sw")!;
-    expect(sw.getAttribute("role")).toBe("switch");
-    expect(sw.getAttribute("aria-checked")).toBe("false");
-    expect(sw.className).toContain("min-h-[44px]");
+describe("text size A-, A, A+ (8.2; WS3 N5.1, owner decision D7)", () => {
+  it("is a radio group of three 44 px steps that keeps only the words small or large on this device and marks the page root", async () => {
+    await act(async () => root.render(createElement("div", null, createElement(TextSizeRoot), createElement(TextSizeControl, { lang: "en", testId: "ts" }))));
+    const group = host.querySelector('[data-testid="ts"] [role="radiogroup"]')!;
+    expect(group.getAttribute("aria-labelledby")).toBe("ts-title");
+    const steps = ["small", "default", "large"].map((s) => q(`ts-${s}`)!);
+    expect(steps.map((b) => b.getAttribute("role"))).toEqual(["radio", "radio", "radio"]);
+    expect(steps.map((b) => b.textContent)).toEqual(["A-", "A", "A+"]);
+    expect(steps.map((b) => b.getAttribute("aria-label"))).toEqual(["Small text", "Default text", "Large text"]);
+    for (const b of steps) {
+      expect(b.className).toContain("min-h-11");
+      expect(b.className).toContain("min-w-11");
+    }
+    expect(steps.map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     expect(document.documentElement.dataset.textSize).toBeUndefined();
-    await act(async () => sw.click());
+    await act(async () => q("ts-large")!.click());
     expect(localStorage.getItem(TEXT_KEY)).toBe("large");
-    expect(storedLargeText()).toBe(true);
-    expect(q("sw")!.getAttribute("aria-checked")).toBe("true");
+    expect(storedTextSize()).toBe("large");
+    expect(q("ts-large")!.getAttribute("aria-checked")).toBe("true");
     expect(document.documentElement.dataset.textSize).toBe("large");
-    await act(async () => q("sw")!.click());
+    await act(async () => q("ts-small")!.click());
+    expect(localStorage.getItem(TEXT_KEY)).toBe("small");
+    expect(document.documentElement.dataset.textSize).toBe("small");
+    await act(async () => q("ts-default")!.click());
     expect(localStorage.getItem(TEXT_KEY)).toBeNull();
     expect(document.documentElement.dataset.textSize).toBeUndefined();
   });
-  it("ignores and removes anything else stored under the key, and leaves the root when the workspace closes", async () => {
+  it("arrow keys move between the steps (one tab stop, the chosen step)", async () => {
+    await act(async () => root.render(createElement(TextSizeControl, { lang: "en", testId: "ts" })));
+    expect(q("ts-default")!.tabIndex).toBe(0);
+    expect(q("ts-large")!.tabIndex).toBe(-1);
+    const group = host.querySelector('[data-testid="ts"] [role="radiogroup"]')!;
+    await act(async () => group.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(storedTextSize()).toBe("large");
+    await act(async () => group.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(storedTextSize()).toBe("large"); // no wrap past Large
+    await act(async () => group.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
+    await act(async () => group.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
+    expect(storedTextSize()).toBe("small");
+    expect(q("ts-small")!.tabIndex).toBe(0);
+  });
+  it("ignores and removes anything else stored under the key, keeps an old 'large', and leaves the root when the workspace closes", async () => {
     localStorage.setItem(TEXT_KEY, "<script>");
-    expect(storedLargeText()).toBe(false);
+    expect(storedTextSize()).toBe("default");
     expect(localStorage.getItem(TEXT_KEY)).toBeNull();
-    localStorage.setItem(TEXT_KEY, "large");
-    await act(async () => root.render(createElement(LargeTextRoot)));
+    localStorage.setItem(TEXT_KEY, "default");
+    expect(storedTextSize()).toBe("default");
+    expect(localStorage.getItem(TEXT_KEY)).toBeNull();
+    localStorage.setItem(TEXT_KEY, "large"); // the P5.3 switch's value
+    await act(async () => root.render(createElement(TextSizeRoot)));
     expect(document.documentElement.dataset.textSize).toBe("large");
     await act(async () => root.render(createElement("div")));
     expect(document.documentElement.dataset.textSize).toBeUndefined();

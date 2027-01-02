@@ -80,8 +80,7 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     // results safety notice: the confirmed country's numbers (India), never a hard-coded list. WS2 (owner UAT
     // 2026-12-31, N1.4): exactly one notice on the results screen, at its foot, not one per explanation
     const hb = saved.getByTestId("pa-value").filter({ hasText: "HbA1c" });
-    await hb.getByTestId("pa-value-explain").click();
-    await expect(hb.getByTestId("pa-explain")).toBeVisible();
+    await expect(hb.getByTestId("pa-explain")).toBeVisible(); // WS3 N8.1: shown without a click
     await expect(hb.getByTestId("pa-report-safety")).toHaveCount(0);
     await expect(page.getByTestId("pa-report-safety")).toHaveCount(1);
     const safe = page.getByTestId("pa-reports-panel").getByTestId("pa-report-safety");

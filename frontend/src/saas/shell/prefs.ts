@@ -61,13 +61,18 @@ export function rememberLang(l: Lang) {
   if (isLang(l)) write(LANG_KEY, l);
 }
 
-/** P5.3 (8.2): larger text and buttons on this device (elderly-friendly mode). Only the value "large" is ever kept. */
-export const storedLargeText = (): boolean => read(TEXT_KEY, (v) => v === "large") === "large";
-export function rememberLargeText(on: boolean) {
-  write(TEXT_KEY, on ? "large" : null);
+/** WS3 (N5.1, owner decision D7, 2026-12-31): the text size of this device, three steps A-, A, A+. Only the fixed
+ * words "small" and "large" are ever kept ("default" is the key absent). A stored "large" from the P5.3 switch
+ * keeps working as Large. */
+export type TextSize = "small" | "default" | "large";
+export const TEXT_SIZES: readonly TextSize[] = ["small", "default", "large"];
+const isStoredSize = (v: string) => v === "small" || v === "large";
+export const storedTextSize = (): TextSize => (read(TEXT_KEY, isStoredSize) as TextSize | null) ?? "default";
+export function rememberTextSize(size: TextSize) {
+  write(TEXT_KEY, size === "small" ? "small" : size === "large" ? "large" : null);
 }
-export function useLargeText(): boolean {
-  return useSyncExternalStore(subscribe, storedLargeText, () => false);
+export function useTextSize(): TextSize {
+  return useSyncExternalStore(subscribe, storedTextSize, () => "default" as TextSize);
 }
 
 /** WS2: whether this device dismissed the home page's pilot notice. Only the fixed value "1" is ever kept. */

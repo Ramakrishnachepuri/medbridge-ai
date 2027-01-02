@@ -69,7 +69,9 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
 
   if (!valid) return <Notice kind="error">This page does not exist.</Notice>;
   return (
-    <div className="grid" data-testid="demo-workspace" data-demo-boot={phase}>
+    // WS3 (N5.2): one column never wider than the screen (minmax(0, 1fr)); a plain grid column took the widest
+    // line of its content as its least width, so at Large text on a 320 px phone the whole demo scrolled sideways
+    <div className="grid grid-cols-[minmax(0,1fr)]" data-testid="demo-workspace" data-demo-boot={phase}>
       {/* M9 UI-2: one slim bar (was two rows): who you are signed in as, and the made-up data note, still always shown */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-brand-200 bg-brand-50 px-3 py-1 text-[14px]" data-testid="demo-ws-switcher">
         <span className="font-semibold text-brand-600">Demo<span className="max-sm:sr-only"> sign-in</span>:</span>
@@ -78,9 +80,9 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
             {DEMO_LABEL[w]}
           </a>
         ))}
-        <label className="flex items-center gap-1 sm:ml-auto lg:order-1">
+        <label className="flex min-w-0 max-w-full items-center gap-1 sm:ml-auto lg:order-1">
           <span className="text-muted">As</span>
-          <select className="min-h-9 rounded-[10px] border border-ink/35 bg-white px-2 text-[14px]" value={persona} onChange={(e) => setPersona(e.target.value)} data-testid="demo-persona">
+          <select className="min-h-9 min-w-0 max-w-full rounded-[10px] border border-ink/35 bg-white px-2 text-[14px]" value={persona} onChange={(e) => setPersona(e.target.value)} data-testid="demo-persona">
             {PERSONAS[ws as Ws].map((x) => (
               <option key={x.id} value={x.id}>{x.label}</option>
             ))}

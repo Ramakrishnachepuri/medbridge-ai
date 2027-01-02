@@ -165,11 +165,13 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(tsh2.getByTestId("pa-flag")).toHaveText("High");
     await expect(tsh2.getByTestId("pa-value-corrected")).toBeVisible();
 
-    // explanations in English, Telugu and Hindi, with the safety lines. WS2 (owner UAT 2026-12-31, N1.4): exactly one
-    // safety notice on the results screen, at its foot (disclaimer and the country's emergency line), not one per explanation
+    // explanations in English, Telugu and Hindi, shown without a click (WS3 N8.1). WS2 (owner UAT 2026-12-31, N1.4):
+    // exactly one safety notice on the results screen, at its foot (disclaimer and the country's emergency line), not
+    // one per explanation or per report
     const hb = report(page, "2026-06-18").getByTestId("pa-value").filter({ hasText: "HbA1c" });
     const safe = page.getByTestId("pa-reports-panel").getByTestId("pa-report-safety");
-    await hb.getByTestId("pa-value-explain").click();
+    await expect(hb.getByTestId("pa-value-explain")).toHaveCount(0);
+    await expect(hb.getByTestId("pa-explain")).toBeVisible();
     await expect(hb.getByTestId("pa-explain-meaning")).toContainText("This is above the range printed on your report.");
     await expect(hb.getByTestId("pa-explain-previous")).toContainText("6.1");
     await expect(hb.getByTestId("pa-report-safety")).toHaveCount(0);
@@ -187,7 +189,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     ] as const) {
       await page.getByTestId("pa-lang").selectOption(lang);
       const h = report(page, "2026-06-18").getByTestId("pa-value").filter({ hasText: "HbA1c" });
-      if (!(await h.getByTestId("pa-explain").isVisible())) await h.getByTestId("pa-value-explain").click();
+      await expect(h.getByTestId("pa-explain")).toBeVisible();
       await expect(h.getByTestId("pa-explain-meaning")).toContainText(high);
       await expect(h.getByTestId("pa-explain-what")).toHaveText(script);
       await expect(safe.getByTestId("pa-emergency-line")).toContainText("108"); // India, in that language

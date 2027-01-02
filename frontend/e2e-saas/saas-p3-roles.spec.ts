@@ -17,28 +17,32 @@ async function signIn(page: Page, S: Api, email: string, from = "./signin.html")
 }
 
 test.describe("P3 My roles and Add a role (section 6 items 1 and 2, mockup 08)", () => {
-  test("a patient opens My roles, applies as a clinic with the same account, saves, goes back; EN, TE, HI", async ({ page }) => {
+  test("a patient opens My roles (in Profile and settings, WS3), applies as a clinic with the same account, saves, goes back; EN, TE, HI", async ({ page }) => {
     const S = await api(page, { roles: true });
     S.add("patient", "pat.p3@example.test");
     await signIn(page, S, "pat.p3@example.test");
     await expect(page).toHaveURL(PAGE.patient);
     await expect(page.getByTestId("ws-patient")).toBeVisible();
-    // one workspace: no Switch workspace, one My roles button
+    // one workspace: no Switch workspace; WS3 (N4.1, D6): no My roles button in the header, My roles is in Profile and settings
     await expect(page.getByTestId("switch-workspace")).toHaveCount(0);
-    await expect(page.getByTestId("ws-roles-button")).toHaveText("My roles");
-    const b = (await page.getByTestId("ws-roles-button").boundingBox())!;
+    await expect(page.getByTestId("ws-roles-button")).toHaveCount(0);
+    await expect(page.getByTestId("ws-context").getByText("My roles")).toHaveCount(0);
+    await expect(page.getByTestId("ws-profile-button")).toContainText("Profile and settings");
+    const b = (await page.getByTestId("ws-profile-button").boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.width).toBeGreaterThanOrEqual(44);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     const before = S.calls.filter((c) => c.path === "/onboarding").length;
-    await page.getByTestId("ws-roles-button").click();
-    await expect(page.getByTestId("ws-roles-menu")).toBeVisible();
+    await page.getByTestId("ws-profile-button").click();
+    await expect(page.getByTestId("ws-profile-menu")).toBeVisible();
+    await expect(page.getByTestId("ws-roles")).toContainText("My roles");
     await expect(page.getByTestId("ws-role-patient")).toHaveAttribute("data-state", "open");
     await expect(page.getByTestId("ws-role-apply-doctor")).toHaveAttribute("data-state", "none");
     await expect(page.getByTestId("ws-role-apply-clinic")).toHaveAttribute("data-state", "none");
     expect(S.calls.filter((c) => c.path === "/onboarding").length).toBe(before + 1); // read once, when the list opens
-    await expect(page.getByTestId("ws-roles-menu")).not.toContainText(/[\u2013\u2014]/);
+    await expect(page.getByTestId("ws-profile-menu")).not.toContainText(/[\u2013\u2014]/);
     await page.getByTestId("ws-role-apply-clinic-action").click();
-    await expect(page.getByTestId("ws-roles-menu")).toHaveCount(0);
+    await expect(page.getByTestId("ws-profile-menu")).toHaveCount(0);
     await expect(page.getByTestId("add-role")).toHaveAttribute("data-kind", "clinic");
     await expect(page.getByTestId("onb-workspace")).toHaveAttribute("data-kind", "clinic");
     await expect(page.getByTestId("onb-kind-clinic")).toHaveAttribute("aria-pressed", "true");
@@ -52,21 +56,23 @@ test.describe("P3 My roles and Add a role (section 6 items 1 and 2, mockup 08)",
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByTestId("add-role-back").click();
     await expect(page.getByTestId("add-role")).toHaveCount(0);
-    await page.getByTestId("ws-roles-button").click();
+    await page.getByTestId("ws-profile-button").click();
     await expect(page.getByTestId("ws-role-apply-clinic")).toHaveAttribute("data-state", "draft");
     await expect(page.getByTestId("ws-role-apply-clinic-action")).toHaveText("Continue");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("ws-roles-menu")).toHaveCount(0);
+    await expect(page.getByTestId("ws-profile-menu")).toHaveCount(0);
     // Telugu and Hindi
     await page.getByTestId("pa-lang").selectOption("te");
-    await expect(page.getByTestId("ws-roles-button")).toHaveText("నా పాత్రలు");
-    await page.getByTestId("ws-roles-button").click();
+    await expect(page.getByTestId("ws-profile-button")).toContainText("ప్రొఫైల్, సెట్టింగ్‌లు");
+    await page.getByTestId("ws-profile-button").click();
+    await expect(page.getByTestId("ws-roles")).toContainText("నా పాత్రలు");
     await expect(page.getByTestId("ws-role-apply-doctor-action")).toHaveText("దరఖాస్తు చేయండి");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("ws-roles-menu")).toHaveCount(0);
+    await expect(page.getByTestId("ws-profile-menu")).toHaveCount(0);
     await page.getByTestId("pa-lang").selectOption("hi");
-    await expect(page.getByTestId("ws-roles-button")).toHaveText("मेरी भूमिकाएँ");
-    await page.getByTestId("ws-roles-button").click();
+    await expect(page.getByTestId("ws-profile-button")).toContainText("प्रोफ़ाइल और सेटिंग");
+    await page.getByTestId("ws-profile-button").click();
+    await expect(page.getByTestId("ws-roles")).toContainText("मेरी भूमिकाएँ");
     await expect(page.getByTestId("ws-role-apply-clinic-state")).toHaveText("ड्राफ़्ट सहेजा गया");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
@@ -90,7 +96,7 @@ test.describe("P3 Work with Us and Partner with Us with an existing account (sec
     // used once: a reload opens the workspace itself
     await page.reload();
     await expect(page.getByTestId("ws-patient")).toBeVisible();
-    await expect(page.getByTestId("ws-roles-button")).toBeVisible();
+    await expect(page.getByTestId("ws-profile-button")).toBeVisible();
     await expect(page.getByTestId("add-role")).toHaveCount(0);
   });
 

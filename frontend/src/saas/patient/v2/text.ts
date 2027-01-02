@@ -88,6 +88,16 @@ export const V2 = Object.freeze({
   nextShort: ["Next: {when}", "తదుపరి: {when}", "अगला: {when}"],
   noOpen14: ["No open times in the next 14 days", "రాబోయే 14 రోజుల్లో ఖాళీ లేదు", "अगले 14 दिन कोई समय खाली नहीं"],
   noDoctors: ["No doctor matches. Try another word or choice.", "ఏ డాక్టర్ సరిపోలలేదు. మరో పదం లేదా ఎంపిక ప్రయత్నించండి.", "कोई डॉक्टर नहीं मिला। दूसरा शब्द या विकल्प आज़माएँ।"],
+  // WS3 (N15.2): the booking empty states say why and what to do next (TE/HI: native review)
+  noVerifiedDoctors: [
+    "No verified doctor is taking bookings yet. Doctors appear here after MedBridge checks their registration. Please check again later.",
+    "ఇంకా ఏ ధృవీకరించిన డాక్టర్ బుకింగ్‌లు తీసుకోవడం లేదు. MedBridge రిజిస్ట్రేషన్ తనిఖీ చేసిన తర్వాత డాక్టర్లు ఇక్కడ కనిపిస్తారు. దయచేసి తర్వాత మళ్లీ చూడండి.",
+    "अभी कोई सत्यापित डॉक्टर बुकिंग नहीं ले रहा। MedBridge पंजीकरण जाँचने के बाद डॉक्टर यहाँ दिखते हैं। कृपया बाद में फिर देखें।",
+  ],
+  tryAgain: ["Try again", "మళ్లీ ప్రయత్నించండి", "फिर से कोशिश करें"],
+  backToVisits: ["Back to my visits", "నా విజిట్‌లకు తిరిగి", "मेरी विज़िट पर वापस"],
+  showAllDoctors: ["Show all doctors", "అందరు డాక్టర్లను చూపించండి", "सभी डॉक्टर दिखाएँ"],
+  chooseOtherDoctor: ["Choose another doctor", "మరో డాక్టర్‌ను ఎంచుకోండి", "दूसरा डॉक्टर चुनें"],
   chooseLoc: ["Choose a location", "క్లినిక్ ఎంచుకోండి", "क्लिनिक चुनें"],
   pickTime: ["Pick a time", "సమయం ఎంచుకోండి", "समय चुनें"],
   change: ["Change", "మార్చండి", "बदलें"],

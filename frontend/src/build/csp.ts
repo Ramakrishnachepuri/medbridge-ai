@@ -28,8 +28,20 @@ export function apiOrigin(apiBase: string | undefined): string | null {
  * exactly as before. Its script and its check frame come from this one origin. */
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
-export function buildCsp(apiBase: string | undefined, turnstile = false): string {
+/** WS3 (N3.1, PLAN D5): the API host the country suggestion is read from directly (VITE_DETECT_ORIGIN), when the
+ * site calls its own origin for everything else; only that origin is added to connect-src. */
+export function detectCspOrigin(detect: string | undefined): string | null {
+  const v = (detect ?? "").trim();
+  if (!v) return null;
+  const u = new URL(v);
+  if (u.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) throw new Error(`VITE_DETECT_ORIGIN must use https: ${v}`);
+  return u.origin;
+}
+
+export function buildCsp(apiBase: string | undefined, turnstile = false, detect?: string): string {
   const api = apiOrigin(apiBase);
+  const det = detectCspOrigin(detect);
+  const extra = det && det !== api ? [det] : [];
   const cf = turnstile ? [TURNSTILE_ORIGIN] : [];
   const directives: [string, string[]][] = [
     ["default-src", ["'self'"]],
@@ -38,7 +50,7 @@ export function buildCsp(apiBase: string | undefined, turnstile = false): string
     ["style-src", ["'self'"]],
     ["font-src", ["'self'"]],
     ["img-src", ["'self'", "data:", "blob:"]],
-    ["connect-src", ["'self'", ...(api ? [api] : []), ...MEDICINE_HOSTS]],
+    ["connect-src", ["'self'", ...(api ? [api] : []), ...extra, ...MEDICINE_HOSTS]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'"]],
@@ -47,6 +59,6 @@ export function buildCsp(apiBase: string | undefined, turnstile = false): string
   return directives.map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
 }
 
-export function cspMetaTag(apiBase: string | undefined, turnstile = false): string {
-  return `<meta http-equiv="Content-Security-Policy" content="${buildCsp(apiBase, turnstile)}" />`;
+export function cspMetaTag(apiBase: string | undefined, turnstile = false, detect?: string): string {
+  return `<meta http-equiv="Content-Security-Policy" content="${buildCsp(apiBase, turnstile, detect)}" />`;
 }

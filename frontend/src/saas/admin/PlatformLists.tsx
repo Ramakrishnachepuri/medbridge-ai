@@ -213,6 +213,8 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
                       {T43.deleteAction}
                     </button>
                   </span>
+                  {/* WS3 (N16.2): how Delete test data differs from Suspend and Archive */}
+                  <span className="text-[14px] text-[#3d3d42]" data-testid="p43-delete-help">{T43.deleteHelp}</span>
                   {testDeletePlan(r)!.blocked ? (
                     <span id={`p43-why-${id}`} className="text-[14px] text-[#5f6166]" data-testid="p43-delete-blocked">
                       {T43.needSuspended}

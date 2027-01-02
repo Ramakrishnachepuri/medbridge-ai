@@ -263,6 +263,57 @@ describe("booking (p-book-1 to p-book-5, O11)", () => {
     await click(qa("pa-doctor-times")[1]);
     expect(q("page-title")!.textContent).toBe("Pick a time");
     expect(q("pa-no-slots")!.textContent).toContain("No open times in the next 14 days");
+    // WS3 (N15.2): the way out: Choose another doctor goes back to the list
+    expect(q("pa-no-slots-back")!.textContent).toBe("Choose another doctor");
+    await click(q("pa-no-slots-back"));
+    expect(q("pa-directory")).not.toBeNull();
+  });
+  it("WS3 N15.2: no verified doctor at all says why and what to do, with a way back; EN, TE, HI", async () => {
+    for (const [lang, word] of [["en", "No verified doctor is taking bookings yet."], ["te", "ఇంకా ఏ ధృవీకరించిన డాక్టర్"], ["hi", "अभी कोई सत्यापित डॉक्टर"]] as const) {
+      await render(createElement(VisitsTab, { api: patientApi({ directory: async () => ({ items: [], drafts: [], synthetic_only: false }) }), pid: PID, lang, initial: "book", onNav: () => undefined }));
+      expect(q("dir-empty-none")!.textContent).toContain(word);
+      expect(q("dir-empty")).toBeNull();
+      expect(q("dir-empty-none-action")).not.toBeNull();
+      expect(q("dir-empty-none")!.textContent).not.toMatch(/[\u2013\u2014]/);
+    }
+    await click(q("dir-empty-none-action"));
+    expect(q("pa-directory")).toBeNull();
+  });
+  it("WS3 N17.4: the doctor list and the times that could not load say so and Try again loads them again", async () => {
+    let n = 0;
+    const directory = vi.fn(async () => {
+      if (n++ === 0) throw new Error("We could not reach MedBridge. Check your connection.");
+      return { items: [doctor("f1", "Dr Farah (synthetic)", null)], drafts: [], synthetic_only: true };
+    });
+    let m = 0;
+    const slots = vi.fn(async () => {
+      if (m++ === 0) throw new Error("We could not reach MedBridge. Check your connection.");
+      return [];
+    });
+    await render(createElement(VisitsTab, { api: patientApi({ directory, slots }), pid: PID, lang: "hi", initial: "book", onNav: () => undefined }));
+    expect(q("pa-error")!.textContent).toContain("connection");
+    expect(q("pa-error-retry")!.textContent).toBe("फिर से कोशिश करें");
+    await click(q("pa-error-retry"));
+    expect(q("pa-error")).toBeNull();
+    expect(qa("pa-doctor")).toHaveLength(1);
+    await click(qa("pa-doctor-times")[0]);
+    expect(q("pa-error")!.textContent).toContain("connection");
+    await click(q("pa-error-retry"));
+    expect(q("pa-no-slots")).not.toBeNull();
+  });
+  it("WS3 N15.2: a search with no match offers Show all doctors, which clears the search", async () => {
+    await render(createElement(VisitsTab, { api: patientApi(), pid: PID, lang: "en", initial: "book", onNav: () => undefined }));
+    const box = q("dir-search")!.querySelector("input") ?? (q("dir-search") as HTMLInputElement);
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      set.call(box, "zzzz no such doctor");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(q("dir-empty")!.textContent).toContain("No doctor matches.");
+    expect(qa("pa-doctor")).toHaveLength(0);
+    await click(q("dir-empty-action"));
+    expect(q("dir-empty")).toBeNull();
+    expect(qa("pa-doctor").length).toBeGreaterThan(0);
   });
 });
 

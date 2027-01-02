@@ -9,6 +9,7 @@ export const P43 = Object.freeze({
   testTag: "Test",
   testTagHint: "Verified test account",
   basis: { synthetic: "Marked as test data", example_test: "Test address (example.test)", admin_alias: "Test alias of a platform admin address" },
+  deleteHelp: "Only for verified test accounts that are suspended or archived. Erases their test records for good and closes the account. This cannot be undone.", // WS3 (N16.2)
   deleteAction: "Delete test data",
   bulkDelete: "Delete test data",
   bulkDeleteNeed: "Delete test data works only when every ticked account is a verified test account that is suspended or archived.",
@@ -79,6 +80,7 @@ const P43_TE: P43Text = Object.freeze({
   testTag: "పరీక్ష",
   testTagHint: "నిర్ధారించిన పరీక్ష ఖాతా",
   basis: { synthetic: "పరీక్ష డేటాగా గుర్తించబడింది", example_test: "పరీక్ష చిరునామా (example.test)", admin_alias: "ప్లాట్‌ఫామ్ అడ్మిన్ చిరునామా యొక్క పరీక్ష మారుపేరు" },
+  deleteHelp: "నిలిపివేసిన లేదా ఆర్కైవ్ చేసిన ధృవీకరించిన పరీక్ష ఖాతాలకు మాత్రమే. వాటి పరీక్ష రికార్డులను శాశ్వతంగా తొలగించి ఖాతాను మూసివేస్తుంది. దీన్ని రద్దు చేయలేము.", // WS3 (N16.2)
   deleteAction: "పరీక్ష డేటా తొలగించు",
   bulkDelete: "పరీక్ష డేటా తొలగించు",
   bulkDeleteNeed: "టిక్ చేసిన ప్రతి ఖాతా నిలిపివేసిన లేదా ఆర్కైవ్ చేసిన నిర్ధారిత పరీక్ష ఖాతా అయితేనే పరీక్ష డేటా తొలగించవచ్చు.",
@@ -145,6 +147,7 @@ const P43_HI: P43Text = Object.freeze({
   testTag: "परीक्षण",
   testTagHint: "पुष्ट परीक्षण खाता",
   basis: { synthetic: "परीक्षण डेटा के रूप में चिह्नित", example_test: "परीक्षण पता (example.test)", admin_alias: "प्लेटफ़ॉर्म एडमिन पते का परीक्षण उपनाम" },
+  deleteHelp: "सिर्फ़ उन सत्यापित परीक्षण खातों के लिए जो रोके गए या आर्काइव किए गए हैं। उनके परीक्षण रिकॉर्ड हमेशा के लिए मिटाता है और खाता बंद करता है। इसे वापस नहीं किया जा सकता।", // WS3 (N16.2)
   deleteAction: "परीक्षण डेटा हटाएं",
   bulkDelete: "परीक्षण डेटा हटाएं",
   bulkDeleteNeed: "परीक्षण डेटा तभी हटेगा जब चुना गया हर खाता निलंबित या संग्रहीत पुष्ट परीक्षण खाता हो।",

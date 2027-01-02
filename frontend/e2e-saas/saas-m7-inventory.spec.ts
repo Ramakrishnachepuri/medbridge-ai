@@ -129,10 +129,10 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
 
   test("patient (Asha): home, visits and directory, records with passport and care journey, ask, profile, sharing, privacy with permissions, history and emergency access notices", async ({ page }) => {
     await openWs(page, "patient");
-    // M10 Phase 2b (O1), P5.3 (8.1, 8.2): the four always modules, the Larger text switch and three short rows; Ask opens from the menu and Family from Profile (both below)
+    // M10 Phase 2b (O1), P5.3 (8.1, 8.2): the four always modules, the text size control (WS3) and three short rows; Ask opens from the menu and Family from Profile (both below)
     await expect(page.getByTestId("pa-tile-ask")).toHaveCount(0);
     await expect(page.getByTestId("pa-quick-share")).toHaveCount(0);
-    await seeAll(page, ["pa-home", "pa-tiles", "pa-large-text", "pa-quick-book", "pa-quick-report", "pa-quick-medicines", "pa-tile-records", "pa-next", "pa-recent", "pa-meds-today", "pa-lang"]);
+    await seeAll(page, ["pa-home", "pa-tiles", "pa-text-size", "pa-quick-book", "pa-quick-report", "pa-quick-medicines", "pa-tile-records", "pa-next", "pa-recent", "pa-meds-today", "pa-lang"]);
     await openTab(page, "bookings");
     await seeAll(page, ["pa-bookings", "pa-visits-upcoming", "pa-visits-past", "pa-visits", "pa-appt", "pa-see-all-doctors"]);
     await page.getByTestId("pa-appt-open").first().click();
