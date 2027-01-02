@@ -77,6 +77,10 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
   test("the MedBridge logos (top bar and footer) return to the top; the phone Menu opens and closes", async ({ page }) => {
     await api(page);
     await page.goto("./");
+    // CI #555 (iPad, WebKit): "load" can fire before React commits the landing page (createRoot renders in a later
+    // task), and a scroll to the bottom of the still-empty document is a no-op. Scroll only once both logos (top
+    // bar and footer) are on the page, so the page has its full height.
+    await expect(page.getByTestId("landing-brand")).toHaveCount(2);
     for (const which of [0, 1]) {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect.poll(() => y(page)).toBeGreaterThan(0);
