@@ -33,3 +33,12 @@ def test_critical(case):
 @pytest.mark.parametrize("case", CASES["level"], ids=lambda c: c["id"])
 def test_level(case):
     assert critical_level(case["rows"]) == case["expect"]
+
+
+def test_red_flag_on_unrecognised_type():
+    from medbridge.medical.docintel.redflags import red_flags_for
+
+    hit = red_flags_for("other_medical", ["Findings: Disc extrusion at L1 compressing the spinal cord."])
+    assert "compressing the spinal cord" in hit["matched"]
+    assert red_flags_for("other_medical", ["No cord compression is seen."])["matched"] == []
+    assert "cord compression" in red_flags_for("radiology", ["Impression: cord compression at T12-L1."])["matched"]

@@ -10,6 +10,7 @@ import { bDanger, bPrimary, bQuiet, input } from "../../clinical/brand";
 import type { Lang, PatientApi, Report } from "../types";
 import { applyEdit, newEditRow, savedForDuplicate, todayIndia, toEdit, toReportIn, validate, type EditRow, type RowErrors } from "./logic";
 import { rt } from "./text";
+import { criticalLevel, POOR_PHOTO_BELOW, READ_CHECKS } from "../../../app/lib/ocrChecks";
 
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
 
@@ -27,6 +28,9 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
   const [dup, setDup] = useState<{ exact: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const names = testSearchNames();
+  // WS6 part 2: a critical value is never hidden: the line is worked out from the rows as read (report_rules.json
+  // critical), so editing a row does not silence it before it is saved
+  const crit = criticalLevel(draft.rows);
   const t = (k: Parameters<typeof tr>[0], v?: Record<string, string | number>) => tr(k, lang, v);
   const upd = (id: string, patch: Partial<EditRow>) => setRows((rs) => rs.map((r) => (r.id === id ? applyEdit(r, patch) : r)));
 
@@ -63,7 +67,18 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
       <h3 ref={top} tabIndex={-1} className={`m-0 text-[18px] font-semibold text-brand-600 outline-none ${REVEAL_MARGIN}`} data-testid="rep-review-title">{t("review_title")}</h3>
       <p className="m-0 text-[15px]">{t("review_intro")}</p>
       {draft.fileName ? <p className="m-0 text-[14px] text-muted" data-testid="rep-review-file">{draft.fileName}</p> : null}
+      {crit ? (
+        <div role="alert" className={`m-0 rounded-[10px] border-2 p-2 text-[15px] ${crit === "check_today" ? "border-[#8a5a00] bg-[#fff4df] text-[#6b4600]" : "border-danger bg-danger-soft text-danger"}`} data-testid="rv-critical" data-level={crit}>
+          {rt(lang, crit === "emergency" ? "critEmergency" : crit === "doctor_today" ? "critToday" : "critCheck")}
+        </div>
+      ) : null}
       {draft.ocrConfidence !== null ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="rep-ocr-note">{t("review_ocr_note", { conf: draft.ocrConfidence })}</p> : null}
+      {draft.ocrConfidence !== null && draft.ocrConfidence < POOR_PHOTO_BELOW ? (
+        <p className="m-0 grid gap-1 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="rv-poor-photo">
+          <span>{rt(lang, "poorPhoto")}</span>
+          <span data-testid="rv-retake">{rt(lang, "retakeTip")}</span>
+        </p>
+      ) : null}
       {formErr ? <p ref={errRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger outline-none ${REVEAL_MARGIN}`} role="alert" data-testid="rep-review-error">{formErr}</p> : null}
       <div className="grid gap-2 md:grid-cols-2">
         {/* Pilot UAT-13: content-start, so the date's check line or error never stretches the Lab box beside it */}
@@ -89,7 +104,14 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
                 <span className="font-semibold" data-testid="rv-flag">{r.markUnreadable ? t("flag_unreadable") : t(FLAG_KEY[r.flag])}</span>
               </div>
               {r.unreadable && r.value === null && !r.markUnreadable ? <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rv-unreadable-note">{t("unreadable")}</p> : null}
-              {r.needsCheck ? <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rv-check-note">{r.needsCheck === "check_duplicate" ? rt(lang, "checkDuplicate") : r.needsCheck === "check_flag" ? rt(lang, "checkFlag") : t(r.needsCheck === "check_range" ? "check_range" : "check_implausible")}</p> : null}
+              {r.needsCheck && READ_CHECKS.includes(r.needsCheck) ? (
+                <p className="m-0 grid gap-0.5 text-[15px] text-[#6b4600]" data-testid="rv-check-note" data-check={r.needsCheck}>
+                  <span>{rt(lang, r.needsCheck === "check_lookalike" ? "checkName" : "checkRead")}</span>
+                  <span className="break-words font-mono text-[14px]" data-testid="rv-check-line">{r.line}</span>
+                </p>
+              ) : r.needsCheck ? (
+                <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rv-check-note" data-check={r.needsCheck}>{r.needsCheck === "check_duplicate" ? rt(lang, "checkDuplicate") : r.needsCheck === "check_flag" ? rt(lang, "checkFlag") : t(r.needsCheck === "check_range" ? "check_range" : "check_implausible")}</p>
+              ) : null}
               <div className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
                 <label className="col-span-2 grid gap-1 text-[14px] md:col-span-1">
                   {t("col_test")}

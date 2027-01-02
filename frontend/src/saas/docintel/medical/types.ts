@@ -86,6 +86,9 @@ export interface MedDoc {
   handwritten: boolean;
   /** lines kept as printed for an "other medical document" and for anything not placed in a section */
   textLines: string[];
+  /** WS6 part 2: read from a picture whose OCR page confidence is under POOR_PHOTO_BELOW, or whose type is unsure
+   * (typeConfidence under 0.6 or "other"): the card shows the poor-photo or unsure-type safety line (device only) */
+  quality?: { poorPhoto: boolean; typeUnsure: boolean; fromPicture: boolean };
 }
 
 export type Lang = "en" | "te" | "hi";

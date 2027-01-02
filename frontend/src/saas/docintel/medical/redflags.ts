@@ -12,7 +12,10 @@ const NEG = new RegExp(`\\b(${C.negations.join("|")})\\b`, "i");
 const PSEUDO = new RegExp(`(${C.pseudo_negations.join("|")})`, "i");
 
 export function redFlagsFor(type: DocType, lines: string[]): RedFlags {
-  const list = [...(C.phrases[type] ?? []), ...(type === "other_medical" ? [] : (C.phrases.other_medical ?? []))];
+  // WS6 part 2 (WS4 handoff item 5): a document whose type could not be recognised (a damaged or missing title gives
+  // "other") is checked against every type's phrases, so a printed red flag such as "compressing the spinal cord" still
+  // raises the emergency line; the negation rule is the same ("No cord compression is seen." does not)
+  const list = type === "other_medical" ? [...new Set(Object.values(C.phrases).flat())] : [...(C.phrases[type] ?? []), ...(C.phrases.other_medical ?? [])];
   const matched: string[] = [];
   const hitLines: string[] = [];
   if (!list.length) return { matched, lines: hitLines };

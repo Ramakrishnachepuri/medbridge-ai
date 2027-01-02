@@ -9,7 +9,12 @@ from .common import data, flat
 
 def red_flags_for(doc_type: str, lines: list[str]) -> dict:
     c = data("redflags")
-    lst = list(c["phrases"].get(doc_type, [])) + ([] if doc_type == "other_medical" else list(c["phrases"].get("other_medical", [])))
+    # WS6 part 2 (WS4 handoff item 5): a document of unrecognised type ("other", such as a damaged title) is checked
+    # against every type's phrases, with the same negation rule (as redflags.ts)
+    if doc_type == "other_medical":
+        lst = list(dict.fromkeys(p for ps in c["phrases"].values() for p in ps))
+    else:
+        lst = list(c["phrases"].get(doc_type, [])) + list(c["phrases"].get("other_medical", []))
     matched: list[str] = []
     hit_lines: list[str] = []
     if not lst:

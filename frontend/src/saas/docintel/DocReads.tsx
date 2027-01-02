@@ -135,6 +135,7 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
         <p className="m-0 text-[15px]" data-testid="dr-type">
           <span className="font-semibold">{dit(lang, "typeFound")}:</span> {docTypeName(r.type.type, r.type.label, lang)} <span className="text-[#5f6166]">({dit(lang, "sure")} {confidencePct(r.type.confidence)})</span>
           {r.type.type === "other" ? <span className="block text-[14px] text-[#5f6166]" data-testid="dr-type-other">{dit(lang, "typeOther")}</span> : null}
+          {r.type.type === "other" || r.type.confidence < 0.6 ? <span className="mt-1 block rounded-[10px] bg-[#fff4d6] p-2 text-[14.5px] text-[#6b4e00]" data-testid="dr-type-unsure">{dit(lang, "typeUnsureLine")}</span> : null}
         </p>
       ) : null}
       {uk && uk !== "emergency" ? <p className="m-0 text-[15px] font-semibold" data-testid="dr-urgency">{dit(lang, uk)}</p> : null}

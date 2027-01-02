@@ -7,8 +7,11 @@
 //
 // Every check only ASKS: a row that fails one keeps its value in view and is marked "Check on paper" with the
 // printed line as it was read. Nothing is corrected, removed or hidden, and a critical value always raises its line.
-import rules from "../../../../data/medical/report_rules.json";
+import { critical as criticalRules } from "../../../../data/medical/report_rules.json"; // named: only this part is bundled
 import { matchTest, normUnit } from "../../demo/parse";
+
+/** An OCR page confidence under this is a poor photo (development photos: poor 23 to 55, clear 76 to 93). */
+export const POOR_PHOTO_BELOW = 60;
 
 export type ReadCheck = "check_comparator" | "check_lost_digit" | "check_decimals" | "check_range_scale" | "check_date" | "check_earlier" | "check_lookalike" | "check_unsure_critical";
 export const READ_CHECKS: readonly string[] = ["check_comparator", "check_lost_digit", "check_decimals", "check_range_scale", "check_date", "check_earlier", "check_lookalike", "check_unsure_critical"];
@@ -134,7 +137,7 @@ export function tolerantLine(line: string): { line: string; lookalike: boolean }
 // Critical values (data/medical/report_rules.json "critical", the same rule floor the server answer writer uses)
 
 type CriticalRule = { test: string; op: "<" | "<=" | ">" | ">="; value: number; units: Record<string, number>; red_flag: string; urgency: "emergency" | "within_24_hours"; seriousness: string };
-const CRITICAL = (rules as unknown as { critical: CriticalRule[] }).critical;
+const CRITICAL = criticalRules as unknown as CriticalRule[];
 
 export type Critical = { redFlag: string; urgency: CriticalRule["urgency"]; unsure: boolean };
 

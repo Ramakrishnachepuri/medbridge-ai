@@ -11,6 +11,7 @@ export const DIT = {
   readMedicines: { en: "Read the medicines", te: "మందులు చదవండి", hi: "दवाएँ पढ़ें" },
   reading: { en: "Reading on your device. The file does not leave MedBridge.", te: "మీ పరికరంలో చదువుతున్నాం. ఫైల్ MedBridge దాటి వెళ్ళదు.", hi: "आपके डिवाइस पर पढ़ रहे हैं। फ़ाइल MedBridge से बाहर नहीं जाती।" },
   typeFound: { en: "Type found", te: "కనుగొన్న రకం", hi: "पहचाना गया प्रकार" },
+  typeUnsureLine: { en: "MedBridge is not sure what kind of document this is, so it may have missed something. Please read the paper itself, and show it to your doctor.", te: "ఇది ఏ రకమైన పత్రమో MedBridgeకు ఖచ్చితంగా తెలియదు, అందుకే ఏదైనా తప్పిపోయి ఉండవచ్చు. కాగితాన్నే చదవండి, మీ డాక్టర్‌కు చూపించండి.", hi: "MedBridge पक्का नहीं है कि यह किस तरह का दस्तावेज़ है, इसलिए कुछ छूट गया हो सकता है। काग़ज़ ख़ुद पढ़ें और अपने डॉक्टर को दिखाएँ।" },
   typeOther: { en: "Not one of the usual types. We kept its own title.", te: "సాధారణ రకాల్లో ఒకటి కాదు. దాని శీర్షికనే ఉంచాము.", hi: "यह सामान्य प्रकारों में से नहीं है। हमने इसका अपना शीर्षक रखा है।" },
   sure: { en: "How sure", te: "ఎంత ఖచ్చితం", hi: "कितना पक्का" },
   picture: {

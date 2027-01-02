@@ -102,6 +102,13 @@ export function DocResult({ doc, exp, lang, where, onStartAgain, onAsLab }: DocR
         {doc.title ? <p className="m-0 text-[14px] text-muted">{doc.title}</p> : null}
       </div>
       {doc.type === "other_medical" ? <p className="m-0 text-[14.5px]" data-testid="di-other-help">{ui(lang, "otherHelp")}</p> : null}
+      {doc.quality?.poorPhoto || doc.quality?.typeUnsure ? (
+        <div className="grid gap-1 rounded-[10px] bg-[#fff4d6] p-2 text-[14.5px] text-[#6b4e00]" data-testid="di-quality" data-poor={doc.quality.poorPhoto ? "1" : "0"} data-type-unsure={doc.quality.typeUnsure ? "1" : "0"}>
+          {doc.quality.poorPhoto ? <span data-testid="di-poor-photo">{ui(lang, "poorPhoto")}</span> : null}
+          {doc.quality.typeUnsure ? <span data-testid="di-type-unsure">{ui(lang, "typeUnsureLine")}</span> : null}
+          {doc.quality.fromPicture ? <span data-testid="di-retake">{ui(lang, "retakeTip")}</span> : null}
+        </div>
+      ) : null}
       {doc.spirometry.length || shownFields.length ? <p className="m-0 text-[14px] text-muted">{ui(lang, "asPrinted")}</p> : null}
       {doc.spirometry.length ? <SpiroTable rows={doc.spirometry} lang={lang} /> : null}
       {shownFields.length ? (

@@ -5,6 +5,7 @@
 import { classify } from "./classify";
 import { ageOf, ctxOf, dates, DISCHARGE_SECTIONS, extractEcg, extractPackage, extractRx, extractSpirometry, genericSections, gradeStage, modalityOf, PATHOLOGY_SECTIONS, printedInterpretation, RADIOLOGY_SECTIONS, sections, sexOf } from "./extract";
 import { redFlagsFor } from "./redflags";
+import { POOR_PHOTO_BELOW } from "../../../app/lib/ocrChecks";
 import { flat, normLines } from "./text";
 import type { MedDoc, ReadOptions } from "./types";
 
@@ -13,6 +14,13 @@ export { classify } from "./classify";
 export { explain, interpretive, type Explanation } from "./explain";
 
 const HAND_OCR_BELOW = 55;
+export { POOR_PHOTO_BELOW };
+
+/** The poor-photo and unsure-type flags for a reading (see MedDoc.quality). */
+export function qualityOf(type: MedDoc["type"], typeConfidence: number, opts: ReadOptions): NonNullable<MedDoc["quality"]> {
+  const fromPicture = opts.source === "ocr";
+  return { fromPicture, poorPhoto: fromPicture && typeof opts.ocrConfidence === "number" && opts.ocrConfidence < POOR_PHOTO_BELOW, typeUnsure: type === "other_medical" || typeConfidence < 0.6 };
+}
 
 export function readMedicalDocument(text: string, opts: ReadOptions = {}): MedDoc {
   const lines = normLines(text);
@@ -97,5 +105,6 @@ export function readMedicalDocument(text: string, opts: ReadOptions = {}): MedDo
     }
   }
   doc.redFlags = redFlagsFor(doc.type, nonEmpty);
+  doc.quality = qualityOf(doc.type, doc.typeConfidence, opts);
   return doc;
 }

@@ -3,7 +3,8 @@
 // pathology, prescription, medicine pack) gets its structured result card, and a file with no lab rows is never left
 // with a bare "could not be read" message when it has readable text: it is shown as "other medical document".
 import { ctxOf, genericSections } from "./extract";
-import { readMedicalDocument } from "./index";
+import { qualityOf, readMedicalDocument } from "./index";
+import { redFlagsFor } from "./redflags";
 import { normLines } from "./text";
 import type { MedDoc, ReadOptions } from "./types";
 
@@ -21,7 +22,8 @@ export function routeUpload(text: string | undefined, labRows: number, opts: Rea
   if (doc.type === "lab") {
     // looks like a lab report but no test row could be read (for example a poor photo): its text, as printed
     const lines = normLines(t).filter(Boolean);
-    return { kind: "doc", doc: { ...doc, type: "other_medical", sections: genericSections(lines, ctxOf(opts.source, opts.ocrConfidence, opts.uncertainLines)), textLines: lines }, alsoLab: false };
+    // shown as "other": its red flags are checked against every type's phrases, as any other document of unknown type
+    return { kind: "doc", doc: { ...doc, type: "other_medical", redFlags: redFlagsFor("other_medical", lines), quality: qualityOf("other_medical", doc.typeConfidence, opts), sections: genericSections(lines, ctxOf(opts.source, opts.ocrConfidence, opts.uncertainLines)), textLines: lines }, alsoLab: false };
   }
   return { kind: "doc", doc, alsoLab: false };
 }

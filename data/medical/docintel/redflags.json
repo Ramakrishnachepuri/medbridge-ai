@@ -64,7 +64,10 @@
       "critical (finding|result)",
       "urgent",
       "communicated (to|with)",
-      "informed to"
+      "informed to",
+      "cord compression",
+      "compressing the (spinal )?cord",
+      "cord signal change"
     ],
     "discharge_summary": [
       "discharged? against medical advice",
@@ -128,6 +131,12 @@
       "telephoned to",
       "informed to",
       "verbally (reported|informed|communicated)"
-    ]
+    ],
+    "radiology_part2": [
+      "cord compression",
+      "compressing the (spinal )?cord",
+      "cord signal change"
+    ],
+    "note_part2": "Added 2027-01-01 (WS6 part 2, WS4 handoff item 5): spinal cord compression as printed, the same patterns as report_rules.json finding cord_compression. A document of unrecognised type ('other', such as a damaged title) is checked against every type's phrases with the same negation rule. Needs clinician sign-off."
   }
 }
