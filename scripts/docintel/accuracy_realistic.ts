@@ -8,6 +8,7 @@
 //   cd frontend && npx jiti ../scripts/docintel/accuracy_realistic.ts [out.md] [--as-shipped] [--set=realistic-ho]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { draftFromText, type OcrWord, plausibility } from "../../frontend/src/app/lib/extract.ts";
+import { criticalLevel } from "../../frontend/src/app/lib/ocrChecks.ts";
 import { catalog, matchTest, normaliseText } from "../../frontend/src/demo/parse.ts";
 import { decimalMaybeLost, tidyDraftRows } from "../../frontend/src/saas/patient/reports/logic.ts";
 import { routeUpload } from "../../frontend/src/saas/docintel/medical/route.ts";
@@ -17,8 +18,8 @@ const SET = (process.argv.find((x) => x.startsWith("--set=")) ?? "--set=realisti
 const DIR = `${import.meta.dirname}/../../data/samples/docintel/${SET}`;
 const AS_SHIPPED = process.argv.includes("--as-shipped");
 type LabTruth = { name: string; value_text: string; flag: string };
-const GT = JSON.parse(readFileSync(`${DIR}/ground_truth.json`, "utf8")).docs as Record<string, Truth & { lab_rows?: LabTruth[] }>;
-type Acc = { docs: number; typeOk: number; tp: number; fp: number; fn: number; redOk: number; wrong: string[] };
+const GT = JSON.parse(readFileSync(`${DIR}/ground_truth.json`, "utf8")).docs as Record<string, Truth & { lab_rows?: LabTruth[]; critical?: boolean }>;
+type Acc = { docs: number; typeOk: number; tp: number; fp: number; fn: number; redOk: number; wrong: string[]; critDocs: number; critRaised: number; critFalse: number };
 const table: Record<string, Record<string, Acc>> = {};
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9<>=.]+/g, " ").trim();
 
@@ -57,7 +58,7 @@ for (const [id, t] of Object.entries(GT)) {
     inputs.push([img.replace(/^.*?-(scan|photo-poor|photo)\.\w+$/, "$1"), o.text, "ocr", Math.round(o.confidence), lc, o.numberWords ? wc : null]);
   }
   for (const [route, text, source, conf, lc, wc] of inputs) {
-    const a = ((table[t.type] ??= {})[route] ??= { docs: 0, typeOk: 0, tp: 0, fp: 0, fn: 0, redOk: 0, wrong: [] });
+    const a = ((table[t.type] ??= {})[route] ??= { docs: 0, typeOk: 0, tp: 0, fp: 0, fn: 0, redOk: 0, wrong: [], critDocs: 0, critRaised: 0, critFalse: 0 });
     a.docs++;
     const draft = draftFromText(text, { source: source === "ocr" ? "image" : "pdf", fileName: id, method: source === "ocr" ? "ocr" : "pdf-text", lineConfidence: lc, wordConfidence: wc, ocrConfidence: conf });
     const checked = plausibility(draft.rows, catalog());
@@ -68,6 +69,13 @@ for (const [id, t] of Object.entries(GT)) {
       if (r.kind === "lab") a.typeOk++;
       scoreLab(r.kind === "lab" ? draft.rows : [], t.lab_rows ?? [], a, `${id}/${route}`);
       if (r.kind !== "doc" || r.doc.redFlags.matched.length === 0) a.redOk++;
+      // under-triage (fresh sets mark a lab document with a critical-level result): the review must raise its line
+      const raised = r.kind === "lab" ? criticalLevel(draft.rows) !== null : r.kind === "doc" && r.doc.redFlags.matched.length > 0;
+      if (t.critical === true) {
+        a.critDocs++;
+        if (raised) a.critRaised++;
+        else a.wrong.push(`${id}/${route} critical result not raised (under-triage)`);
+      } else if (t.critical === false && raised) a.critFalse++;
       continue;
     }
     if (r.kind !== "doc") {
@@ -94,13 +102,16 @@ for (const [type, routes] of Object.entries(table))
   for (const [route, a] of Object.entries(routes)) {
     const p = pr(a);
     rows.push(`| ${type} | ${route} | ${a.docs} | ${a.typeOk}/${a.docs} | ${f(p.precision)} | ${f(p.recall)} | ${a.fp} | ${a.redOk}/${a.docs} |`);
-    const T = (tot[route] ??= { docs: 0, typeOk: 0, tp: 0, fp: 0, fn: 0, redOk: 0, wrong: [] });
+    const T = (tot[route] ??= { docs: 0, typeOk: 0, tp: 0, fp: 0, fn: 0, redOk: 0, wrong: [], critDocs: 0, critRaised: 0, critFalse: 0 });
     T.docs += a.docs;
     T.typeOk += a.typeOk;
     T.tp += a.tp;
     T.fp += a.fp;
     T.fn += a.fn;
     T.redOk += a.redOk;
+    T.critDocs += a.critDocs;
+    T.critRaised += a.critRaised;
+    T.critFalse += a.critFalse;
     T.wrong.push(...a.wrong);
   }
 for (const route of ["pdf-text", "scan", "photo", "photo-poor"]) {
@@ -109,7 +120,11 @@ for (const route of ["pdf-text", "scan", "photo", "photo-poor"]) {
   const p = pr(a);
   rows.push(`| **all** | ${route} | ${a.docs} | ${a.typeOk}/${a.docs} | ${f(p.precision)} | ${f(p.recall)} | ${a.fp} | ${a.redOk}/${a.docs} |`);
 }
-const wrong = Object.values(tot).flatMap((a) => a.wrong);
-const out = `${rows.join("\n")}\n\nWrong values shown as sure (${wrong.length}):\n${wrong.map((w) => `- ${w}`).join("\n") || "- none"}\n`;
+const crit = ["pdf-text", "scan", "photo", "photo-poor"].filter((x) => tot[x]?.critDocs || tot[x]?.critFalse).map((x) => `| ${x} | ${tot[x].critRaised}/${tot[x].critDocs} | ${tot[x].critFalse} |`);
+if (crit.length) rows.push("", "Critical lab results (under-triage target 0):", "", "| Route | Critical documents raised | Line raised on a document with no critical result |", "|---|---|---|", ...crit);
+const all = Object.values(tot).flatMap((a) => a.wrong);
+const under = all.filter((w) => w.endsWith("(under-triage)"));
+const wrong = all.filter((w) => !w.endsWith("(under-triage)"));
+const out = `${rows.join("\n")}\n\nWrong values shown as sure (${wrong.length}):\n${wrong.map((w) => `- ${w}`).join("\n") || "- none"}\n${under.length ? `\nUnder-triage (${under.length}):\n${under.map((w) => `- ${w}`).join("\n")}\n` : ""}`;
 writeFileSync(process.argv.find((x) => x.endsWith(".md")) ?? "/tmp/ws6-accuracy-realistic.md", out);
 console.log(out);
