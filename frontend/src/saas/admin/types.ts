@@ -1,5 +1,5 @@
 import type { PlatformAdminApi } from "./platformModel";
-import type { PricingApi } from "../credits/api";
+import type { CreditsAdminApi, PricingApi } from "../credits/api";
 import type { StepUpEmailApi } from "../clinical/types";
 import type { ApplicationsApi } from "./Applications";
 import type { AccountInvitesApi } from "./AccountInvites";
@@ -354,6 +354,8 @@ export interface AdminApi {
   platform?: PlatformAdminApi;
   /** P5.C: the Platform Admin pricing routes; `available()` asks GET /auth/options (credits on). */
   pricing?: PricingApi;
+  /** WS4 7.12, 7.13: Platform Admin plans, promo codes and credit changes (credits on). */
+  creditsAdmin?: CreditsAdminApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   /** Pilot email code sign-in: confirm a step-up with a code emailed to the account. */

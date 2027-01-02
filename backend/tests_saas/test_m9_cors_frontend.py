@@ -42,7 +42,9 @@ def _clean(path: str) -> str:
 def _scan() -> tuple[set[str], set[tuple[str, str]]]:
     headers: set[str] = set()
     calls: set[tuple[str, str]] = set()
-    for p in CLIENTS:
+    # WS4: headers are read from every client module (api.ts) too; records/api.ts sends X-MB-Meta and X-MB-Query through the
+    # shared transport and was never scanned, so a cross-origin upload failed at the preflight ("couldn't reach").
+    for p in sorted(set(CLIENTS) | {c for c in CALLERS if c.name.lower().endswith("api.ts")}):
         s = p.read_text()
         for rx in HEADER_RES:
             headers.update(rx.findall(s))

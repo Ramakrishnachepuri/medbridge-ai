@@ -273,3 +273,18 @@ describe("P4.3 retention card", () => {
   });
 });
 
+
+describe("WS4 10.16: the monthly retention sweep is run by hand on production", () => {
+  it("says when the next monthly sweep is due, or that it is due now", async () => {
+    const { nextMonthly } = await import("./PlatformTestData");
+    const now = Date.parse("2027-01-01T12:00:00Z");
+    expect(nextMonthly(null, now)).toBeNull();
+    expect(nextMonthly("not a date", now)).toBeNull();
+    expect(nextMonthly("2026-12-20T10:00:00Z", now)).toBe("2027-01-19");
+    expect(nextMonthly("2026-11-20T10:00:00Z", now)).toBeNull(); // more than 30 days ago: due now
+    for (const lang of ["en", "te", "hi"] as const) {
+      expect(P43_TABLES[lang].sweepManual.length).toBeGreaterThan(20);
+      expect(P43_TABLES[lang].sweepManual).not.toMatch(/[\u2013\u2014]/);
+    }
+  });
+});

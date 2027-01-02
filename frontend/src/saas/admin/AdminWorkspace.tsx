@@ -23,6 +23,7 @@ import { AccountInvites } from "./AccountInvites";
 import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
 import { AccountsDirectory, PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
 import { PricingAdmin } from "../credits/PricingAdmin";
+import { CreditsAdmin } from "../credits/CreditsAdmin";
 import {
   type AdminApi,
   type Analytics,
@@ -2137,6 +2138,20 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
           {platform && api.platform ? <ProviderStatus api={api.platform} t={tenant} lang={lang} /> : null}
           {/* P5.C: credits and pricing (platform admins on the HTTP API, only while the server has credits on) */}
           {platform && !api.offline && api.pricing ? <PricingAdmin api={api.pricing} t={tenant} lang={lang} stepApi={api} /> : null}
+          {/* WS4 7.12, 7.13: plans, promo codes and credit changes for one person (same conditions) */}
+          {platform && !api.offline && api.creditsAdmin ? (
+            <CreditsAdmin
+              api={api.creditsAdmin}
+              t={tenant}
+              lang={lang}
+              stepApi={api}
+              findPeople={
+                api.platform && roles.includes("platform_admin")
+                  ? async (q) => (await api.platform!.list(tenant, "accounts", { status: "active", q, sort: "name", limit: 10 })).items.map((r) => ({ id: r.id, email: "email" in r ? r.email : "" }))
+                  : undefined
+              }
+            />
+          ) : null}
         </>
       );
     case "accounts":

@@ -138,7 +138,11 @@ def _findings(lines: list[str], doc_type: str) -> list[Trigger]:
     text = " ".join(lines)
     sentences = [s.strip() for s in re.split(r"(?<=[.;])\s+", text) if s.strip()]
     for f in rules()["findings"]:
-        if doc_type not in f["types"] and "*" not in f["types"]:
+        # WS4 4.6: when the document's type could not be recognised ("other", a photo can lose the title's
+        # letters), a printed red-flag finding that needs care today still counts: an unread title never lowers
+        # urgency. Other findings stay with their document types.
+        unknown_red = doc_type == "other" and f.get("red_flag") and f["urgency"] in ("emergency", "within_24_hours")
+        if doc_type not in f["types"] and "*" not in f["types"] and not unknown_red:
             continue
         for p in f["patterns"]:
             rx = re.compile(p, re.I)

@@ -99,3 +99,86 @@ export function draftFrom(live: PricingConfig, e: DraftEdit): { config: PricingC
   };
   return { config, bad };
 }
+
+// ---------------- WS4: what is left, this month's use, promo codes, family limits ----------------
+
+/** The month (YYYY-MM) of a moment in India time, as the ledger counts months. */
+export function serviceMonth(iso: string | number | Date): string {
+  const p = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: SERVICE_ZONE }).formatToParts(new Date(iso));
+  return `${p.find((x) => x.type === "year")?.value}-${p.find((x) => x.type === "month")?.value}`;
+}
+
+/** How many report explanations the balance pays for at today's price (null when they cost nothing). */
+export function analysesLeft(balance: number, prices: Record<string, number>): number | null {
+  const c = prices.report_analysis ?? 0;
+  return c > 0 ? Math.floor(Math.max(0, balance) / c) : null;
+}
+
+export interface MonthUse {
+  used: number;
+  added: number;
+  byAction: { action: string; times: number; credits: number }[];
+}
+
+/** This month's credits used (charges not given back) and added (welcome, monthly, promo, support), by action. */
+export function monthUse(moves: readonly CreditMove[], now: Date = new Date()): MonthUse {
+  const m = serviceMonth(now);
+  const by = new Map<string, { times: number; credits: number }>();
+  let used = 0;
+  let added = 0;
+  for (const x of moves.filter((y) => serviceMonth(y.created_at) === m)) {
+    if (x.kind === "usage" && !x.refunded && x.credits < 0) {
+      used += -x.credits;
+      const a = x.action ?? "other";
+      const r = by.get(a) ?? { times: 0, credits: 0 };
+      by.set(a, { times: r.times + 1, credits: r.credits - x.credits });
+    } else if (x.credits > 0 && x.kind !== "refund") added += x.credits;
+  }
+  const byAction = [...by.entries()].map(([action, r]) => ({ action, ...r })).sort((a, b) => b.credits - a.credits || a.action.localeCompare(b.action));
+  return { used, added, byAction };
+}
+
+/** A promo code as the person typed it, tidied (upper case, no spaces), or null when it cannot be one. */
+export function promoCode(raw: string): string | null {
+  const c = raw.replace(/\s+/g, "").toUpperCase();
+  return /^[A-Z0-9][A-Z0-9-]{3,31}$/.test(c) ? c : null;
+}
+
+/** A monthly family limit: empty is no limit (null), else a whole number 0 to 100000; undefined when invalid. */
+export function limitValue(raw: string): number | null | undefined {
+  const s = raw.trim();
+  if (s === "") return null;
+  return /^\d{1,6}$/.test(s) && Number(s) <= 100000 ? Number(s) : undefined;
+}
+
+/** The relationship words of a family link (parent, child, spouse; anything else "Family member"). */
+export function relText(rel: string | null | undefined, lang: Lang): string {
+  const k = `rel_${(rel ?? "").toLowerCase()}` as CrKey;
+  return rel && k in CRK ? ct(lang, k) : ct(lang, "rel_other");
+}
+
+/** The plan's name in the person's language (the two pilot plans), else the name the server gives. */
+export function planName(code: string, name: string, lang: Lang): string {
+  return code === "b2c_family_free" || code === "b2c_free" ? planText(code, lang) : name;
+}
+
+/** True only when the server says real payments are on (never in the pilot). */
+export function paymentsLive(p: unknown): boolean {
+  return typeof p === "object" && p !== null && (p as { real_payments?: unknown }).real_payments === true;
+}
+
+/** A feature's words for the admin plan list ("AI credits: on", "Family sharing (people): on, up to 6"). */
+export function featureText(key: string, f: { enabled: boolean; limit: number | null }, lang: Lang): string {
+  const k = `f_${key}` as CrKey;
+  const name = k in CRK ? ct(lang, k) : key;
+  const state = !f.enabled ? ct(lang, "plnOff") : f.limit === null ? ct(lang, "plnOn") : ct(lang, "plnLimit", { n: f.limit });
+  return ct(lang, "plnFeature", { f: name, s: state });
+}
+
+/** A signed whole number of credits for an admin change, -10000 to 10000 and not 0, or null. */
+export function adjustAmount(raw: string): number | null {
+  const s = raw.trim().replace(/^\+/, "");
+  if (!/^-?\d{1,5}$/.test(s)) return null;
+  const n = Number(s);
+  return n !== 0 && Math.abs(n) <= 10000 ? n : null;
+}

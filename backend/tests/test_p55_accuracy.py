@@ -105,3 +105,23 @@ def test_the_possible_critical_check_still_sees_the_withheld_number():
 def test_true_low_values_are_still_shown(page):
     (m,) = extract([page], "blood_test").measurements
     assert m["value"] is not None and m["status"] == "low"
+
+
+@pytest.mark.parametrize(
+    "row,name",
+    [
+        # WS4 4.6, the known wrong comparison (held-out SYN-0461, poor photo): the "<" of "< 100" was lost and the earlier
+        # 146 was read as "l46". The change was drawn from the reference limit 100; now it is asked about instead.
+        ("LDL Cholesterol              161 *  mg/dL         100    l46", "LDL Cholesterol"),
+        ("Hemoglobin | 12.5 | g/dL | 13.0 - 17.0 | L | I3.2", "Hemoglobin"),
+        ("Hemoglobin | 12.5 | g/dL | 13.0 - 17.0 | L | O9", "Hemoglobin"),
+    ],
+)
+def test_ws4_earlier_result_with_a_letter_for_its_first_digit_is_never_compared(row, name):
+    x = extract([PREV_HEAD + row], "blood_test")
+    assert x.previous == {} and x.previous_unsure == [name]
+
+
+def test_ws4_vitamin_b12_style_names_still_read_and_clean_previous_still_compared():
+    x = extract([PREV_HEAD + "Vitamin B12 | 180 | pg/mL | 200 - 900 | L | 210"], "blood_test")
+    assert x.previous == {"Vitamin B12": {"value": 210.0, "value_text": "210", "date": "14/05/2025"}}

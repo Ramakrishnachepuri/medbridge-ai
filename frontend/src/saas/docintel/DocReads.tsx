@@ -11,8 +11,9 @@ import type { Lang } from "../shell/i18n";
 import { canAdd, fieldText, initialAnswer, type ItemAnswer, reasonKey, refusedKey, SHOWN_FIELDS, stillToCheck, warningKeys } from "../patient/medReadLogic";
 import { mrt, type MrtKey } from "../patient/medReadText";
 import type { DocIntelApi, MedicineReading, ReadRow, Reading, ReportReading, Served } from "./api";
-import { changeText, confidencePct, errorKey, isHandwritten, isUnclear, offerFor, sourceText, statusKey, urgencyKey, urgencyOf, valueText } from "./logic";
+import { changeText, confidencePct, errorKey, reportSpeech, isHandwritten, isUnclear, offerFor, sourceText, statusKey, urgencyKey, urgencyOf, valueText } from "./logic";
 import { dit } from "./text";
+import { SpeakButton } from "../voice/voice";
 
 export interface DocReadsProps {
   intel: DocIntelApi;
@@ -32,6 +33,7 @@ export function DocReads({ intel, doc, lang, manage, content, onOpenOriginal }: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
+  const [unread, setUnread] = useState<{ read: number; total: number } | null>(null);
   useEffect(() => {
     let live = true;
     intel.served().then((s) => {
@@ -51,10 +53,12 @@ export function DocReads({ intel, doc, lang, manage, content, onOpenOriginal }: 
     setBusy(true);
     setErr(null);
     setReading(null);
+    setUnread(null);
     try {
       const blob = await content();
       const { readOnDevice } = await import("./deviceRead");
       const t = await readOnDevice(blob);
+      setUnread(t.pagesNotRead); // 1.4: never a silent stop at a page limit
       if (!t.pages.some((p) => p.trim())) {
         setErr(dit(lang, "noText"));
         return;
@@ -91,6 +95,7 @@ export function DocReads({ intel, doc, lang, manage, content, onOpenOriginal }: 
         </div>
       ) : null}
       {busy ? <LoadingState text={dit(lang, "reading")} lang={lang} testId="dr-busy" /> : null}
+      {unread ? <div role="status"><Note icon="info" testId="dr-pages-not-read">{dit(lang, "pagesNotRead", { ...unread, next: unread.read + 1 })}</Note></div> : null}
       {err ? <div role="alert"><Note icon="info" testId="dr-error">{err}</Note></div> : null}
       {reading ? (
         reading.kind === "report" ? (
@@ -137,6 +142,8 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
         </p>
       ) : null}
       {uk && uk !== "emergency" ? <p className="m-0 text-[15px] font-semibold" data-testid="dr-urgency">{dit(lang, uk)}</p> : null}
+      {/* 8.5: read the result aloud (on-device voice only, the existing SpeakButton) */}
+      <div><SpeakButton text={reportSpeech(lang, r)} lang={lang} testId="dr-speak" /></div>
       <div>
         <h3 className="m-0 mb-1 text-[15px] font-semibold">{dit(lang, "values")}</h3>
         <ul className="m-0 grid list-none gap-1.5 p-0" data-testid="dr-values">
@@ -209,6 +216,7 @@ function MedicineView({ r, lang, manage, onOpenOriginal, onConfirm }: { r: Medic
   return (
     <div className="grid gap-3" data-testid="dr-medicines">
       <p className="m-0 text-[15px]">{mrt(lang, "intro")}</p>
+      {items.length ? <div><SpeakButton text={[mrt(lang, "intro"), ...items.map((it) => fieldText(it.fields.name)).filter(Boolean)].join(" ")} lang={lang} testId="dr-med-speak" /></div> : null}
       <div><Button small kind="secondary" icon="eye" onClick={onOpenOriginal} testId="dr-original">{dit(lang, "original")}</Button></div>
       {refused ? <Note icon="info" testId="dr-med-refused">{mrt(lang, refused)}</Note> : null}
       {warningKeys(r.read?.warnings ?? []).map((k) => <Note key={k} icon="info" testId={`dr-warn-${k}`}>{mrt(lang, k)}</Note>)}
