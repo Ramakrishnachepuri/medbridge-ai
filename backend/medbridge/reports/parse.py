@@ -17,7 +17,7 @@ from contextvars import ContextVar
 from pydantic import ValidationError
 
 from ..models import Flag, LabValue, RefRange, ReportMeta
-from .catalog import NATIVE_LETTERS, match_test
+from .catalog import NATIVE_LETTERS, match_test, strip_line_codes
 from .units import signed_quantity, standard_unit
 
 NUM = r"\d+(?:\.\d+)?"
@@ -433,6 +433,20 @@ _SECOND_NUMBER = re.compile(rf"^{NUM}(?!\s*(?:-|to)\s*\d)(?:\s|$)", re.I)
 
 
 def parse_line(line: str, page: int = 1, _code_skipped: bool = False) -> LabValue | None:
+    """One report line. rc2 lab-code fix (same as frontend parseLine): a line that names no catalogue test as printed
+    is read again without a lab code at its start (strip_line_codes), and that reading is kept only when it names a
+    test, so the critical floor applies to "[PT1187] Platelet Count 14 ..." on every route."""
+    full = _parse_line(line, page, _code_skipped)
+    if full is not None and full.test_id:
+        return full
+    bare = strip_line_codes(line)
+    if bare == " ".join(line.split()):
+        return full
+    v = parse_line(bare, page, _code_skipped)
+    return v if v is not None and v.test_id else full
+
+
+def _parse_line(line: str, page: int = 1, _code_skipped: bool = False) -> LabValue | None:
     line = re.sub(r"\s+", " ", line).strip()
     if len(line) < 4 or _SKIP.match(line) or _PLACEHOLDER.search(line) or medicine_line(line):
         return None

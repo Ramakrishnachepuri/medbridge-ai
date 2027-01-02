@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { labelMentions, view } from "../src/demo/medicines";
-import { analyzeText, parseText } from "../src/demo/parse";
+import { analyzeText, parseText, stripLabCodes } from "../src/demo/parse";
 import { itemsToLines } from "../src/demo/pdf";
 import { check } from "../src/demo/safety";
 import type { Country } from "../src/app/lib/country";
@@ -60,6 +60,15 @@ closePages.forEach((p, i) => {
   const rows = parseText(p).values.map((v) => [v.raw_name, v.name, v.value, v.unit, v.ref?.text ?? null, v.flag]);
   same(`close-match page ${i + 1}`, rows, ref.close_match[i]);
 });
+
+// rc2 lab-code fix: a lab's own code beside the test name (data/samples/lab-codes.json) is dropped by the same rule
+const labCodes = JSON.parse(readFileSync(path.join(root, "data/samples/lab-codes.json"), "utf8")) as { pages: string[]; strip: [string, string][] };
+same("lab-codes pages count", labCodes.pages.length, (ref.lab_codes as unknown[]).length);
+labCodes.pages.forEach((p, i) => {
+  const rows = parseText(p).values.map((v) => [v.raw_name, v.name, v.test_id, v.value, v.unit, v.ref?.text ?? null, v.flag]);
+  same(`lab-codes page ${i + 1}`, rows, ref.lab_codes[i]);
+});
+for (const [n] of labCodes.strip) same(`lab-code strip ${n}`, stripLabCodes(n), ref.lab_code_strip[n]);
 
 for (const [q, exp] of Object.entries(ref.safety)) same(`safety: ${q}`, check(q), exp);
 

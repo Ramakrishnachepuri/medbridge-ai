@@ -57,7 +57,56 @@ const GLUCOSE_TIMING: [string, RegExp][] = [
   ["glucose_pp", /\bpp\b|\bpost\s*-?\s*prandial\b|\bpostprandial\b|\bpost\s+meal\b|\bafter\s+(?:food|meal)\b/],
 ];
 
+// rc2 lab-code fix (2027-01-02, same rule as backend reports/catalog.py strip_lab_codes): labs print their own test
+// code beside the name ("HB001 Haemoglobin", "Haemoglobin [HB001]"). Left in the name the row matched no catalogue
+// test and no critical rule could apply (held-out fj: Hb 4.2 g/dL silent on the clean PDF text route). A code token is
+// capital letters then two or more digits, or a bare number of two to six digits (not after a short capital
+// abbreviation, "CA 125"), optionally in brackets; up to two
+// are dropped at the start and two at the end. A word of any catalogue name or a known marker name (B12, CA125, CD4)
+// is never a code, and the code is dropped only when what is left names a catalogue test.
+const CODE_TOKEN = /^[[(]?(?=[A-Z0-9-]*\d)(?:[A-Z]{1,5}-?[0-9O]{2,6}[A-Z]?|\d{2,6})[\])]?[:.]?$/;
+export const MARKER_TOKENS: readonly string[] = ["b12", "b6", "d2", "d3", "k2", "t3", "t4", "ft3", "ft4", "cd3", "cd4", "cd8", "co2", "po2", "pco2", "hco3", "ca125", "ca153", "ca199", "ca724", "ca27", "ca29", "hba1c", "a1c", "apob100", "il6", "nt-probnp"];
+const ALIAS_WORDS = new Set<string>(MARKER_TOKENS);
+for (const a of ALIAS.keys()) for (const w of a.split(" ")) ALIAS_WORDS.add(w).add(w.replace(/[()]/g, ""));
+const isCode = (tok: string): boolean => CODE_TOKEN.test(tok) && !ALIAS_WORDS.has(normName(tok).replace(/[()]/g, ""));
+
+/** The name without the lab's own code tokens at its start or end; the name as given when no code is found or
+ * nothing with letters would be left. */
+export function stripLabCodes(raw: string): string {
+  const w = raw.split(/\s+/).filter(Boolean);
+  let i = 0,
+    j = w.length;
+  while (i < 2 && i < j - 1 && isCode(w[i])) i++;
+  // a bare number after a short capital abbreviation is part of the name ("CA 125"), not a code
+  while (w.length - j < 2 && j - 1 > i && isCode(w[j - 1]) && !(/^\d+$/.test(w[j - 1]) && /^[A-Z]{1,4}$/.test(w[j - 2]))) j--;
+  const rest = w.slice(i, j);
+  if ((i === 0 && j === w.length) || !rest.some((x) => /[A-Za-z]/.test(x) && !isCode(x))) return w.join(" ");
+  return rest.join(" ");
+}
+
+/** A report line without up to two lab code tokens at its start when a word with letters follows them ("[PT1187]
+ * Platelet Count 14 ...", "LB22 0193 Glucose Random 512 ..."): there the code, not the name, would be read first, or
+ * read as the result. The line as given (spaces tidied) otherwise. Same as backend catalog.py strip_line_codes. */
+export function stripLineCodes(line: string): string {
+  const w = line.split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < 2 && i < w.length - 1 && isCode(w[i])) i++;
+  if (i === 0 || !/^[A-Za-z]/.test(w[i])) return w.join(" ");
+  return w.slice(i).join(" ");
+}
+
+/** Map a test name as printed on a report to a catalog entry (exact alias, then close match). A lab code printed
+ * beside the name is dropped first when the rest names a test (stripLabCodes). */
 export function matchTest(raw: string): LabTest | null {
+  const bare = stripLabCodes(raw);
+  if (bare !== raw.split(/\s+/).filter(Boolean).join(" ")) {
+    const hit = matchName(bare);
+    if (hit) return hit;
+  }
+  return matchName(raw);
+}
+
+function matchName(raw: string): LabTest | null {
   const n = normName(raw);
   const candidates = [n, n.replace(/\s*\(.*?\)\s*/g, " ").trim(), n.replace("serum ", "").trim(), ...[...n.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim())];
   for (const c of candidates) if (ALIAS.has(c)) return CATALOG[ALIAS.get(c)!];
@@ -271,6 +320,17 @@ const SECOND_NUMBER = new RegExp(String.raw`^${NUM}(?!\s*(?:-|to)\s*\d)(?:\s|$)`
 /** One report line. sex: the patient's sex printed on the line's page (pageSex), for ranges printed per sex; null
  * when not known, and then such a row gets a status only when both sexes agree. */
 export function parseLine(line: string, page = 1, sex: Sex | null = null, codeSkipped = false): LabValue | null {
+  // rc2 lab-code fix (same as backend parse_line): a line that names no catalogue test as printed is read again
+  // without a lab code at its start (stripLineCodes), kept only when that reading names a test
+  const full = parseLineCore(line, page, sex, codeSkipped);
+  if (full?.test_id) return full;
+  const bare = stripLineCodes(line);
+  if (bare === line.split(/\s+/).filter(Boolean).join(" ")) return full;
+  const v = parseLine(bare, page, sex, codeSkipped);
+  return v?.test_id ? v : full;
+}
+
+function parseLineCore(line: string, page: number, sex: Sex | null, codeSkipped: boolean): LabValue | null {
   line = line.replace(/\s+/g, " ").trim();
   if (line.length < 4 || SKIP.test(line)) return null;
   const m = LINE.exec(line);

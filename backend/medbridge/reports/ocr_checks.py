@@ -15,7 +15,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .catalog import match_test, norm_unit
+from .catalog import match_test, norm_unit, strip_lab_codes
 
 _DATE = re.compile(r"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b")
 
@@ -129,7 +129,6 @@ def consistency_check(row: dict, report_date: str | None = None) -> str | None:
     return None
 
 
-_LAB_CODE_PREFIX = re.compile(r"^(?:[A-Z]{1,4}[0-9O]{2,4}[A-Z]?|\d{3,5})\s+(?=[A-Za-z(])")
 _DIGIT_LETTER = {"0": "o", "1": "l", "5": "s", "8": "b", "|": "l"}
 
 
@@ -187,8 +186,10 @@ def tolerant_line(line: str) -> dict | None:
         return None
     name, rest = sp
     code = False
-    if _LAB_CODE_PREFIX.match(name):
-        name = _LAB_CODE_PREFIX.sub("", name, count=1)
+    # rc2: the same lab-code rule as match_test (strip_lab_codes), at the start and the end of the name
+    uncoded = strip_lab_codes(name)
+    if uncoded != name:
+        name = uncoded
         code = True
     fixed = _fix_range(rest)
     look_range = fixed != rest

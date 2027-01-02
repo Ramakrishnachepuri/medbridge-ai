@@ -109,8 +109,103 @@ def _glucose_timing(n: str) -> str | None:
     return hits.pop() if len(hits) == 1 else ""
 
 
+# rc2 lab-code fix (2027-01-02, same rule as frontend/src/demo/parse.ts stripLabCodes): Indian and reference labs print
+# their own test code beside the name ("HB001 Haemoglobin", "Haemoglobin [HB001]", "BC045 Vitamin D"). Left in the
+# name the row matched no catalogue test, so a critical rule could not apply (held-out fj: Hb 4.2 g/dL silent on the
+# clean PDF text route). A code token is capital letters then two or more digits ("HB001", "BC-045"), or a bare number
+# of two to six digits (not after a short capital abbreviation, "CA 125"), optionally in brackets; up to two are
+# dropped at the start and two at the end. A token that is a word of any catalogue name or a known marker name (B12,
+# CA125, CD4, CO2, ...) is never a code, and the code is dropped only when what is left names a catalogue test, so no
+# real name is eaten.
+_CODE_TOKEN = re.compile(r"^[\[(]?(?=[A-Z0-9-]*\d)(?:[A-Z]{1,5}-?[0-9O]{2,6}[A-Z]?|\d{2,6})[\])]?[:.]?$")
+MARKER_TOKENS = frozenset(
+    {
+        "b12",
+        "b6",
+        "d2",
+        "d3",
+        "k2",
+        "t3",
+        "t4",
+        "ft3",
+        "ft4",
+        "cd3",
+        "cd4",
+        "cd8",
+        "co2",
+        "po2",
+        "pco2",
+        "hco3",
+        "ca125",
+        "ca153",
+        "ca199",
+        "ca724",
+        "ca27",
+        "ca29",
+        "hba1c",
+        "a1c",
+        "apob100",
+        "il6",
+        "nt-probnp",
+    }
+)
+
+
+@lru_cache(maxsize=1)
+def _alias_words() -> frozenset[str]:
+    out: set[str] = set(MARKER_TOKENS)
+    for a in _alias_index():
+        for w in a.split(" "):
+            out.add(w)
+            out.add(w.replace("(", "").replace(")", ""))
+    return frozenset(out)
+
+
+def _is_code(tok: str) -> bool:
+    return bool(_CODE_TOKEN.match(tok)) and norm_name(tok).replace("(", "").replace(")", "") not in _alias_words()
+
+
+def strip_lab_codes(raw_name: str) -> str:
+    """The name without the lab's own code tokens at its start or end (see _CODE_TOKEN); the name as given when no
+    code is found or nothing with letters would be left."""
+    w = raw_name.split()
+    i, j = 0, len(w)
+    while i < 2 and i < j - 1 and _is_code(w[i]):
+        i += 1
+    # a bare number after a short capital abbreviation is part of the name ("CA 125"), not a code
+    while len(w) - j < 2 and j - 1 > i and _is_code(w[j - 1]) and not (re.fullmatch(r"\d+", w[j - 1]) and re.fullmatch(r"[A-Z]{1,4}", w[j - 2])):
+        j -= 1
+    rest = w[i:j]
+    if (i == 0 and j == len(w)) or not any(re.search(r"[A-Za-z]", t) and not _is_code(t) for t in rest):
+        return " ".join(w)
+    return " ".join(rest)
+
+
+def strip_line_codes(line: str) -> str:
+    """A report line without up to two lab code tokens at its start when a word with letters follows them
+    ("[PT1187] Platelet Count 14 ...", "LB22 0193 Glucose Random 512 ..."): there the code, not the name, would be
+    read first, or read as the result. The line as given (spaces tidied) otherwise."""
+    w = line.split()
+    i = 0
+    while i < 2 and i < len(w) - 1 and _is_code(w[i]):
+        i += 1
+    if i == 0 or not re.match(r"[A-Za-z]", w[i]):
+        return " ".join(w)
+    return " ".join(w[i:])
+
+
 def match_test(raw_name: str) -> LabTest | None:
-    """Map a test name as printed on a report to a catalog entry (exact alias, then close match)."""
+    """Map a test name as printed on a report to a catalog entry (exact alias, then close match). A lab code printed
+    beside the name is dropped first when the rest names a test (strip_lab_codes)."""
+    bare = strip_lab_codes(raw_name)
+    if bare != " ".join(raw_name.split()):
+        hit = _match_name(bare)
+        if hit is not None:
+            return hit
+    return _match_name(raw_name)
+
+
+def _match_name(raw_name: str) -> LabTest | None:
     idx = _alias_index()
     n = norm_name(raw_name)
     candidates = [n, re.sub(r"\s*\(.*?\)\s*", " ", n).strip(), n.replace("serum ", "").strip()]

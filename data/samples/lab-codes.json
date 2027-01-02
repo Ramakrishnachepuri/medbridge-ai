@@ -1,0 +1,57 @@
+{
+  "_about": "Synthetic cases for the rc2 lab-code fix (2027-01-02): a lab's own test code printed beside the test name (leading or trailing, in brackets or not) is dropped before the catalogue match on every route, with the same rule in frontend/src/demo/parse.ts stripLabCodes and backend reports/catalog.py strip_lab_codes, so the critical floor applies. Real names that carry digits (T3, T4, B12, HbA1c, 25-OH Vitamin D, CA 125, CD4) are never cut. backend/tests/test_rc2_lab_codes.py and frontend/src/demo/labCodes.test.ts read the same cases; scripts/parity_reference.py and frontend/scripts/parity.ts compare the pages. Made-up text only, written after the held-out fj set and independent of it.",
+  "strip": [
+    ["HGB07 Hemoglobin", "Hemoglobin"],
+    ["Hemoglobin HGB07", "Hemoglobin"],
+    ["[PT1187] Platelet Count", "Platelet Count"],
+    ["Potassium (K0042)", "Potassium"],
+    ["SD-310 Sodium", "Sodium"],
+    ["LB22 0193 Glucose Random", "Glucose Random"],
+    ["Serum Creatinine CRT-88", "Serum Creatinine"],
+    ["0457 Total Cholesterol", "Total Cholesterol"],
+    ["T3", "T3"],
+    ["T4", "T4"],
+    ["Total T3", "Total T3"],
+    ["Free T4", "Free T4"],
+    ["Vitamin B12", "Vitamin B12"],
+    ["B12", "B12"],
+    ["HbA1c", "HbA1c"],
+    ["HBA1C", "HBA1C"],
+    ["25-OH Vitamin D", "25-OH Vitamin D"],
+    ["CA 125", "CA 125"],
+    ["CA125", "CA125"],
+    ["CD4 Count", "CD4 Count"],
+    ["CD4", "CD4"],
+    ["CO2", "CO2"],
+    ["Vitamin D3", "Vitamin D3"],
+    ["Hemoglobin", "Hemoglobin"],
+    ["VD3301", "VD3301"]
+  ],
+  "match": [
+    ["HGB07 Hemoglobin", "hemoglobin"],
+    ["Hemoglobin HGB07", "hemoglobin"],
+    ["[PT1187] Platelet Count", "platelets"],
+    ["Potassium (K0042)", "potassium"],
+    ["SD-310 Sodium", "sodium"],
+    ["LB22 0193 Glucose Random", "glucose_random"],
+    ["Serum Creatinine CRT-88", "creatinine"],
+    ["Vitamin B12", "vitamin_b12"],
+    ["B12", "vitamin_b12"],
+    ["HbA1c", "hba1c"],
+    ["25-OH Vitamin D", "vitamin_d"],
+    ["TX991 Unknown Marker", null]
+  ],
+  "critical_lines": [
+    ["HGB07   Hemoglobin   5.9   L   g/dL   12.0 - 15.5", "hemoglobin", "doctor_today"],
+    ["Hemoglobin   HGB07   6.4   g/dL   12.0 - 15.5", "hemoglobin", "doctor_today"],
+    ["[PT1187]  Platelet Count   14   x10^3/uL   150 - 410", "platelets", "doctor_today"],
+    ["SD-310  Sodium   117   mmol/L   135 - 145", "sodium", "emergency"],
+    ["K0042 Potassium 7.1 H mmol/L 3.5 - 5.1", "potassium", "emergency"],
+    ["LB22 0193 Glucose Random 512 mg/dL 70 - 140", "glucose_random", "emergency"],
+    ["HGB07   Hemoglobin   13.9   g/dL   12.0 - 15.5", "hemoglobin", null]
+  ],
+  "pages": [
+    "Riverside Diagnostics (synthetic)\nPatient Name : SYNTHETIC LC1   Age/Sex : 52 Y / Female\nTest Code   Test Name   Result   Flag   Unit   Reference\nHGB07   Hemoglobin   5.9   L   g/dL   12.0 - 15.5\n[PT1187]  Platelet Count   14   x10^3/uL   150 - 410\nSD-310  Sodium   117   mmol/L   135 - 145\nK0042 Potassium 7.1 H mmol/L 3.5 - 5.1\nSerum Creatinine CRT-88 1.1 mg/dL 0.6 - 1.2\n",
+    "Lakeview Path Lab (synthetic)\nPatient Name : SYNTHETIC LC2   Age/Sex : 39 Y / Male\nLB22 0193 Glucose Random 512 mg/dL 70 - 140\nVitamin B12 310 pg/mL 200 - 900\nHbA1c 6.1 % 4.0 - 5.6\n25-OH Vitamin D 18 ng/mL 30 - 100\n"
+  ]
+}

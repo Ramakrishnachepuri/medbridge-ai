@@ -2066,5 +2066,119 @@
     "high"
    ]
   ]
- ]
+ ],
+ "lab_codes": [
+  [
+   [
+    "HGB07 Hemoglobin",
+    "Hemoglobin",
+    "hemoglobin",
+    5.9,
+    "g/dL",
+    "12.0 - 15.5",
+    "low"
+   ],
+   [
+    "Platelet Count",
+    "Platelet count",
+    "platelets",
+    14.0,
+    "x10^3/uL",
+    "150 - 410",
+    "low"
+   ],
+   [
+    "SD-310 Sodium",
+    "Sodium",
+    "sodium",
+    117.0,
+    "mmol/L",
+    "135 - 145",
+    "low"
+   ],
+   [
+    "K0042 Potassium",
+    "Potassium",
+    "potassium",
+    7.1,
+    "mmol/L",
+    "3.5 - 5.1",
+    "high"
+   ],
+   [
+    "Serum Creatinine CRT-88",
+    "Creatinine",
+    "creatinine",
+    1.1,
+    "mg/dL",
+    "0.6 - 1.2",
+    "normal"
+   ]
+  ],
+  [
+   [
+    "Glucose Random",
+    "Random blood glucose",
+    "glucose_random",
+    512.0,
+    "mg/dL",
+    "70 - 140",
+    "high"
+   ],
+   [
+    "Vitamin B12",
+    "Vitamin B12",
+    "vitamin_b12",
+    310.0,
+    "pg/mL",
+    "200 - 900",
+    "normal"
+   ],
+   [
+    "HbA1c",
+    "HbA1c",
+    "hba1c",
+    6.1,
+    "%",
+    "4.0 - 5.6",
+    "high"
+   ],
+   [
+    "25-OH Vitamin D",
+    "Vitamin D (25-OH)",
+    "vitamin_d",
+    18.0,
+    "ng/mL",
+    "30 - 100",
+    "low"
+   ]
+  ]
+ ],
+ "lab_code_strip": {
+  "HGB07 Hemoglobin": "Hemoglobin",
+  "Hemoglobin HGB07": "Hemoglobin",
+  "[PT1187] Platelet Count": "Platelet Count",
+  "Potassium (K0042)": "Potassium",
+  "SD-310 Sodium": "Sodium",
+  "LB22 0193 Glucose Random": "Glucose Random",
+  "Serum Creatinine CRT-88": "Serum Creatinine",
+  "0457 Total Cholesterol": "Total Cholesterol",
+  "T3": "T3",
+  "T4": "T4",
+  "Total T3": "Total T3",
+  "Free T4": "Free T4",
+  "Vitamin B12": "Vitamin B12",
+  "B12": "B12",
+  "HbA1c": "HbA1c",
+  "HBA1C": "HBA1C",
+  "25-OH Vitamin D": "25-OH Vitamin D",
+  "CA 125": "CA 125",
+  "CA125": "CA125",
+  "CD4 Count": "CD4 Count",
+  "CD4": "CD4",
+  "CO2": "CO2",
+  "Vitamin D3": "Vitamin D3",
+  "Hemoglobin": "Hemoglobin",
+  "VD3301": "VD3301"
+ }
 }

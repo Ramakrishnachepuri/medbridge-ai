@@ -13,6 +13,7 @@ from medbridge.hosted import pregnancy  # noqa: E402
 from medbridge.hosted.lang import NOTICES, offline_english_query  # noqa: E402
 from medbridge.medicines.assistant import interactions, medicine_view  # noqa: E402
 from medbridge.reports.analyze import analyze_bytes  # noqa: E402
+from medbridge.reports.catalog import strip_lab_codes  # noqa: E402
 from medbridge.reports.parse import parse_text  # noqa: E402
 from medbridge.safety import check  # noqa: E402
 
@@ -87,6 +88,10 @@ ref["sex_ranges"] = [[[v.raw_name, v.name, v.value, v.unit, v.ref.text if v.ref 
 # pages in data/samples/close-match.json, read as single pages by the Python reader.
 close_pages = json.loads((ROOT / "data/samples/close-match.json").read_text(encoding="utf-8"))["pages"]
 ref["close_match"] = [[[v.raw_name, v.name, v.value, v.unit, v.ref.text if v.ref else None, v.flag] for v in parse_text(p)[1]] for p in close_pages]
+# rc2 lab-code fix: a lab's own code beside the test name is dropped before the match (data/samples/lab-codes.json)
+lab_codes = json.loads((ROOT / "data/samples/lab-codes.json").read_text(encoding="utf-8"))
+ref["lab_codes"] = [[[v.raw_name, v.name, v.test_id, v.value, v.unit, v.ref.text if v.ref else None, v.flag] for v in parse_text(p)[1]] for p in lab_codes["pages"]]
+ref["lab_code_strip"] = {n: strip_lab_codes(n) for n, _ in lab_codes["strip"]}
 out = ROOT / "frontend/scripts/parity-reference.json"
 out.write_text(json.dumps(ref, indent=1, ensure_ascii=False), encoding="utf-8")
 print(f"wrote {out.relative_to(ROOT)}: {len(reports)} reports, {len(texts)} safety texts, {len(meds)} medicines, {len(preg_q)} pregnancy questions")

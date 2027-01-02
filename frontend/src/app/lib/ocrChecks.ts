@@ -8,7 +8,7 @@
 // Every check only ASKS: a row that fails one keeps its value in view and is marked "Check on paper" with the
 // printed line as it was read. Nothing is corrected, removed or hidden, and a critical value always raises its line.
 import { critical as criticalRules } from "../../../../data/medical/report_rules.json"; // named: only this part is bundled
-import { catalog, matchTest, normUnit } from "../../demo/parse";
+import { catalog, matchTest, normUnit, stripLabCodes } from "../../demo/parse";
 
 /** An OCR page confidence under this is a poor photo (development photos: poor 23 to 55, clear 76 to 93). */
 export const POOR_PHOTO_BELOW = 60;
@@ -109,7 +109,6 @@ export function consistencyCheck(r: CheckRow, reportDate: string | null = null):
 // ---------------------------------------------------------------------------------------------------------------
 // Tolerant name and range matching for OCR look-alike characters
 
-const LAB_CODE_PREFIX = /^(?:[A-Z]{1,4}[0-9O]{2,4}[A-Z]?|\d{3,5})\s+(?=[A-Za-z(])/;
 const DIGIT_LETTER: Record<string, string> = { "0": "o", "1": "l", "5": "s", "8": "b", "|": "l" };
 
 /** The name part of a line: everything before the first number that stands on its own (the result). */
@@ -151,8 +150,10 @@ export function tolerantLine(line: string): { line: string; lookalike: boolean }
   if (!sp) return null;
   let [name, rest] = sp;
   let code = false;
-  if (LAB_CODE_PREFIX.test(name)) {
-    name = name.replace(LAB_CODE_PREFIX, "");
+  // rc2: the same lab-code rule as matchTest (stripLabCodes), at the start and the end of the name
+  const uncoded = stripLabCodes(name);
+  if (uncoded !== name) {
+    name = uncoded;
     code = true;
   }
   const rangeFixed = fixRange(rest);
