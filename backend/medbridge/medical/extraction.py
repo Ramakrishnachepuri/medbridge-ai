@@ -518,6 +518,37 @@ def _page_damaged(page_text: str, items: list[dict], page: int) -> bool:
     return any(m.get("source_page") == page and m["value"] is None and "misread" in (m.get("unclear_reason") or "") for m in items)
 
 
+# WS4 4.6: a unit printed without its slash ("UL" for U/L): damage on the row, so its value may be damaged too
+_SLASH_UNITS = {"ul": "u/l", "iul": "iu/l", "mgdl": "mg/dl", "gdl": "g/dl", "mmoll": "mmol/l", "ngml": "ng/ml", "pgml": "pg/ml", "meql": "meq/l"}
+
+
+def _unit_lost_slash(m: dict) -> bool:
+    return (m.get("unit") or "").strip().lower() in _SLASH_UNITS
+
+
+def _row_previous(m: dict) -> float | None:
+    """The number printed last on a lab row when it is neither the value nor a range bound (an earlier result)."""
+    toks = [t for t in re.split(r"[\s|]+", (m.get("source_line") or "").strip()) if t]
+    if len(toks) < 3 or not re.fullmatch(r"\d+(?:\.\d+)?", toks[-1]):
+        return None
+    p = float(toks[-1])
+    if any(b is not None and abs(p - float(b)) < 1e-9 for b in (m.get("range_low"), m.get("range_high"), m.get("value"))):
+        return None
+    return p
+
+
+def _meets_critical(m: dict) -> bool:
+    """True when the value is at a critical level by the rules' critical list (its test and unit known)."""
+    tid, v, u = m.get("test_id"), m.get("value"), norm_unit(m.get("unit") or "")
+    for c in rules()["critical"]:
+        if c["test"] != tid or v is None:
+            continue
+        f = next((f for k, f in c["units"].items() if norm_unit(k) == u), None)
+        if f is not None and {"<": v * f < c["value"], "<=": v * f <= c["value"], ">": v * f > c["value"], ">=": v * f >= c["value"]}[c["op"]]:
+            return True
+    return False
+
+
 def _weak_grounding(items: list[dict], pages: list[str]) -> None:
     """A clear whole-number value with fewer digits than the whole-number low end of its printed range, on a
     damaged page, is more likely a lost digit (15 read for 165) than a true value: asked about, never shown as
@@ -544,7 +575,10 @@ def _weak_grounding(items: list[dict], pages: list[str]) -> None:
         if m.get("range_low") is None and hi is not None and whole and float(hi) >= 10 and float(hi) == int(hi):
             prev = [p for p in re.findall(r"(?<![\w.])(\d+)(?![\w.])", (m.get("source_line") or "")[-12:]) if int(p) != int(hi)]
             prev_bigger = bool(prev) and int(prev[-1]) >= 5 * max(v, 1) and len(prev[-1]) > len(str(int(v)))
-            if len(str(int(v))) < len(str(int(hi))) and v < float(hi) / 5 and (prev_bigger or is_damaged(pg)):
+            # WS4 4.6: an earlier result with as many digits, at least five times this one and inside the limit
+            # ("TG 13 ... < 150 ... 90"), is the same sign of a lost digit (never for a value at a critical level)
+            prev_inside = bool(prev) and int(prev[-1]) >= 5 * max(v, 1) and int(prev[-1]) <= float(hi) and not _meets_critical(m)
+            if len(str(int(v))) < len(str(int(hi))) and v < float(hi) / 5 and (prev_bigger or prev_inside or _unit_lost_slash(m) or is_damaged(pg)):
                 ask(m, "a digit may be lost on a poorly read page; it may be misread")
                 continue
         # acc: a printed range that could not be read on a damaged page ("(150410)"): the same damage may have hit
@@ -552,6 +586,19 @@ def _weak_grounding(items: list[dict], pages: list[str]) -> None:
         if m.get("range_low") is None and hi is None and re.search(r"[\[(]\s*\d{4,}\s*[\])]", m.get("source_line") or ""):
             ask(m, "the printed range could not be read; the value may be misread too")
             continue
+    for m in items:
+        # WS4 4.6: a value under its printed range whose earlier result, printed at the end of the same row, is
+        # inside the range, at least five times this one and has more whole-number digits ("10.7 ... 30.0 - 400.0
+        # ... 309.8") is more likely a lost digit than a true fall: asked about, decimals included. A value at a
+        # critical level is left as read (asking would lower its urgency to a request to check the paper).
+        if m["value"] is None or not m.get("_lab_row") or m.get("range_low") is None:
+            continue
+        lo, v, p = float(m["range_low"]), float(m["value"]), _row_previous(m)
+        hi = m.get("range_high")
+        if p is None or v >= lo or v <= 0 or p < 5 * v or p < lo or (hi is not None and p > float(hi)):
+            continue
+        if len(str(int(v))) < len(str(int(p))) and not _meets_critical(m):
+            ask(m, "the earlier result on this row is many times this one; a digit may be lost; it may be misread")
     for m in items:
         if m["value"] is None or not m.get("_lab_row") or m.get("range_low") is None:
             continue
@@ -642,10 +689,24 @@ def _placeholder_in_name_only(line: str) -> bool:
     return bool(re.match(r"^[\w ()-]*?\s(?:\||:)?\s*[<>]?\d+(?:\.\d+)?(?:\s|$)", after)) and not re.match(r"^\s*(?:\||:)?\s*[A-Za-z%/]", after.strip()[:1] or " ")
 
 
+_DIGIT_LETTER = {"5": "S", "0": "O", "1": "I", "8": "B", "6": "G"}
+
+
+def _letter_for_digit_name(name: str) -> str | None:
+    """The name with its first character read back as a letter when a digit stands before letters ("5odium")."""
+    m = re.match(r"^\s*([50186])([a-z]{3,})", name)
+    return _DIGIT_LETTER[m.group(1)] + name.strip()[1:] if m else None
+
+
 def _checked_lab(lv, line: str, page: int) -> dict:
     """Turn a parsed lab line into a measurement, refusing values whose characters look misread."""
     test = match_test(lv.raw_name)
     tid = _rule_test_id(lv.raw_name, lv.test_id)
+    if test is None and tid is None and (fixed := _letter_for_digit_name(lv.raw_name)):
+        # WS4 4.6: a name whose first letter was read as a digit ("5odium" for Sodium) still names its test, so a
+        # possible critical value on the row is still checked; the row is read as printed otherwise
+        test = match_test(fixed) or (match_test(re.sub(r"\s*\([^)]*$", "", fixed)) if "(" in fixed else None)
+        tid = test.id if test is not None else _rule_test_id(fixed, None)
     span = _value_span(line)
     pflag = _printed_flag(line, lv, span)
     why = None
