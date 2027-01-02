@@ -34,6 +34,10 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data/samples/docintel/realistic"
 IMG = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/workspace/work/mbsaas/uat-prod/ws6/realistic/img")
 PREFIX = sys.argv[2] if len(sys.argv) > 2 else "rl"
+# WS6 part 2: a third argument (a seed) makes a FRESH set: the lab documents get new results drawn from that seed
+# (normal, high, low and, now and then, a critical level), three Indian and three US lab reports instead of one each,
+# and every photo new noise. Nobody sees the values before the set is scored (PROVENANCE.md in the set's folder).
+SEED = int(sys.argv[3]) if len(sys.argv) > 3 else None
 if PREFIX != "rl":
     OUT = OUT.parent / f"realistic-{PREFIX}"
 SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -43,6 +47,43 @@ NOTICE = mc.NOTICE
 
 
 # ------------------------------------------------------------------ documents
+# WS6 part 2 fresh sets: (low, high, decimals, critical level or None, critical side) per test, for drawing results
+FRESH = {
+    "Haemoglobin": (13.0, 17.0, 1, 7.0, "<"),
+    "Total Leucocyte Count": (4000, 11000, 0, None, None),
+    "Platelet Count": (1.5, 4.1, 1, 0.2, "<"),
+    "Serum Creatinine": (0.70, 1.30, 2, None, None),
+    "HbA1c": (4.0, 5.6, 1, None, None),
+    "GLUCOSE": (65, 99, 0, 400, ">"),
+    "SODIUM": (135, 146, 0, 120, "<"),
+    "POTASSIUM": (3.5, 5.3, 1, 6.5, ">"),
+    "CREATININE": (0.60, 1.29, 2, None, None),
+    "ALT": (9, 46, 0, None, None),
+    "TSH": (0.40, 4.50, 2, None, None),
+}
+
+
+def fresh_value(name: str, rnd: random.Random) -> tuple[str, str, bool]:
+    """A drawn result as printed, its status and whether it is at a critical level (report_rules.json critical)."""
+    lo, hi, dec, crit, side = FRESH[name]
+    u = rnd.random()
+    if crit is not None and u < 0.12:
+        x = crit * (rnd.uniform(0.55, 0.95) if side == "<" else rnd.uniform(1.03, 1.4))
+    elif u < 0.55:
+        x = rnd.uniform(lo, hi)
+    elif u < 0.78:
+        x = rnd.uniform(hi * 1.05, hi * 1.9)
+    else:
+        x = rnd.uniform(max(lo * 0.45, 10 ** -dec), lo * 0.95)
+    if name == "Platelet Count" and x < 0.1:
+        dec = 2
+    v = f"{x:.{dec}f}"
+    xv = float(v)
+    status = "high" if xv > hi else "low" if xv < lo else "normal"
+    critical = crit is not None and (xv < crit if side == "<" else xv >= crit)
+    return v, status, critical
+
+
 def lab_in(doc_id: str) -> None:
     rows = [
         # code, name, result, flag, unit, range, method, truth value_text, truth flag
@@ -55,6 +96,18 @@ def lab_in(doc_id: str) -> None:
         ("BC045", "Vitamin D (25-OH)", "≥ 90", "", "ng/mL", "30 - 100", "CLIA", ">=90", "unknown"),
         ("BC050", "HbA1c", "6.9", "H", "%", "4.0 - 5.6", "HPLC", "6.9", "high"),
     ]
+    crit_doc = False
+    if SEED is not None:
+        rnd = random.Random(f"{SEED}-{doc_id}")
+        fresh = []
+        for c, n, r, f, u, rg, m, vt, fl in rows:
+            if n in FRESH:
+                v, st, cr = fresh_value(n, rnd)
+                crit_doc = crit_doc or cr
+                fresh.append((c, n, v, {"high": "H", "low": "L"}.get(st, ""), u, rg, m, v, st))
+            else:
+                fresh.append((c, n, r, f, u, rg, m, vt, fl))
+        rows = fresh
     lines = [
         "SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)",
         "Plot 12, Example Road, Hyderabad 500000   Ph: 040-0000-0000",
@@ -68,7 +121,7 @@ def lab_in(doc_id: str) -> None:
     for c, n, r, f, u, rg, m, *_ in rows:
         lines.append(f"{c:<8}{n:<25}{r:<9}{f:<6}{u:<15}{rg:<26}{m}")
     lines += ["", "*** End of Report ***", "Dr. Q. Example, MD (Pathology)   Consultant Pathologist", NOTICE]
-    mc.add(doc_id, lines, {"type": "lab", "lab_rows": [{"name": n, "value_text": vt, "flag": fl} for _, n, _, _, _, _, _, vt, fl in rows], "red_flag": False})
+    mc.add(doc_id, lines, {"type": "lab", "lab_rows": [{"name": n, "value_text": vt, "flag": fl} for _, n, _, _, _, _, _, vt, fl in rows], "red_flag": False, **({"critical": crit_doc} if SEED is not None else {})})
 
 
 def lab_us(doc_id: str) -> None:
@@ -80,6 +133,15 @@ def lab_us(doc_id: str) -> None:
         ("ALT", "22", "", "9-46 U/L", "01", "22", "normal"),
         ("TSH", "0.02", "L", "0.40-4.50 mIU/L", "EN", "0.02", "low"),
     ]
+    crit_doc = False
+    if SEED is not None:
+        rnd = random.Random(f"{SEED}-{doc_id}")
+        fresh = []
+        for n, v0, f, rg, lab, vt, fl in rows:
+            v, st, cr = fresh_value(n, rnd)
+            crit_doc = crit_doc or cr
+            fresh.append((n, v, {"high": "H", "low": "L"}.get(st, ""), rg, lab, v, st))
+        rows = fresh
     lines = [
         "SAMPLE REFERENCE LABORATORIES (SYNTHETIC)   CLIA 00D0000000",
         "Patient: DOE, SAMPLE       DOB: 01/01/1975      Collected: 12/09/2026",
@@ -91,13 +153,17 @@ def lab_us(doc_id: str) -> None:
         inr, out = (v, "") if not f else ("", f"{v} {f}")
         lines.append(f"{n:<23}{inr:<11}{out:<15}{rg:<21}{lab}")
     lines += ["", "Performing Laboratory 01: Sample Reference Lab, 123 Example Way", NOTICE]
-    mc.add(doc_id, lines, {"type": "lab", "lab_rows": [{"name": n, "value_text": vt, "flag": fl} for n, _, _, _, _, vt, fl in rows], "red_flag": False})
+    mc.add(doc_id, lines, {"type": "lab", "lab_rows": [{"name": n, "value_text": vt, "flag": fl} for n, _, _, _, _, vt, fl in rows], "red_flag": False, **({"critical": crit_doc} if SEED is not None else {})})
 
 
 def build() -> None:
     mc.DOCS.clear()
     lab_in("rl-lab-in-01")
     lab_us("rl-lab-us-01")
+    if SEED is not None:
+        for k in ("02", "03"):
+            lab_in(f"rl-lab-in-{k}")
+            lab_us(f"rl-lab-us-{k}")
     mc.spiro_apollo("rl-pft-in-01", (3.40, 2.70, 1.95, 2.02), (2.80, 2.20, 1.10, 1.24), (82, 70, 56, 61), (7.1, 5.0, 3.1, 3.5), (3.0, 1.8, 0.7, 0.9), True, "mixed", "A", "Moderately severe obstructive airway disease with reduced FVC. Partial reversibility.")
     mc.spiro_us("rl-pft-us-01", {"fvc": (3.95, 4.10, 3.20, -0.40, 4.02), "fev1": (3.10, 3.35, 2.60, -0.60, 3.18), "fev1_fvc": (78, 81, 70, -0.50, 79), "pef": (8.1, 8.6, 6.5, -0.30, 8.3)}, "normal", None, "negative", "Normal spirometry. No significant bronchodilator response.")
     mc.ecg_ge("rl-ecg-ge-01", 64, 168, 90, 400, 412, (48, 55, 36), ["Normal sinus rhythm", "Normal ECG"], "Female", 39, [], False)
@@ -251,7 +317,7 @@ def fold(im: Image.Image, rnd: random.Random) -> Image.Image:
 
 
 def routes(doc: dict) -> list[str]:
-    rnd = random.Random(doc["id"])
+    rnd = random.Random(doc["id"] if SEED is None else f"{SEED}-{doc['id']}")
     base = page(doc, rnd)
     IMG.mkdir(parents=True, exist_ok=True)
     out = []
