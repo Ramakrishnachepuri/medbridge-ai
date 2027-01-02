@@ -155,6 +155,23 @@ describe("p-home (O1)", () => {
     await click(q("pa-next-row"));
     expect(onVisit).toHaveBeenCalledWith("a1");
   });
+  it("today's medicines row is marked loading and is not a button until the medicines arrive (owner item 6, CI #547 crawl)", async () => {
+    let giveMeds: (m: unknown) => void = () => undefined;
+    const restore = { medicines: () => new Promise((r) => { giveMeds = r; }) } as unknown as RestoreApi;
+    const api = patientApi({});
+    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api, pid: PID, lang: "en", onNav: () => undefined, onVisit: () => undefined })));
+    await flush();
+    expect(q("pa-meds-today-row")).toBeNull();
+    expect(q("pa-meds-today-loading")!.textContent).toContain("Loading");
+    expect(q("pa-meds-today-loading")!.tagName).not.toBe("BUTTON");
+    expect(q("pa-meds-today")!.getAttribute("aria-busy")).toBe("true");
+    await act(async () => {
+      giveMeds({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [] });
+    });
+    await flush();
+    expect(q("pa-meds-today-loading")).toBeNull();
+    expect(q("pa-meds-today")!.hasAttribute("aria-busy")).toBe(false);
+  });
 });
 
 describe("p-home in Telugu and Hindi (ported from the retired PatientHome tests, M9 parity)", () => {

@@ -142,6 +142,9 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
             <SummaryRow
               heading={vt(lang, "medsToday")}
               testId="pa-meds-today"
+              // owner item 6 (as for the two rows above): not pressable while today's medicines are on their way
+              // (CI #547 crawl pressed the "Loading." placeholder just as it turned into the real row)
+              loading={!today}
               empty={today && today.count === 0 ? vt(lang, "noMeds") : undefined}
               title={today ? (today.next ? vt(lang, "nextAt", { t: today.next }) : vt(lang, "noMoreToday")) : td(lang, "loading")}
               sub={today ? (today.count === 1 ? vt(lang, "medsOne") : vt(lang, "medsN", { n: today.count })) : undefined}
