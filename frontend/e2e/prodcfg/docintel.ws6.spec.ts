@@ -1,8 +1,8 @@
 // WS6 prodcfg: comprehensive medical document intelligence on the patient upload screen, with every switch exactly as
 // render.production.yaml pins it (the upload path is read on the device and needs no switch). Synthetic corpus files
 // (data/samples/docintel, invented data) are uploaded through the real file inputs: a spirometry PDF, a spirometry
-// photo, an ECG report with a printed STEMI, a scan report, a discharge summary, a printed prescription and a
-// medicine pack photo each give a structured result card instead of the "no results" message, in English, Telugu and
+// photo, an ECG report with a printed STEMI, a scan report, a discharge summary, pathology reports (PDF and photo), a
+// printed prescription and a medicine pack photo each give a structured result card instead of the "no results" message, in English, Telugu and
 // Hindi. A real (non-synthetic) account sees the facts and the urgent-care line but not the interpretive layer until
 // its clinical area is approved (CA-1). No mocked API, no switch set here.
 import { spawnSync } from "node:child_process";
@@ -86,6 +86,10 @@ test("ECG with a printed STEMI: the urgent-care line first, intervals as printed
   await expect(page.getByTestId("di-emergency")).toContainText("112");
   await expect(page.getByTestId("di-field-qtc")).toContainText("455");
   await expect(page.getByTestId("di-field-qtc_formula")).toContainText("Bazett");
+  // urgency floor (owner 2027-01-01): the explanation's urgency is never lower than the urgent-care line
+  await expect(page.getByTestId("di-urgency")).toContainText("emergency");
+  await expect(page.getByTestId("di-next")).toContainText("now");
+  await expect(page.getByTestId("di-interp")).not.toContainText(/one to two weeks|next visit/i);
   await axeClean(page);
   await shot(page, info, "ws6", "ecg-stemi");
 });
@@ -119,6 +123,33 @@ test("scan report, discharge summary, prescription and medicine pack each get th
   await expect(page.getByTestId("di-field-brand")).toHaveAttribute("data-status", "uncertain");
   await axeClean(page);
   await shot(page, info, "ws6", "medicine-pack-photo");
+});
+
+test("pathology report (Indian PDF, its photo, US PDF): diagnosis section and grade as printed, no urgent line", async ({ page }, info) => {
+  const errors = pageErrors(page);
+  await openUpload(page);
+  for (const [file, input, grade, name] of [
+    ["path-in-01.pdf", "rep-file-pdf", "Nottingham grade 2", "pathology-in-pdf"],
+    ["path-in-01.png", "rep-file-photo", "Nottingham grade 2", "pathology-in-photo"],
+    ["path-us-01.pdf", "rep-file-pdf", "Gleason score 3+4=7", "pathology-us-pdf"],
+  ] as const) {
+    await upload(page, file, input);
+    const card = page.getByTestId("di-result");
+    await expect(card).toHaveAttribute("data-type", "pathology");
+    await expect(page.getByTestId("rep-extract-error")).toHaveCount(0);
+    await expect(page.getByTestId("di-section-pathology_diagnosis")).toBeVisible();
+    const gradeField = page.getByTestId("di-field-grade_stage");
+    await expect(gradeField).toBeVisible();
+    // a field shown as read carries the grade exactly as printed; a photo line the reader was unsure of is Check on paper
+    if ((await gradeField.getAttribute("data-status")) === "read") await expect(gradeField).toContainText(grade);
+    else await expect(gradeField.getByTestId("di-check")).toBeVisible();
+    await expect(page.getByTestId("di-emergency")).toHaveCount(0);
+    await expect(page.getByTestId("di-urgency")).not.toContainText("emergency");
+    await axeClean(page);
+    await shot(page, info, "ws6", name);
+    await again(page);
+  }
+  expect(errors).toEqual([]);
 });
 
 test("handwritten prescription photo: each medicine either read exactly as written or shown as printed with Check on paper, never a wrong value", async ({ page }, info) => {
