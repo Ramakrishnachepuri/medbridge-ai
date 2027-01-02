@@ -131,15 +131,41 @@ export function plausibility(rows: DraftRow[], catalog: Record<string, { plausib
   });
 }
 
-export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; ocrConfidence?: number | null }): Draft {
+/** One OCR word that holds a digit, with tesseract's confidence for it (0 to 100). */
+export type OcrWord = { text: string; confidence: number };
+
+/** WS6 (CI run 538, 2027-01-01): the confidence of the word that holds the result and, separately, of the words
+ * that hold the printed range. The line's lowest number word used to decide both, so a range word read poorly
+ * ("4.0-5.6" as "40-56" at 9) emptied a result read clearly (6.4 at 96). Now an unsure result is still emptied
+ * (never guessed) and an unsure range only withholds the status (asked, never shown as sure). null when no word
+ * on the line holds the result's digits (the caller then keeps the whole line's lowest number word). */
+export function valueRangeConfidence(words: OcrWord[], valueText: string, refText: string | null): { value: number | null; range: number | null } {
+  const digits = (x: string) => x.replace(/[^\d.]/g, "");
+  const val = digits(valueText);
+  if (!val) return { value: null, range: null };
+  const i = words.findIndex((w) => !/[A-Za-z]/.test(w.text) && digits(w.text) === val);
+  if (i < 0) return { value: null, range: null };
+  const nums = (refText ?? "").match(/\d+(?:\.\d+)?/g) ?? [];
+  const rangeWords = words.slice(i + 1).filter((w) => nums.some((n) => digits(w.text).includes(n.replace(/^0+(?=\d)/, "")) || n.includes(digits(w.text))) && digits(w.text) !== "");
+  return { value: words[i].confidence, range: rangeWords.length ? Math.min(...rangeWords.map((w) => w.confidence)) : null };
+}
+
+export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; wordConfidence?: Map<string, OcrWord[]> | null; ocrConfidence?: number | null }): Draft {
   const { meta } = parseText(text, opts.pages);
   const rows: DraftRow[] = [];
   const norm = normaliseText(text);
   for (const ln of norm.split("\n")) {
     const v = parseLine(ln);
     if (v) {
-      const conf = opts.lineConfidence?.get(ln.replace(/\s+/g, " ").trim()) ?? null;
-      rows.push(rowFrom(v, conf, conf !== null && conf < 60));
+      const key = ln.replace(/\s+/g, " ").trim();
+      let conf = opts.lineConfidence?.get(key) ?? null;
+      const words = opts.wordConfidence?.get(key);
+      const wc = words ? valueRangeConfidence(words, v.value_text, v.ref?.text ?? null) : null;
+      if (wc && wc.value !== null) conf = wc.value;
+      const row = rowFrom(v, conf, conf !== null && conf < 60);
+      // a status worked out from a range the OCR was unsure of is not shown as sure: status unknown, asked
+      if (wc && wc.range !== null && wc.range < 60 && !row.unreadable && row.refText) rows.push({ ...row, flag: "unknown", needsCheck: "check_range" });
+      else rows.push(row);
     } else {
       const u = unreadableRow(ln);
       if (u && !rows.some((r) => r.testId === u.testId)) rows.push(u);
@@ -196,6 +222,10 @@ async function getOcr(onProgress?: Progress) {
     });
     const w = await Promise.race([started, initFailed]);
     ready = true;
+    // tesseract prints its own notes ("Estimating resolution as 212" for an image with no DPI, which rotateAuto
+    // always meets) to the console as errors; they are not errors. debug_file sends them nowhere and changes
+    // nothing in the reading (same text and confidences, checked on the demo photos).
+    await w.setParameters({ debug_file: "/dev/null" });
     return w;
   })());
   ocrWorker.catch(() => (ocrWorker = null));
@@ -230,7 +260,7 @@ export async function recognizeRaw(w: import("tesseract.js").Worker, image: Blob
 }
 
 /** OCR of one image; returns text plus each line's lowest number-word confidence. */
-export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<{ text: string; confidence: number; lineConfidence: Map<string, number> }> {
+export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<{ text: string; confidence: number; lineConfidence: Map<string, number>; wordConfidence: Map<string, OcrWord[]> }> {
   const w = await getOcr(onProgress);
   currentProgress = onProgress;
   onProgress?.("ocr", 0);
@@ -239,14 +269,18 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Pro
     // angled photo otherwise splits numbers ("03 .80") and misreads digits, which the readers then have to withhold
     const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, { rotateAuto: true }, { text: true, blocks: true }));
     const lineConfidence = new Map<string, number>();
+    const wordConfidence = new Map<string, OcrWord[]>();
     for (const b of data.blocks ?? [])
       for (const p of b.paragraphs)
         for (const l of p.lines) {
           const nums = l.words.filter((x) => /\d/.test(x.text));
           const key = normaliseText(l.text).replace(/\s+/g, " ").trim();
-          if (nums.length) lineConfidence.set(key, Math.min(...nums.map((x) => x.confidence)));
+          if (nums.length) {
+            lineConfidence.set(key, Math.min(...nums.map((x) => x.confidence)));
+            wordConfidence.set(key, nums.map((x) => ({ text: normaliseText(x.text), confidence: x.confidence })));
+          }
         }
-    return { text: data.text, confidence: data.confidence, lineConfidence };
+    return { text: data.text, confidence: data.confidence, lineConfidence, wordConfidence };
   } finally {
     currentProgress = undefined;
   }
@@ -279,14 +313,16 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
     const canvases = await renderPdf(await file.arrayBuffer(), 3);
     let text = "";
     const lc = new Map<string, number>();
+    const wc = new Map<string, OcrWord[]>();
     let conf = 0;
     for (const c of canvases) {
       const r = await ocrImage(c, onProgress);
       text += r.text + "\n";
       r.lineConfidence.forEach((v, k) => lc.set(k, v));
+      r.wordConfidence.forEach((v, k) => wc.set(k, v));
       conf += r.confidence / canvases.length;
     }
-    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf) });
+    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, wordConfidence: wc, ocrConfidence: Math.round(conf) });
     if (!d.rows.length) throw new ExtractError("no_values", undefined, { text, method: "pdf-ocr", ocrConfidence: Math.round(conf), uncertain: uncertainLinesFrom(lc) });
     return d;
   }
@@ -297,7 +333,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
     } catch (e) {
       throw new ExtractError(/image|decode|read/i.test(String(e)) ? "image_damaged" : "ocr_failed", String(e));
     }
-    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, ocrConfidence: Math.round(r.confidence) });
+    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, wordConfidence: r.wordConfidence, ocrConfidence: Math.round(r.confidence) });
     if (!d.rows.length) throw new ExtractError("no_values", undefined, { text: r.text, method: "ocr", ocrConfidence: Math.round(r.confidence), uncertain: uncertainLinesFrom(r.lineConfidence) });
     return d;
   }

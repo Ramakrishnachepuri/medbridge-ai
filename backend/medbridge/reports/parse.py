@@ -41,6 +41,8 @@ def _value_text(cmp: str | None, value: str) -> str:
     if not cmp:
         return value
     return (cmp if cmp[0] in "<>" else cmp + " ") + value
+
+
 # A signed number: the minus must start the token (never the dash of a range such as 3.5-5.1).
 SNUM = r"(?:(?<![\w.])-)?\d+(?:\.\d+)?"
 

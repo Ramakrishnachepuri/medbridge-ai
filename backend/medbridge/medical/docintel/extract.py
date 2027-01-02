@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 
-from .common import Ctx, Field, RxItem, Section, SpiroRow, flat, cells, mkfield, rnd
+from .common import Ctx, Field, RxItem, Section, SpiroRow, cells, flat, mkfield, rnd
 
 IC = re.I
 

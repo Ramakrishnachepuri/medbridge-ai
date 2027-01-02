@@ -14,6 +14,15 @@ export const PERSONAS: Record<string, Persona> = {
 export const CODE = "246810";
 export const TOTP = "135790";
 
+// Routes every patient screen now calls, shared by this stand-in and by the specs that stub /api/v2 themselves
+// (each spec keeps its own missing-route guard: an unserved route is still recorded and fails the test).
+// WS6 CA-1: the records list asks GET /clinical/approvals; a real (non-synthetic) account has no clinical area
+// approved by default, so the stand-in answers "none approved" (the factual layer and urgent lines still show).
+export function sharedPatientRoute(method: string, path: string): { status: number; data: unknown } | null {
+  if (method === "GET" && path === "/clinical/approvals") return { status: 200, data: { areas: {} } };
+  return null;
+}
+
 export async function mockApi(page: Page) {
   const state = { email: "", aal: "aal1", calls: [] as string[] };
   await page.route("**/api/v2/**", async (route: Route) => {
@@ -56,6 +65,8 @@ export async function mockApi(page: Page) {
     if (path.endsWith("/access-history")) return json(200, { items: [] });
     const area = path.match(/^\/patients\/[^/]+\/(reports|medicines)$/)?.[1];
     if (area) return area === "reports" ? json(200, { items: [{ id: "r1" }] }) : json(403, { error: "no_access", message: "You do not have access to this." });
+    const shared = sharedPatientRoute(req.method(), path);
+    if (shared) return json(shared.status, shared.data);
     return json(404, { error: "not_found", message: "not found" });
   });
   return state;

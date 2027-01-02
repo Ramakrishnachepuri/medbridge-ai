@@ -154,7 +154,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if who is None:
             raise Problem(404, "not_found", "No such person.")
         synth = synthetic_account(cur, c)
-        r = V.turn(state.model_dump(), utterance, lang, base_ctx(who, pregnant, synth), choice=choice.model_dump() if choice else None, synthetic=synth or approved_on(app, "VOICE"))
+        r = V.turn(
+            state.model_dump(), utterance, lang, base_ctx(who, pregnant, synth), choice=choice.model_dump() if choice else None, synthetic=synth or approved_on(app, "VOICE")
+        )
         if r["status"] == "emergency":
             em = emergency_block(country, who, lang)
             r["emergency"] = em | {"warning_signs": r.get("warning_signs") or []}

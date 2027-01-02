@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, type Route, test } from "@playwright/test";
 import { openRecords } from "./patient";
+import { sharedPatientRoute } from "./mockApi";
 
 const V = (name: string, value_text: string, flag: string, x: Record<string, unknown> = {}) => ({ name, value: Number(value_text) || null, value_text, unit: "g/dL", ref_low: 12, ref_high: 15, ref_text: null, unreadable: false, flag, provenance: "synthetic", ...x });
 const REPORTS = [
@@ -61,6 +62,8 @@ async function patient(page: Page, opt: { on: boolean; lang?: "te" | "hi" }) {
     if (path === `/patient/${PID}/which-doctor` && m === "POST") return json(200, FX[S.card]);
     const out = path.match(/^\/patient\/[^/]+\/which-doctor\/([^/]+)\/outcome$/);
     if (out) return json(200, { id: out[1], outcome: (req.postDataJSON() as { outcome: string }).outcome });
+    const shared = sharedPatientRoute(m, path);
+    if (shared) return json(shared.status, shared.data);
     S.missing.push(`${m} ${path}`);
     return json(404, { error: "not_found", message: "not found" });
   });

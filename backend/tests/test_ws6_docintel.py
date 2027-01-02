@@ -23,7 +23,14 @@ def view(d: dict) -> dict:
         "type": d["type"],
         "fields": [[f["key"], f["value"], f["status"]] for f in d["fields"]],
         "spirometry": [
-            [r["param"], r["status"], r.get("note"), dict(sorted({k: (int(v) if float(v).is_integer() else v) for k, v in r["values"].items()}.items())), dict(sorted((r.get("printed") or {}).items()))] for r in d["spirometry"]
+            [
+                r["param"],
+                r["status"],
+                r.get("note"),
+                dict(sorted({k: (int(v) if float(v).is_integer() else v) for k, v in r["values"].items()}.items())),
+                dict(sorted((r.get("printed") or {}).items())),
+            ]
+            for r in d["spirometry"]
         ],
         "sections": [[s["key"], s["text"]] for s in d["sections"]],
         "items": [[i["name"], i["strength"], i["frequency"], i["duration"], i["status"]] for i in d["items"]],
