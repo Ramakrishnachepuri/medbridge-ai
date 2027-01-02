@@ -1,6 +1,6 @@
 name: Playwright browsers from the pinned Playwright container image (no download, no apt)
 description: >
-  For jobs that run inside mcr.microsoft.com/playwright:v1.65.2-noble (pinned by digest in ci.yml).
+  For jobs that run inside mcr.microsoft.com/playwright:v1.66.1-noble (pinned by digest in ci.yml).
   The image already holds the browsers under /ms-playwright (PLAYWRIGHT_BROWSERS_PATH) and every
   system library they need, so nothing is fetched from an apt mirror or the Playwright CDN at job
   time. This step only checks that the project's @playwright/test version is the image's version
@@ -14,7 +14,7 @@ inputs:
     required: true
   image-version:
     description: Playwright version of the container image.
-    default: "1.65.2"
+    default: "1.66.1"
   working-directory:
     description: Directory with node_modules/@playwright/test.
     default: frontend
