@@ -88,7 +88,7 @@ function unitKnownPrimary(test: LabTest, unit: string): boolean {
 
 const NUM = String.raw`\d+(?:\.\d+)?`;
 const LINE = new RegExp(
-  String.raw`^(?<name>[A-Za-z0-9(][^:]*?)\s*:?\s+(?<cmp>[<>])?\s?(?<value>${NUM})(?![\d/])\s*(?<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?<unit>(?:x?10\^\d+\/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*(?<pflag2>\b(?:H|L)\b)?\s*(?<rest>.*)$`,
+  String.raw`^(?<name>[A-Za-z0-9(][^:]*?)\s*:?\s+(?<cmp>[<>]=?)?\s?(?<value>${NUM})(?![\d/])\s*(?<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?<unit>(?:x?10\^\d+\/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*(?<pflag2>\b(?:H|L)\b)?\s*(?<rest>.*)$`,
 );
 const TWO_SIDED = new RegExp(String.raw`(${NUM})\s*(?:-|to)\s*(${NUM})`, "i");
 const UPPER = new RegExp(String.raw`(<=|≤|<|less than|up to|upto|below)\s*(${NUM})`, "i");
@@ -221,27 +221,59 @@ export function computeFlag(value: number, ref: RefRange | null, comparator: str
 const META_PATIENT = /(?:patient(?: name)?|name)\s*[:-]\s*(?<v>[A-Za-z .]+?)(?:\s{2,}|\s+(?:age|sex|gender|date|id)\b|$)/i;
 const META_DATE = /(?:report(?:ed)? date|collected(?: on)?|collection date|date)\s*[:-]\s*(?<v>\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2} [A-Za-z]{3,9} \d{4})/i;
 
+// UAT 2026-12-31 (saas-uat-triage): reference labs print a performing-lab code ("01", "02") in its own column between
+// the test name and the result ("WBC 01 7.3 x10E3/uL 3.4-10.8"). The first number was taken as the result, so every row
+// read "01" with no unit and was flagged against the real range (a high ALT shown as 01 normal). A two-digit
+// zero padded number followed by the real result is that code and is skipped. A result written as words after the code
+// ("Negative", "None seen") has no number to read, so the row is left out rather than shown as "01".
+const LAB_CODE = /^0\d$/;
+const AFTER_CODE_NUMBER = /^(?:[<>]=?\s?)?\d/;
+const AFTER_CODE_WORD = /^(?:negative|positive|none|nil|absent|present|trace|not\s+detected|detected|normal|abnormal|clear|cloudy|yellow|amber|pale)\b/i;
+// A result that is itself a range ("0-2 /hpf") is not one number: such a row is not read as a value.
+const RANGE_START = new RegExp(String.raw`^${NUM}\s*(?:-|to)\s*${NUM}`, "i");
+const PREV_DATED = new RegExp(String.raw`^(?:[<>]=?\s?)?${NUM}(?:\s+(?:H|L|High|Low))?\s+\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\s+`, "i");
+const RANGE_AFTER_VALUE = /^\s*(?:-|to)\s*\d/i;
+// A second plain number right after the value with no unit between them (a previous result, or a code that is not
+// zero padded): the row keeps the value but gets no range, so its status is unknown (asked), never a guess.
+const SECOND_NUMBER = new RegExp(String.raw`^${NUM}(?!\s*(?:-|to)\s*\d)(?:\s|$)`, "i");
+
 /** One report line. sex: the patient's sex printed on the line's page (pageSex), for ranges printed per sex; null
  * when not known, and then such a row gets a status only when both sexes agree. */
-export function parseLine(line: string, page = 1, sex: Sex | null = null): LabValue | null {
+export function parseLine(line: string, page = 1, sex: Sex | null = null, codeSkipped = false): LabValue | null {
   line = line.replace(/\s+/g, " ").trim();
   if (line.length < 4 || SKIP.test(line)) return null;
   const m = LINE.exec(line);
   if (!m?.groups) return null;
   const g = m.groups;
   const name = g.name.trim().replace(/^[ .:-]+|[ .:-]+$/g, "");
-  const test = matchTest(name);
   const rest = (g.rest ?? "").trim();
-  const ref = parseRange(rest, parseFloat(g.value), sex);
+  if (!codeSkipped && LAB_CODE.test(g.value) && !g.cmp && !g.pflag && /[A-Za-z]/.test(name) && AFTER_CODE_WORD.test(`${g.unit ?? ""} ${rest}`.trim())) return null;
+  if (!codeSkipped && LAB_CODE.test(g.value) && !g.cmp && !g.unit && !g.pflag && !g.pflag2 && /[A-Za-z]/.test(name)) {
+    if (RANGE_START.test(rest)) {
+      // "Basophils 01 00 - 02" is a value and its range; "RBC 01 0-2 /hpf 0-2" is a code and a result that is a range
+      if (TWO_SIDED.test(rest.replace(RANGE_START, ""))) return null;
+    } else if (AFTER_CODE_NUMBER.test(rest)) return parseLine(`${name} ${rest}`, page, sex, true);
+  }
+  if (!g.unit && PREV_DATED.test(rest)) {
+    // a previous result and its date printed between this result and its unit: read past them
+    const flagWord = g.pflag ?? g.pflag2;
+    return parseLine(`${name} ${g.cmp ?? ""}${g.value}${flagWord ? ` ${flagWord}` : ""} ${rest.replace(PREV_DATED, "")}`, page, sex, true);
+  }
+  const afterValue = line.slice(line.indexOf(g.value, g.name.length) + g.value.length);
+  if (RANGE_AFTER_VALUE.test(afterValue) && !g.unit) return null;
+  const test = matchTest(name);
+  const ambiguous = !g.unit && SECOND_NUMBER.test(rest);
+  const ref = ambiguous ? null : parseRange(rest, parseFloat(g.value), sex);
   const sexr = SEX_RANGE_AT_START.test(rest.replace(/^[([\s]+/, "")); // a range printed per sex ("M: 4.5-5.5 / F: 3.8-4.8")
   if (!test && (!ref || !(sexr || /^[([]?\s*(?:[<>]=?|\d|less|more|up|below|above|greater)/i.test(rest)))) return null;
   if (!test && (name.match(/[A-Za-z]/g) ?? []).length < 2) return null;
   if (!/[A-Za-z]/.test(name)) return null;
   let unit = cleanUnit(g.unit ?? "");
-  if (["to", "-"].includes(unit.toLowerCase())) unit = "";
+  // "to" and "-" start a range; a printed status word ("Abnormal", "High") is not a unit
+  if (["to", "-", "abnormal", "normal", "high", "low"].includes(unit.toLowerCase())) unit = "";
   const pflag = g.pflag ?? g.pflag2 ?? null;
   const value = parseFloat(g.value);
-  const comparator = (g.cmp as "<" | ">" | undefined) ?? null;
+  const comparator = g.cmp ? (g.cmp[0] as "<" | ">") : null;
   return {
     raw_name: name,
     test_id: test?.id ?? null,

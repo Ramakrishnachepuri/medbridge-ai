@@ -71,6 +71,21 @@ const S = {
     "రిపోర్ట్‌లో ఏముందో MedBridge వివరిస్తుంది. ఇది రోగనిర్ధారణ చేయదు, ఏ మందు లేదా ఎంత మోతాదు తీసుకోవాలో చెప్పదు.",
     "MedBridge बताता है कि रिपोर्ट में क्या लिखा है। यह बीमारी तय नहीं करता और कौन सी दवा या कितनी खुराक लेनी है, यह नहीं बताता।",
   ],
+  checkDuplicate: [
+    "This test appears more than once on the report (for example a blood and a urine test with the same name). Please check which value is which against your report.",
+    "ఈ టెస్ట్ రిపోర్ట్‌లో ఒకటి కంటే ఎక్కువ సార్లు ఉంది (ఉదాహరణకు ఒకే పేరుతో రక్త పరీక్ష, మూత్ర పరీక్ష). ఏ విలువ ఏదో రిపోర్ట్‌తో సరిచూడండి.",
+    "यह टेस्ट रिपोर्ट में एक से ज़्यादा बार है (जैसे एक ही नाम का खून और पेशाब का टेस्ट)। रिपोर्ट से मिलाकर देखें कि कौन सा मान किसका है।",
+  ],
+  checkFlag: [
+    "Your report marks this value as high or low, but MedBridge could not confirm that from the range it read. Please check the value and the range against your report.",
+    "మీ రిపోర్ట్ ఈ విలువను ఎక్కువ లేదా తక్కువ అని చూపిస్తోంది, కానీ చదివిన పరిధితో MedBridge దాన్ని నిర్ధారించలేకపోయింది. విలువను, పరిధిని రిపోర్ట్‌తో సరిచూడండి.",
+    "आपकी रिपोर्ट इस मान को ज़्यादा या कम बताती है, पर पढ़ी गई सीमा से MedBridge इसकी पुष्टि नहीं कर पाया। मान और सीमा को रिपोर्ट से मिलाकर देखें।",
+  ],
+  noValuesHelp: [
+    "No blood test results could be read from this file. MedBridge reads blood test reports (such as blood count, sugar, kidney, liver and cholesterol tests). Lung function (spirometry), scan, X-ray and ECG reports are not read yet. You can type the values yourself instead.",
+    "ఈ ఫైల్ నుంచి రక్త పరీక్ష ఫలితాలు చదవలేకపోయాను. MedBridge రక్త పరీక్ష రిపోర్ట్‌లను (రక్త కణాలు, షుగర్, కిడ్నీ, లివర్, కొలెస్ట్రాల్ వంటివి) చదువుతుంది. ఊపిరితిత్తుల పనితీరు (స్పైరోమెట్రీ), స్కాన్, ఎక్స్‌రే, ECG రిపోర్ట్‌లను ఇంకా చదవదు. బదులుగా మీరే విలువలు టైప్ చేయవచ్చు.",
+    "इस फ़ाइल से खून की जाँच के नतीजे नहीं पढ़ पाया। MedBridge खून की जाँच की रिपोर्ट (जैसे खून की गिनती, शुगर, किडनी, लिवर और कोलेस्ट्रॉल) पढ़ता है। फेफड़ों की जाँच (स्पाइरोमेट्री), स्कैन, एक्स-रे और ECG रिपोर्ट अभी नहीं पढ़ी जातीं। आप ख़ुद मान टाइप कर सकते हैं।",
+  ],
 } satisfies Record<string, [string, string, string]>;
 
 export type RKey = keyof typeof S;

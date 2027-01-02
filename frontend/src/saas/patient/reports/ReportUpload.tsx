@@ -13,7 +13,7 @@ import { ApiError } from "../../types";
 import type { Lang } from "../types";
 import { canUseCamera } from "./camera";
 import { CameraCapture } from "./CameraCapture";
-import { SAMPLE_REPORTS, sampleLabel } from "./logic";
+import { SAMPLE_REPORTS, sampleLabel, tidyDraftRows } from "./logic";
 import { rt } from "./text";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
@@ -32,10 +32,11 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
     setStage(tr("stage_reading", lang));
     try {
       const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)));
-      d.rows = plausibility(d.rows, catalog());
+      d.rows = tidyDraftRows(plausibility(d.rows, catalog()));
       onDraft(d);
     } catch (e) {
-      setError(tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
+      // a file with no blood test values (for example a spirometry report) says what is read and what is not
+      setError(e instanceof ExtractError && e.code === "no_values" ? rt(lang, "noValuesHelp") : tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
     } finally {
       setStage(null);
     }
