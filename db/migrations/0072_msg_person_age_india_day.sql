@@ -11,9 +11,13 @@
 -- date of birth still has no age here (unchanged).
 SET search_path = mb, public;
 
+-- msg_person_json (0062) belongs to mb_definer (0010): replaced as mb_definer, like 0051, 0053 and 0067. On a
+-- non-superuser migration owner (Render) only the function's owner may replace it.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION msg_person_json(p UUID) RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
   SELECT jsonb_build_object('patient_id', x.id, 'name_enc', encode(x.display_name_enc, 'base64'),
     'age', CASE WHEN x.dob IS NOT NULL THEN extract(year FROM age((now() AT TIME ZONE 'Asia/Kolkata')::date, x.dob))::int END, 'sex', x.sex, 'language', x.language)
   FROM patients x WHERE x.id = p $$;
+RESET ROLE;
 
 SELECT mb_meta.apply_definer_exemptions();
