@@ -1,0 +1,23 @@
+{
+ "image": "fh-path-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 33,
+ "text": "pT J. a 3\n\n| O wee cat er govt\" Ca\n\n= pi n=\" a a == — — -\n~N\n",
+ "numberLineConfidence": [
+  [
+   "pT J. a 3\n\n",
+   73
+  ]
+ ],
+ "numberWords": [
+  [
+   "pT J. a 3\n\n",
+   [
+    [
+     "3",
+     73
+    ]
+   ]
+  ]
+ ]
+}

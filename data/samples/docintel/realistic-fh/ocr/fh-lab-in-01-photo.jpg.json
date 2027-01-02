@@ -1,0 +1,292 @@
+{
+ "image": "fh-lab-in-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 71,
+ "text": "Pe b TR ce GN =e . o\nZN cAMDIE RIACNOSTICS PUT ITD (NARI ACCREDITED. \\ 5)\n/ \\ SAMPLE DIAGNOSTICS PVT LT! D (NABL ACCRED ITED, SYNTHETIC)\n) te=t EE ee i Ju a\nN_/ 24x7 Helpline 1800-000-0000 | www.example.invalid i\nPlot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 Adlon\nPatient Name : Sample Person Lab No  : SYN-26-55210\nAge / Sex 52Y/ Male Reg Date : 14/12/2026 08:10\nRef. By Dr. P. Example Rep Date : 14/12/2026 14:35\nDEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\nCode Investigation Result Flag Units Biological Ref. Interval Method\nHBOO1 Haemoglobin 12.3 L g/dL 13.0-17.0 Photometry\nHMO014 Total Leucocyte Count 5034 Jeumm 4000 - 11000 Impedance\nHM020 Platelet Count 19 lakh/cumm 15-41 impedance\nBCO31 Serum Creatinine 0.83 mad. 0.70-1.30 Jaffe\nBCO33 eGFR >60 mUmin/1.73m2  >60 CKD-EPI\nM210 CRP <0.5 mg/L 0-5 Turbidimetry\nBC045 Vitamin D (25-OH) 290 ng/mL 30 - 100 CUA\nBCOSO  HbALc 3.0 L % 40-56 HPLC\n+++ End of Report +++\nDr. Q. Example, MD (Pathology) Consultant Pathologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nri h-S\nSONG [ve \\\n[ R IR, \\\n\\ / Ep\nNL\n",
+ "numberLineConfidence": [
+  [
+   "ZN cAMDIE RIACNOSTICS PUT ITD (NARI ACCREDITED. \\ 5)\n",
+   48
+  ],
+  [
+   "N_/ 24x7 Helpline 1800-000-0000 | www.example.invalid i\n",
+   74
+  ],
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 Adlon\n",
+   92
+  ],
+  [
+   "Patient Name : Sample Person Lab No  : SYN-26-55210\n",
+   50
+  ],
+  [
+   "Age / Sex 52Y/ Male Reg Date : 14/12/2026 08:10\n",
+   78
+  ],
+  [
+   "Ref. By Dr. P. Example Rep Date : 14/12/2026 14:35\n",
+   95
+  ],
+  [
+   "HBOO1 Haemoglobin 12.3 L g/dL 13.0-17.0 Photometry\n",
+   21
+  ],
+  [
+   "HMO014 Total Leucocyte Count 5034 Jeumm 4000 - 11000 Impedance\n",
+   35
+  ],
+  [
+   "HM020 Platelet Count 19 lakh/cumm 15-41 impedance\n",
+   18
+  ],
+  [
+   "BCO31 Serum Creatinine 0.83 mad. 0.70-1.30 Jaffe\n",
+   53
+  ],
+  [
+   "BCO33 eGFR >60 mUmin/1.73m2  >60 CKD-EPI\n",
+   27
+  ],
+  [
+   "M210 CRP <0.5 mg/L 0-5 Turbidimetry\n",
+   47
+  ],
+  [
+   "BC045 Vitamin D (25-OH) 290 ng/mL 30 - 100 CUA\n",
+   52
+  ],
+  [
+   "BCOSO  HbALc 3.0 L % 40-56 HPLC\n",
+   23
+  ]
+ ],
+ "numberWords": [
+  [
+   "ZN cAMDIE RIACNOSTICS PUT ITD (NARI ACCREDITED. \\ 5)\n",
+   [
+    [
+     "5)",
+     48
+    ]
+   ]
+  ],
+  [
+   "N_/ 24x7 Helpline 1800-000-0000 | www.example.invalid i\n",
+   [
+    [
+     "24x7",
+     74
+    ],
+    [
+     "1800-000-0000",
+     82
+    ]
+   ]
+  ],
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 Adlon\n",
+   [
+    [
+     "12,",
+     96
+    ],
+    [
+     "500000",
+     96
+    ],
+    [
+     "040-0000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Lab No  : SYN-26-55210\n",
+   [
+    [
+     "SYN-26-55210",
+     50
+    ]
+   ]
+  ],
+  [
+   "Age / Sex 52Y/ Male Reg Date : 14/12/2026 08:10\n",
+   [
+    [
+     "52Y/",
+     78
+    ],
+    [
+     "14/12/2026",
+     96
+    ],
+    [
+     "08:10",
+     97
+    ]
+   ]
+  ],
+  [
+   "Ref. By Dr. P. Example Rep Date : 14/12/2026 14:35\n",
+   [
+    [
+     "14/12/2026",
+     95
+    ],
+    [
+     "14:35",
+     96
+    ]
+   ]
+  ],
+  [
+   "HBOO1 Haemoglobin 12.3 L g/dL 13.0-17.0 Photometry\n",
+   [
+    [
+     "HBOO1",
+     21
+    ],
+    [
+     "12.3",
+     87
+    ],
+    [
+     "13.0-17.0",
+     88
+    ]
+   ]
+  ],
+  [
+   "HMO014 Total Leucocyte Count 5034 Jeumm 4000 - 11000 Impedance\n",
+   [
+    [
+     "HMO014",
+     35
+    ],
+    [
+     "5034",
+     96
+    ],
+    [
+     "4000",
+     89
+    ],
+    [
+     "11000",
+     94
+    ]
+   ]
+  ],
+  [
+   "HM020 Platelet Count 19 lakh/cumm 15-41 impedance\n",
+   [
+    [
+     "HM020",
+     46
+    ],
+    [
+     "19",
+     75
+    ],
+    [
+     "15-41",
+     18
+    ]
+   ]
+  ],
+  [
+   "BCO31 Serum Creatinine 0.83 mad. 0.70-1.30 Jaffe\n",
+   [
+    [
+     "BCO31",
+     53
+    ],
+    [
+     "0.83",
+     84
+    ],
+    [
+     "0.70-1.30",
+     91
+    ]
+   ]
+  ],
+  [
+   "BCO33 eGFR >60 mUmin/1.73m2  >60 CKD-EPI\n",
+   [
+    [
+     "BCO33",
+     75
+    ],
+    [
+     ">60",
+     92
+    ],
+    [
+     "mUmin/1.73m2",
+     27
+    ],
+    [
+     " >60",
+     27
+    ]
+   ]
+  ],
+  [
+   "M210 CRP <0.5 mg/L 0-5 Turbidimetry\n",
+   [
+    [
+     "M210",
+     47
+    ],
+    [
+     "<0.5",
+     83
+    ],
+    [
+     "0-5",
+     96
+    ]
+   ]
+  ],
+  [
+   "BC045 Vitamin D (25-OH) 290 ng/mL 30 - 100 CUA\n",
+   [
+    [
+     "BC045",
+     52
+    ],
+    [
+     "(25-OH)",
+     89
+    ],
+    [
+     "290",
+     56
+    ],
+    [
+     "30",
+     93
+    ],
+    [
+     "100",
+     94
+    ]
+   ]
+  ],
+  [
+   "BCOSO  HbALc 3.0 L % 40-56 HPLC\n",
+   [
+    [
+     "3.0",
+     91
+    ],
+    [
+     "40-56",
+     23
+    ]
+   ]
+  ]
+ ]
+}

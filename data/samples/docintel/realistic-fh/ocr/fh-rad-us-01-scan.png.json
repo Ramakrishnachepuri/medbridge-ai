@@ -1,0 +1,70 @@
+{
+ "image": "fh-rad-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 92,
+ "text": "SAMPLE REGIONAL MEDICAL CENTER, DEPARTMENT OF IMAGING\n24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDepartment of Radiology Seer - review\n\nPatient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN00O1\n\nRef. By : Dr. G. Example Date : 02/12/2026\n\nXR CHEST 2 VIEWS\n\nINDICATION:\n\nCough.\n\nTECHNIQUE:\n\nPA and lateral views of the chest.\n\nFINDINGS:\n\nThe lungs are clear. No pleural effusion or pneumothorax.\n\nHeart size is normal.\n\nIMPRESSION:\n\nNo acute cardiopulmonary abnormality.\n\nDr. H. Example, MD (Radiodiagnosis)\n\nConsultant Radiologist\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   90
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN00O1\n\n",
+   47
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n\n",
+   96
+  ],
+  [
+   "XR CHEST 2 VIEWS\n\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN00O1\n\n",
+   [
+    [
+     "51",
+     47
+    ],
+    [
+     "SYN00O1",
+     54
+    ]
+   ]
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n\n",
+   [
+    [
+     "02/12/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "XR CHEST 2 VIEWS\n\n",
+   [
+    [
+     "2",
+     96
+    ]
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,275 @@
+{
+ "image": "fh-pft-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 90,
+ "text": "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDepartment of Pulmonology - Pulmonary Function Test Seen - review\nSPIROMETRY REPORT\n\nName : Test Patient 01 Age :46Y Sex : Male\n\nHeight : 168 cm Weight : 72 kg Ref Dr: Dr. A. Example\n\nPredicted : GLI-2012 (Global Lung Initiative)\n\nParameter Pred LLN M.Pre %Pred Post %Pred ~~ %Chg\n\nFVC (8) 03.40 02.70 01.95 057 02.02 059 004\n\nFEV1 L) 02.80 02.20 01.10 039 01.24 044 013\n\nFEV1/FVC (%) 082 070 056 068 061 074 009\n\nPEFR (Ls) 07.10 05.00 03.10 044 03.50 049 013\n\nFEF25-75 (L/s) 03.00 01.80 00.70 023 00.90 030 029\n\nSession quality grade : A\n\nInterpretation :\n\nModerately severe obstructive airway disease with reduced FVC. Partial reversibility.\n\nTechnician: J. Sample Dr. B. Example, MD (Pulm)\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient (=)\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   90
+  ],
+  [
+   "Name : Test Patient 01 Age :46Y Sex : Male\n\n",
+   71
+  ],
+  [
+   "Height : 168 cm Weight : 72 kg Ref Dr: Dr. A. Example\n\n",
+   96
+  ],
+  [
+   "Predicted : GLI-2012 (Global Lung Initiative)\n\n",
+   91
+  ],
+  [
+   "FVC (8) 03.40 02.70 01.95 057 02.02 059 004\n\n",
+   14
+  ],
+  [
+   "FEV1 L) 02.80 02.20 01.10 039 01.24 044 013\n\n",
+   86
+  ],
+  [
+   "FEV1/FVC (%) 082 070 056 068 061 074 009\n\n",
+   78
+  ],
+  [
+   "PEFR (Ls) 07.10 05.00 03.10 044 03.50 049 013\n\n",
+   95
+  ],
+  [
+   "FEF25-75 (L/s) 03.00 01.80 00.70 023 00.90 030 029\n\n",
+   92
+  ]
+ ],
+ "numberWords": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     90
+    ]
+   ]
+  ],
+  [
+   "Name : Test Patient 01 Age :46Y Sex : Male\n\n",
+   [
+    [
+     "01",
+     96
+    ],
+    [
+     ":46Y",
+     71
+    ]
+   ]
+  ],
+  [
+   "Height : 168 cm Weight : 72 kg Ref Dr: Dr. A. Example\n\n",
+   [
+    [
+     "168",
+     96
+    ],
+    [
+     "72",
+     96
+    ]
+   ]
+  ],
+  [
+   "Predicted : GLI-2012 (Global Lung Initiative)\n\n",
+   [
+    [
+     "GLI-2012",
+     91
+    ]
+   ]
+  ],
+  [
+   "FVC (8) 03.40 02.70 01.95 057 02.02 059 004\n\n",
+   [
+    [
+     "(8)",
+     14
+    ],
+    [
+     "03.40",
+     96
+    ],
+    [
+     "02.70",
+     96
+    ],
+    [
+     "01.95",
+     96
+    ],
+    [
+     "057",
+     96
+    ],
+    [
+     "02.02",
+     96
+    ],
+    [
+     "059",
+     96
+    ],
+    [
+     "004",
+     95
+    ]
+   ]
+  ],
+  [
+   "FEV1 L) 02.80 02.20 01.10 039 01.24 044 013\n\n",
+   [
+    [
+     "FEV1",
+     86
+    ],
+    [
+     "02.80",
+     96
+    ],
+    [
+     "02.20",
+     96
+    ],
+    [
+     "01.10",
+     95
+    ],
+    [
+     "039",
+     96
+    ],
+    [
+     "01.24",
+     95
+    ],
+    [
+     "044",
+     96
+    ],
+    [
+     "013",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEV1/FVC (%) 082 070 056 068 061 074 009\n\n",
+   [
+    [
+     "FEV1/FVC",
+     78
+    ],
+    [
+     "082",
+     96
+    ],
+    [
+     "070",
+     95
+    ],
+    [
+     "056",
+     96
+    ],
+    [
+     "068",
+     96
+    ],
+    [
+     "061",
+     96
+    ],
+    [
+     "074",
+     96
+    ],
+    [
+     "009",
+     96
+    ]
+   ]
+  ],
+  [
+   "PEFR (Ls) 07.10 05.00 03.10 044 03.50 049 013\n\n",
+   [
+    [
+     "07.10",
+     96
+    ],
+    [
+     "05.00",
+     96
+    ],
+    [
+     "03.10",
+     96
+    ],
+    [
+     "044",
+     95
+    ],
+    [
+     "03.50",
+     96
+    ],
+    [
+     "049",
+     96
+    ],
+    [
+     "013",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEF25-75 (L/s) 03.00 01.80 00.70 023 00.90 030 029\n\n",
+   [
+    [
+     "FEF25-75",
+     92
+    ],
+    [
+     "03.00",
+     96
+    ],
+    [
+     "01.80",
+     96
+    ],
+    [
+     "00.70",
+     96
+    ],
+    [
+     "023",
+     96
+    ],
+    [
+     "00.90",
+     96
+    ],
+    [
+     "030",
+     96
+    ],
+    [
+     "029",
+     96
+    ]
+   ]
+  ]
+ ]
+}

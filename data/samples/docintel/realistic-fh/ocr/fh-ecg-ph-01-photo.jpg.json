@@ -1,0 +1,120 @@
+{
+ "image": "fh-ecg-ph-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 79,
+ "text": "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPatient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B :\nRate58 PR210 QRSD96 QT 420 Qk 413\n~=AXIS- P55 QRS 20 T 40\nsinus rhythm\nFirst degree AV block\nBorderline ECG\nQTc calculated with Bazett formula\nTechnician: S. Example Requested by: Dr. E. Example\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nFET 8 WY\n",
+ "numberLineConfidence": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   89
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   89
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B :\n",
+   54
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT 420 Qk 413\n",
+   0
+  ],
+  [
+   "~=AXIS- P55 QRS 20 T 40\n",
+   86
+  ],
+  [
+   "FET 8 WY\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   [
+    [
+     "12-LEAD",
+     89
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     89
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B :\n",
+   [
+    [
+     "67",
+     54
+    ],
+    [
+     "4B",
+     96
+    ]
+   ]
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT 420 Qk 413\n",
+   [
+    [
+     "Rate58",
+     84
+    ],
+    [
+     "PR210",
+     84
+    ],
+    [
+     "QRSD96",
+     64
+    ],
+    [
+     "420",
+     0
+    ],
+    [
+     "413",
+     59
+    ]
+   ]
+  ],
+  [
+   "~=AXIS- P55 QRS 20 T 40\n",
+   [
+    [
+     "P55",
+     86
+    ],
+    [
+     "20",
+     96
+    ],
+    [
+     "40",
+     96
+    ]
+   ]
+  ],
+  [
+   "FET 8 WY\n",
+   [
+    [
+     "8",
+     0
+    ]
+   ]
+  ]
+ ]
+}

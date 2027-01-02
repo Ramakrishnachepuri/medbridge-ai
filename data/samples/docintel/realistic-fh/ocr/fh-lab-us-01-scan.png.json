@@ -1,0 +1,209 @@
+{
+ "image": "fh-lab-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 87,
+ "text": "SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000\n24x7 Helpline 1800-000-0000 | www.example.invalid\n\nPatient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 Seen - review\n\nOrdering Physician: Sample Doctor, MD Reported: 12/10/2026\n\nTest Name InRange Out Of Range Reference Range Lab\n\nGLUCOSE 5510 65-99 mg/dL o1\n\nSODIUM 84L 135-146 mmol/L 01\n\nPOTASSIUM 2.1L 3.55.3 mmol/L 01\n\nCREATININE 1.10 0.60-1.29 mg/dL 01\n\nALT 8L 9-46 U/L 01\n\nTSH 037L 0.40-4.50 mU/L EN\n\nPerforming Laboratory 01: Sample Reference Lab, 123 Example Way\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000\n",
+   51
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   92
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 Seen - review\n\n",
+   95
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n\n",
+   95
+  ],
+  [
+   "GLUCOSE 5510 65-99 mg/dL o1\n\n",
+   22
+  ],
+  [
+   "SODIUM 84L 135-146 mmol/L 01\n\n",
+   78
+  ],
+  [
+   "POTASSIUM 2.1L 3.55.3 mmol/L 01\n\n",
+   52
+  ],
+  [
+   "CREATININE 1.10 0.60-1.29 mg/dL 01\n\n",
+   78
+  ],
+  [
+   "ALT 8L 9-46 U/L 01\n\n",
+   58
+  ],
+  [
+   "TSH 037L 0.40-4.50 mU/L EN\n\n",
+   59
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000\n",
+   [
+    [
+     "00D000",
+     51
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 Seen - review\n\n",
+   [
+    [
+     "01/01/1975",
+     96
+    ],
+    [
+     "12/09/2026",
+     95
+    ]
+   ]
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n\n",
+   [
+    [
+     "12/10/2026",
+     95
+    ]
+   ]
+  ],
+  [
+   "GLUCOSE 5510 65-99 mg/dL o1\n\n",
+   [
+    [
+     "5510",
+     22
+    ],
+    [
+     "65-99",
+     96
+    ],
+    [
+     "o1",
+     75
+    ]
+   ]
+  ],
+  [
+   "SODIUM 84L 135-146 mmol/L 01\n\n",
+   [
+    [
+     "84L",
+     78
+    ],
+    [
+     "135-146",
+     96
+    ],
+    [
+     "01",
+     95
+    ]
+   ]
+  ],
+  [
+   "POTASSIUM 2.1L 3.55.3 mmol/L 01\n\n",
+   [
+    [
+     "2.1L",
+     52
+    ],
+    [
+     "3.55.3",
+     65
+    ],
+    [
+     "01",
+     95
+    ]
+   ]
+  ],
+  [
+   "CREATININE 1.10 0.60-1.29 mg/dL 01\n\n",
+   [
+    [
+     "1.10",
+     78
+    ],
+    [
+     "0.60-1.29",
+     91
+    ],
+    [
+     "01",
+     94
+    ]
+   ]
+  ],
+  [
+   "ALT 8L 9-46 U/L 01\n\n",
+   [
+    [
+     "8L",
+     58
+    ],
+    [
+     "9-46",
+     95
+    ],
+    [
+     "01",
+     94
+    ]
+   ]
+  ],
+  [
+   "TSH 037L 0.40-4.50 mU/L EN\n\n",
+   [
+    [
+     "037L",
+     59
+    ],
+    [
+     "0.40-4.50",
+     91
+    ]
+   ]
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n\n",
+   [
+    [
+     "01:",
+     96
+    ],
+    [
+     "123",
+     96
+    ]
+   ]
+  ]
+ ]
+}

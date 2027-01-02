@@ -1,0 +1,167 @@
+{
+ "image": "fh-ecg-ge-02-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 76,
+ "text": "O GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\nID: 000002 Name: SAMPLE PERSON 62yrs Male PL. discuss\nVent. rate 104 8PM\nPRinterval 150 ms\nQRS duration 102 ms\nQT/Q%B 340/447 ms\nP-RT axes 6020 70\nSinus tachycardia\nST elevation consider inferior injury or acute infarct\n+00 9% 44 & ACUTE MI | STEMI * 99 0 5\nAbnormal ECG\nReferred by: Dr. D. Example Unconfirmed\n25 mm/s 10 mm/mV 150 Hz\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nYaa\n",
+ "numberLineConfidence": [
+  [
+   "O GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n",
+   96
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male PL. discuss\n",
+   61
+  ],
+  [
+   "Vent. rate 104 8PM\n",
+   72
+  ],
+  [
+   "PRinterval 150 ms\n",
+   86
+  ],
+  [
+   "QRS duration 102 ms\n",
+   87
+  ],
+  [
+   "QT/Q%B 340/447 ms\n",
+   94
+  ],
+  [
+   "P-RT axes 6020 70\n",
+   70
+  ],
+  [
+   "+00 9% 44 & ACUTE MI | STEMI * 99 0 5\n",
+   14
+  ],
+  [
+   "25 mm/s 10 mm/mV 150 Hz\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "O GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n",
+   [
+    [
+     "12",
+     96
+    ]
+   ]
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male PL. discuss\n",
+   [
+    [
+     "000002",
+     61
+    ],
+    [
+     "62yrs",
+     72
+    ]
+   ]
+  ],
+  [
+   "Vent. rate 104 8PM\n",
+   [
+    [
+     "104",
+     89
+    ],
+    [
+     "8PM",
+     72
+    ]
+   ]
+  ],
+  [
+   "PRinterval 150 ms\n",
+   [
+    [
+     "150",
+     86
+    ]
+   ]
+  ],
+  [
+   "QRS duration 102 ms\n",
+   [
+    [
+     "102",
+     87
+    ]
+   ]
+  ],
+  [
+   "QT/Q%B 340/447 ms\n",
+   [
+    [
+     "340/447",
+     94
+    ]
+   ]
+  ],
+  [
+   "P-RT axes 6020 70\n",
+   [
+    [
+     "6020",
+     70
+    ],
+    [
+     "70",
+     70
+    ]
+   ]
+  ],
+  [
+   "+00 9% 44 & ACUTE MI | STEMI * 99 0 5\n",
+   [
+    [
+     "+00",
+     14
+    ],
+    [
+     "9%",
+     55
+    ],
+    [
+     "44",
+     48
+    ],
+    [
+     "99",
+     34
+    ],
+    [
+     "0",
+     48
+    ],
+    [
+     "5",
+     36
+    ]
+   ]
+  ],
+  [
+   "25 mm/s 10 mm/mV 150 Hz\n",
+   [
+    [
+     "25",
+     0
+    ],
+    [
+     "10",
+     81
+    ],
+    [
+     "150",
+     96
+    ]
+   ]
+  ]
+ ]
+}

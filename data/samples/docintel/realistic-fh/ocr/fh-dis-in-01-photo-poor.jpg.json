@@ -1,0 +1,8 @@
+{
+ "image": "fh-dis-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 29,
+ "text": "@) SAMPLE en aos? wAsH See\"\nSA ae es\nans ~S\n",
+ "numberLineConfidence": [],
+ "numberWords": []
+}

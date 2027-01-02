@@ -1,0 +1,133 @@
+{
+ "image": "fh-pft-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 27,
+ "text": "APO 0 STyie TIPE Clay HOSP SYNTHER,\n207 Metin #200-0%0.9000 ramp Mang\nArmeg, a oy Ney re\nwe ) 0 wy 5 4 2 Tis\nos i Lito go 124 oe\n\"Vine Some ne oe ° se\nce RO 9210 oo Ne ot oa\nPER D0 0 0 020 52s % y\non ty gr, A\nrata\nyg, rey di, RD thc Pot rr ty\nRhnsg, | Samp 8 erp o gn,\nRT \"EST DOC tot day, I Dati\n",
+ "numberLineConfidence": [
+  [
+   "APO 0 STyie TIPE Clay HOSP SYNTHER,\n",
+   28
+  ],
+  [
+   "207 Metin #200-0%0.9000 ramp Mang\n",
+   8
+  ],
+  [
+   "we ) 0 wy 5 4 2 Tis\n",
+   38
+  ],
+  [
+   "os i Lito go 124 oe\n",
+   53
+  ],
+  [
+   "ce RO 9210 oo Ne ot oa\n",
+   75
+  ],
+  [
+   "PER D0 0 0 020 52s % y\n",
+   20
+  ],
+  [
+   "Rhnsg, | Samp 8 erp o gn,\n",
+   45
+  ]
+ ],
+ "numberWords": [
+  [
+   "APO 0 STyie TIPE Clay HOSP SYNTHER,\n",
+   [
+    [
+     "0",
+     28
+    ]
+   ]
+  ],
+  [
+   "207 Metin #200-0%0.9000 ramp Mang\n",
+   [
+    [
+     "207",
+     33
+    ],
+    [
+     "#200-0%0.9000",
+     8
+    ]
+   ]
+  ],
+  [
+   "we ) 0 wy 5 4 2 Tis\n",
+   [
+    [
+     "0",
+     51
+    ],
+    [
+     "5",
+     51
+    ],
+    [
+     "4",
+     38
+    ],
+    [
+     "2",
+     84
+    ]
+   ]
+  ],
+  [
+   "os i Lito go 124 oe\n",
+   [
+    [
+     "124",
+     53
+    ]
+   ]
+  ],
+  [
+   "ce RO 9210 oo Ne ot oa\n",
+   [
+    [
+     "9210",
+     75
+    ]
+   ]
+  ],
+  [
+   "PER D0 0 0 020 52s % y\n",
+   [
+    [
+     "D0",
+     41
+    ],
+    [
+     "0",
+     41
+    ],
+    [
+     "0",
+     20
+    ],
+    [
+     "020",
+     66
+    ],
+    [
+     "52s",
+     24
+    ]
+   ]
+  ],
+  [
+   "Rhnsg, | Samp 8 erp o gn,\n",
+   [
+    [
+     "8",
+     45
+    ]
+   ]
+  ]
+ ]
+}

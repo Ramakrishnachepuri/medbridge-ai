@@ -1,0 +1,164 @@
+{
+ "image": "fh-ecg-ge-02-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 82,
+ "text": "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nID: 000002 Name: SAMPLE PERSON 62yrs Male Pl. discuss\nVent. rate 104 BPM\nPR interval 150 ms\nQRS duration 102 ms\nQT/QTeB 340/447 ms\nP-RT axes 6020 70\nSinus tachycardia\nST elevation consider inferior injury or acute infarct\nHkobk bk Ak + ACUTE MI J STEMI + +k +4 4 +k\nAbnormal ECG\nReferred by: Dr. D. Example Unconfirmed\n25mm/s 10 mm/mV 150 Hz\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nINS VERIFIED\nSYNTHETIC\n",
+ "numberLineConfidence": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n",
+   95
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   89
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male Pl. discuss\n",
+   82
+  ],
+  [
+   "Vent. rate 104 BPM\n",
+   96
+  ],
+  [
+   "PR interval 150 ms\n",
+   96
+  ],
+  [
+   "QRS duration 102 ms\n",
+   83
+  ],
+  [
+   "QT/QTeB 340/447 ms\n",
+   96
+  ],
+  [
+   "P-RT axes 6020 70\n",
+   87
+  ],
+  [
+   "Hkobk bk Ak + ACUTE MI J STEMI + +k +4 4 +k\n",
+   33
+  ],
+  [
+   "25mm/s 10 mm/mV 150 Hz\n",
+   80
+  ]
+ ],
+ "numberWords": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n",
+   [
+    [
+     "12",
+     95
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     89
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male Pl. discuss\n",
+   [
+    [
+     "000002",
+     89
+    ],
+    [
+     "62yrs",
+     82
+    ]
+   ]
+  ],
+  [
+   "Vent. rate 104 BPM\n",
+   [
+    [
+     "104",
+     96
+    ]
+   ]
+  ],
+  [
+   "PR interval 150 ms\n",
+   [
+    [
+     "150",
+     96
+    ]
+   ]
+  ],
+  [
+   "QRS duration 102 ms\n",
+   [
+    [
+     "102",
+     83
+    ]
+   ]
+  ],
+  [
+   "QT/QTeB 340/447 ms\n",
+   [
+    [
+     "340/447",
+     96
+    ]
+   ]
+  ],
+  [
+   "P-RT axes 6020 70\n",
+   [
+    [
+     "6020",
+     87
+    ],
+    [
+     "70",
+     89
+    ]
+   ]
+  ],
+  [
+   "Hkobk bk Ak + ACUTE MI J STEMI + +k +4 4 +k\n",
+   [
+    [
+     "+4",
+     33
+    ],
+    [
+     "4",
+     33
+    ]
+   ]
+  ],
+  [
+   "25mm/s 10 mm/mV 150 Hz\n",
+   [
+    [
+     "25mm/s",
+     86
+    ],
+    [
+     "10",
+     80
+    ],
+    [
+     "150",
+     95
+    ]
+   ]
+  ]
+ ]
+}

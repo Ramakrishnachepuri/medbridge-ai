@@ -1,0 +1,23 @@
+{
+ "image": "fh-path-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 20,
+ "text": "mi RE?\nLee\nEC A\n- err i\nET a...\newer\nSAMPLE oan eRe\n() Treg we\nie i i f\n—~ 7 \\_r\nA\n",
+ "numberLineConfidence": [
+  [
+   "—~ 7 \\_r\n",
+   22
+  ]
+ ],
+ "numberWords": [
+  [
+   "—~ 7 \\_r\n",
+   [
+    [
+     "7",
+     22
+    ]
+   ]
+  ]
+ ]
+}

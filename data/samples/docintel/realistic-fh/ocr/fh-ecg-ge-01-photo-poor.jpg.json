@@ -1,0 +1,79 @@
+{
+ "image": "fh-ecg-ge-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 36,
+ "text": "( ) GE MAL ERT 12 LER 2 nN Ak\nW\nsr 09000\" ar pont ir fae ok/f )\npy a\npe IC La\npr 0m\nariax® Thonn?\nnt ws?\nrt po\npre\not 0 em oct\n25m so mi Re J ey\n== nck Jee —~\n",
+ "numberLineConfidence": [
+  [
+   "( ) GE MAL ERT 12 LER 2 nN Ak\n",
+   55
+  ],
+  [
+   "sr 09000\" ar pont ir fae ok/f )\n",
+   17
+  ],
+  [
+   "pr 0m\n",
+   69
+  ],
+  [
+   "ot 0 em oct\n",
+   42
+  ],
+  [
+   "25m so mi Re J ey\n",
+   23
+  ]
+ ],
+ "numberWords": [
+  [
+   "( ) GE MAL ERT 12 LER 2 nN Ak\n",
+   [
+    [
+     "12",
+     55
+    ],
+    [
+     "2",
+     63
+    ]
+   ]
+  ],
+  [
+   "sr 09000\" ar pont ir fae ok/f )\n",
+   [
+    [
+     "09000\"",
+     17
+    ]
+   ]
+  ],
+  [
+   "pr 0m\n",
+   [
+    [
+     "0m",
+     69
+    ]
+   ]
+  ],
+  [
+   "ot 0 em oct\n",
+   [
+    [
+     "0",
+     42
+    ]
+   ]
+  ],
+  [
+   "25m so mi Re J ey\n",
+   [
+    [
+     "25m",
+     23
+    ]
+   ]
+  ]
+ ]
+}

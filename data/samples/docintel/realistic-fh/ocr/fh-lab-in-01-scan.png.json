@@ -1,0 +1,283 @@
+{
+ "image": "fh-lab-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 81,
+ "text": "SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\n\nPlot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\n\nPatient Name : Sample Person LabNo  : SYN-26-55210\n\nAge / Sex :52Y/ Male Reg Date : 14/12/2026 08:10\n\nRef. By : Dr. P. Example Rep Date : 14/12/2026 14:35\n\nDEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\n\nCode Investigation Result Flag Units Biological Ref. Interval Method\n\nHB0OO1 Haemoglobin 12.3 L g/dL 13.0-17.0 Photometry\n\nHMO14 Total Leucocyte Count 5034 Jeumm 4000 - 11000 Impedance\n\nHM020 Platelet Count 19 lakh/cumm 15-41 Impedance\n\nBCO31 Serum Creatinine 0.83 mg/dL 0.70-1.30 Jaffe\n\nBCO33  eGFR >60 mL/min/1.73m2  >60 CKD-EPI\n\nIM210 CRP <05 mg/L 0-5 Turbidimetry\n\nBCO45 Vitamin D (25-OH) =90 ng/mL 30 - 100 CcuA\n\nBCOS0  HbAlc 3.0 L % 40-56 HPLC\n\n+++ End of Report +++\n\nDr. Q. Example, MD (Pathology) Consultant Pathologist\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nN\\A Veg\n\na t/\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   90
+  ],
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\n\n",
+   90
+  ],
+  [
+   "Patient Name : Sample Person LabNo  : SYN-26-55210\n\n",
+   49
+  ],
+  [
+   "Age / Sex :52Y/ Male Reg Date : 14/12/2026 08:10\n\n",
+   35
+  ],
+  [
+   "Ref. By : Dr. P. Example Rep Date : 14/12/2026 14:35\n\n",
+   96
+  ],
+  [
+   "HB0OO1 Haemoglobin 12.3 L g/dL 13.0-17.0 Photometry\n\n",
+   50
+  ],
+  [
+   "HMO14 Total Leucocyte Count 5034 Jeumm 4000 - 11000 Impedance\n\n",
+   32
+  ],
+  [
+   "HM020 Platelet Count 19 lakh/cumm 15-41 Impedance\n\n",
+   57
+  ],
+  [
+   "BCO31 Serum Creatinine 0.83 mg/dL 0.70-1.30 Jaffe\n\n",
+   82
+  ],
+  [
+   "BCO33  eGFR >60 mL/min/1.73m2  >60 CKD-EPI\n\n",
+   21
+  ],
+  [
+   "IM210 CRP <05 mg/L 0-5 Turbidimetry\n\n",
+   11
+  ],
+  [
+   "BCO45 Vitamin D (25-OH) =90 ng/mL 30 - 100 CcuA\n\n",
+   62
+  ],
+  [
+   "BCOS0  HbAlc 3.0 L % 40-56 HPLC\n\n",
+   25
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\n\n",
+   [
+    [
+     "12,",
+     95
+    ],
+    [
+     "500000",
+     96
+    ],
+    [
+     "040-0000-0000",
+     90
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person LabNo  : SYN-26-55210\n\n",
+   [
+    [
+     "SYN-26-55210",
+     49
+    ]
+   ]
+  ],
+  [
+   "Age / Sex :52Y/ Male Reg Date : 14/12/2026 08:10\n\n",
+   [
+    [
+     ":52Y/",
+     35
+    ],
+    [
+     "14/12/2026",
+     95
+    ],
+    [
+     "08:10",
+     96
+    ]
+   ]
+  ],
+  [
+   "Ref. By : Dr. P. Example Rep Date : 14/12/2026 14:35\n\n",
+   [
+    [
+     "14/12/2026",
+     96
+    ],
+    [
+     "14:35",
+     96
+    ]
+   ]
+  ],
+  [
+   "HB0OO1 Haemoglobin 12.3 L g/dL 13.0-17.0 Photometry\n\n",
+   [
+    [
+     "HB0OO1",
+     50
+    ],
+    [
+     "12.3",
+     94
+    ],
+    [
+     "13.0-17.0",
+     91
+    ]
+   ]
+  ],
+  [
+   "HMO14 Total Leucocyte Count 5034 Jeumm 4000 - 11000 Impedance\n\n",
+   [
+    [
+     "HMO14",
+     32
+    ],
+    [
+     "5034",
+     96
+    ],
+    [
+     "4000",
+     93
+    ],
+    [
+     "11000",
+     96
+    ]
+   ]
+  ],
+  [
+   "HM020 Platelet Count 19 lakh/cumm 15-41 Impedance\n\n",
+   [
+    [
+     "HM020",
+     69
+    ],
+    [
+     "19",
+     83
+    ],
+    [
+     "15-41",
+     57
+    ]
+   ]
+  ],
+  [
+   "BCO31 Serum Creatinine 0.83 mg/dL 0.70-1.30 Jaffe\n\n",
+   [
+    [
+     "BCO31",
+     82
+    ],
+    [
+     "0.83",
+     96
+    ],
+    [
+     "0.70-1.30",
+     85
+    ]
+   ]
+  ],
+  [
+   "BCO33  eGFR >60 mL/min/1.73m2  >60 CKD-EPI\n\n",
+   [
+    [
+     "BCO33",
+     60
+    ],
+    [
+     ">60",
+     91
+    ],
+    [
+     "mL/min/1.73m2",
+     21
+    ],
+    [
+     " >60",
+     26
+    ]
+   ]
+  ],
+  [
+   "IM210 CRP <05 mg/L 0-5 Turbidimetry\n\n",
+   [
+    [
+     "IM210",
+     88
+    ],
+    [
+     "<05",
+     11
+    ],
+    [
+     "0-5",
+     96
+    ]
+   ]
+  ],
+  [
+   "BCO45 Vitamin D (25-OH) =90 ng/mL 30 - 100 CcuA\n\n",
+   [
+    [
+     "BCO45",
+     62
+    ],
+    [
+     "(25-OH)",
+     87
+    ],
+    [
+     "=90",
+     83
+    ],
+    [
+     "30",
+     92
+    ],
+    [
+     "100",
+     95
+    ]
+   ]
+  ],
+  [
+   "BCOS0  HbAlc 3.0 L % 40-56 HPLC\n\n",
+   [
+    [
+     "BCOS0",
+     52
+    ],
+    [
+     "3.0",
+     96
+    ],
+    [
+     "40-56",
+     25
+    ]
+   ]
+  ]
+ ]
+}

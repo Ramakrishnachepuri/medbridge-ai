@@ -1,0 +1,74 @@
+{
+ "image": "fh-rx-hand-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 85,
+ "text": "Dr. V. Example (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nSeen - review\n\nRx\nTab Metformin 500 my 1-0-1\nTol! Gli piidt 1 mg 1-0-0\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   90
+  ],
+  [
+   "Tab Metformin 500 my 1-0-1\n",
+   96
+  ],
+  [
+   "Tol! Gli piidt 1 mg 1-0-0\n",
+   88
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 my 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "Tol! Gli piidt 1 mg 1-0-0\n",
+   [
+    [
+     "1",
+     88
+    ],
+    [
+     "1-0-0",
+     93
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
+ ]
+}

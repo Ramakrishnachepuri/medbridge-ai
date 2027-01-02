@@ -1,0 +1,255 @@
+{
+ "image": "fh-pft-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 80,
+ "text": "UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORAT(\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPulmonary Function Test Report Pl. discuss\nPatient: DOE, SAMPLE ~~ MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\nHeight: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\nSPIROMETRY Pre-8D Post-BD\nMeas Pred  %Pred LIN  Z-score Meas %Pred %Chg\nFVC (L) 395 410 9 320-040 4.02 98 2\nFEV (L) 310 335 93 260 -060 318 95 3\nFEV/FVC (%) 78 81 9% 70 050 79 98 1\nPEF (Us) 810 860 94 650  -030 830 97 2\nTest quality: FEV1 grade A, FVC grade A\nInterpretation: Normal spirometry. No significant bronchodilator response.\nElectronically signed by: Sample Physician, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   90
+  ],
+  [
+   "Patient: DOE, SAMPLE ~~ MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\n",
+   69
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   91
+  ],
+  [
+   "SPIROMETRY Pre-8D Post-BD\n",
+   75
+  ],
+  [
+   "FVC (L) 395 410 9 320-040 4.02 98 2\n",
+   51
+  ],
+  [
+   "FEV (L) 310 335 93 260 -060 318 95 3\n",
+   53
+  ],
+  [
+   "FEV/FVC (%) 78 81 9% 70 050 79 98 1\n",
+   65
+  ],
+  [
+   "PEF (Us) 810 860 94 650  -030 830 97 2\n",
+   10
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   88
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE ~~ MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\n",
+   [
+    [
+     "000123",
+     82
+    ],
+    [
+     "01/02/1970",
+     69
+    ],
+    [
+     "56",
+     95
+    ]
+   ]
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   [
+    [
+     "162",
+     93
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "GLI-2012",
+     91
+    ]
+   ]
+  ],
+  [
+   "SPIROMETRY Pre-8D Post-BD\n",
+   [
+    [
+     "Pre-8D",
+     75
+    ]
+   ]
+  ],
+  [
+   "FVC (L) 395 410 9 320-040 4.02 98 2\n",
+   [
+    [
+     "395",
+     79
+    ],
+    [
+     "410",
+     75
+    ],
+    [
+     "9",
+     82
+    ],
+    [
+     "320-040",
+     51
+    ],
+    [
+     "4.02",
+     51
+    ],
+    [
+     "98",
+     78
+    ],
+    [
+     "2",
+     95
+    ]
+   ]
+  ],
+  [
+   "FEV (L) 310 335 93 260 -060 318 95 3\n",
+   [
+    [
+     "310",
+     71
+    ],
+    [
+     "335",
+     71
+    ],
+    [
+     "93",
+     76
+    ],
+    [
+     "260",
+     75
+    ],
+    [
+     "-060",
+     53
+    ],
+    [
+     "318",
+     73
+    ],
+    [
+     "95",
+     73
+    ],
+    [
+     "3",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEV/FVC (%) 78 81 9% 70 050 79 98 1\n",
+   [
+    [
+     "78",
+     96
+    ],
+    [
+     "81",
+     95
+    ],
+    [
+     "9%",
+     74
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "050",
+     65
+    ],
+    [
+     "79",
+     65
+    ],
+    [
+     "98",
+     88
+    ],
+    [
+     "1",
+     96
+    ]
+   ]
+  ],
+  [
+   "PEF (Us) 810 860 94 650  -030 830 97 2\n",
+   [
+    [
+     "810",
+     85
+    ],
+    [
+     "860",
+     73
+    ],
+    [
+     "94",
+     81
+    ],
+    [
+     "650",
+     75
+    ],
+    [
+     " -030",
+     10
+    ],
+    [
+     "830",
+     59
+    ],
+    [
+     "97",
+     77
+    ],
+    [
+     "2",
+     95
+    ]
+   ]
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   [
+    [
+     "FEV1",
+     88
+    ]
+   ]
+  ]
+ ]
+}

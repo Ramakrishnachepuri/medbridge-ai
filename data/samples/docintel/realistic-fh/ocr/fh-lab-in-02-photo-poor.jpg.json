@@ -1,0 +1,234 @@
+{
+ "image": "fh-lab-in-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 34,
+ "text": "AMPLE DiaGnog TICS pyy Up (Nag ACCRED Tgp, SYNTHETC,\nin SEN + revieq,\nnite Las H2035710\nAQ / Sue. 52) ay Reg Date 141202026 091\net OER rg, Pep Dag 141212026 14.44\ngy\nCote VStar, fo A Unig LTT Hothog\nee] Mremootein EP 130.179 Photometyy,\naor rl coy 4007 Kung 4900. 11005 Medunc\nHorzg Pototet Copy uo, . 15.4; dane\ncoy SOU Contig 208, mos 070.1 4 Itty\n8coyy “GFR >60 Mlmieyy Pima >60 CKD-g py\nM210 cn “0s mn 0-5 Forbin,\n8cves mn 0 25.010 2% amy %- 109 Cus\nBcosg Hoare 13 . - 40-54 Mey\nEd of Rar.\n2.0. trang, 0 (Pathog, Consuttans Pothoiogy\nSNThene Test SENT fy data, ET ation\n",
+ "numberLineConfidence": [
+  [
+   "nite Las H2035710\n",
+   0
+  ],
+  [
+   "AQ / Sue. 52) ay Reg Date 141202026 091\n",
+   0
+  ],
+  [
+   "et OER rg, Pep Dag 141212026 14.44\n",
+   32
+  ],
+  [
+   "ee] Mremootein EP 130.179 Photometyy,\n",
+   77
+  ],
+  [
+   "aor rl coy 4007 Kung 4900. 11005 Medunc\n",
+   52
+  ],
+  [
+   "Horzg Pototet Copy uo, . 15.4; dane\n",
+   29
+  ],
+  [
+   "coy SOU Contig 208, mos 070.1 4 Itty\n",
+   61
+  ],
+  [
+   "8coyy “GFR >60 Mlmieyy Pima >60 CKD-g py\n",
+   0
+  ],
+  [
+   "M210 cn “0s mn 0-5 Forbin,\n",
+   13
+  ],
+  [
+   "8cves mn 0 25.010 2% amy %- 109 Cus\n",
+   0
+  ],
+  [
+   "Bcosg Hoare 13 . - 40-54 Mey\n",
+   53
+  ],
+  [
+   "2.0. trang, 0 (Pathog, Consuttans Pothoiogy\n",
+   52
+  ]
+ ],
+ "numberWords": [
+  [
+   "nite Las H2035710\n",
+   [
+    [
+     "H2035710",
+     0
+    ]
+   ]
+  ],
+  [
+   "AQ / Sue. 52) ay Reg Date 141202026 091\n",
+   [
+    [
+     "52)",
+     0
+    ],
+    [
+     "141202026",
+     36
+    ],
+    [
+     "091",
+     26
+    ]
+   ]
+  ],
+  [
+   "et OER rg, Pep Dag 141212026 14.44\n",
+   [
+    [
+     "141212026",
+     46
+    ],
+    [
+     "14.44",
+     32
+    ]
+   ]
+  ],
+  [
+   "ee] Mremootein EP 130.179 Photometyy,\n",
+   [
+    [
+     "130.179",
+     77
+    ]
+   ]
+  ],
+  [
+   "aor rl coy 4007 Kung 4900. 11005 Medunc\n",
+   [
+    [
+     "4007",
+     74
+    ],
+    [
+     "4900.",
+     61
+    ],
+    [
+     "11005",
+     52
+    ]
+   ]
+  ],
+  [
+   "Horzg Pototet Copy uo, . 15.4; dane\n",
+   [
+    [
+     "15.4;",
+     29
+    ]
+   ]
+  ],
+  [
+   "coy SOU Contig 208, mos 070.1 4 Itty\n",
+   [
+    [
+     "208,",
+     63
+    ],
+    [
+     "070.1",
+     61
+    ],
+    [
+     "4",
+     68
+    ]
+   ]
+  ],
+  [
+   "8coyy “GFR >60 Mlmieyy Pima >60 CKD-g py\n",
+   [
+    [
+     "8coyy",
+     0
+    ],
+    [
+     ">60",
+     43
+    ],
+    [
+     ">60",
+     53
+    ]
+   ]
+  ],
+  [
+   "M210 cn “0s mn 0-5 Forbin,\n",
+   [
+    [
+     "M210",
+     13
+    ],
+    [
+     "“0s",
+     49
+    ],
+    [
+     "0-5",
+     84
+    ]
+   ]
+  ],
+  [
+   "8cves mn 0 25.010 2% amy %- 109 Cus\n",
+   [
+    [
+     "8cves",
+     0
+    ],
+    [
+     "0",
+     78
+    ],
+    [
+     "25.010",
+     45
+    ],
+    [
+     "2%",
+     42
+    ],
+    [
+     "109",
+     26
+    ]
+   ]
+  ],
+  [
+   "Bcosg Hoare 13 . - 40-54 Mey\n",
+   [
+    [
+     "13",
+     53
+    ],
+    [
+     "40-54",
+     67
+    ]
+   ]
+  ],
+  [
+   "2.0. trang, 0 (Pathog, Consuttans Pothoiogy\n",
+   [
+    [
+     "2.0.",
+     60
+    ],
+    [
+     "0",
+     52
+    ]
+   ]
+  ]
+ ]
+}
