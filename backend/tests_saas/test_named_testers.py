@@ -7,7 +7,10 @@ connected history, Which Doctor, voice, messaging, credits, next steps) and ever
 revoked, MFA off, one-step session, master off and every other account keep today's answers (compared route by route
 with the switch off); the Platform Admin add (step-up, reason, verified active account with MFA, at most 5, expiry),
 list and revoke are audited with every refusal; payments, deletion, email, security and AI are never overridden;
-a profile a tester creates is marked as made-up data; 0071 goes down and up again."""
+a profile a tester creates is marked as made-up data; every CA-1 clinical area (reports, Which Doctor, voice, medicines,
+spirometry, ECG, radiology, narrative) reaches a verified tester's two-step session and the tester's made-up profiles, and
+never an ordinary real account, a one-step session, a revoked or expired tester, or anyone with the switch off (owner
+approval bb4eac75); 0071 goes down and up again."""
 
 from __future__ import annotations
 
@@ -504,3 +507,61 @@ def test_made_up_profile_gets_no_synthetic_reference_once_tester_access_ends_or_
         step = asha.last_step
         body = _rx_read(asha, made)
         assert "synthetic_reference" not in (_stored(owner, body["id"])[3] or "")
+
+
+# ------------------------------------------------------------------ CA-1 clinical areas for named testers (owner approval bb4eac75)
+
+CLINICAL = ("reports", "which_doctor", "voice", "medicines", "spirometry", "ecg", "radiology", "narrative")
+
+
+def _clinical(s: Session, pid: str, key: str) -> tuple[dict, int, str]:
+    """What one session sees of the clinical layer: GET /clinical/approvals per area, and the Which Doctor card gate."""
+    r = s.get("/api/v2/clinical/approvals")
+    assert r.status_code == 200, r.text
+    areas = r.json()["areas"]
+    assert set(areas) == set(CLINICAL), areas
+    w = s.post(f"/api/v2/patient/{pid}/which-doctor", {"text": "knee pain", "language": "en", "no_warning_signs": True}, headers={"Idempotency-Key": key})
+    return areas, w.status_code, (w.json()["specialty"]["code"] if w.status_code == 200 else w.json()["error"])
+
+
+def test_every_clinical_area_reaches_a_verified_tester_only_never_ordinary_off_revoked_or_expired(db_url, monkeypatch, owner):
+    _real(owner, "asha", "ravi", "meena")
+    # switch off: an open tester row changes nothing (no clinical area, Which Doctor card awaiting review)
+    _env(monkeypatch, master=False, SAAS_FLAG_WHICH_DOCTOR="on")
+    with TestClient(create_app()) as tc:
+        a = _admin(tc)
+        asha, meena, ravi = Session(tc, "asha").mfa(), Session(tc, "meena").mfa(), Session(tc, "ravi").mfa()
+        asha1 = Session(tc, "asha")  # the tester's one-step session
+        tid = _add(a, "asha.patient@example.test").json()["id"]
+        areas, code, err = _clinical(asha, ASHA, "ca-off-00001")
+        assert not any(areas.values()) and (code, err) == (403, "awaiting_clinician_review")
+    # an expired tester row (its end passed; never revoked)
+    owner.execute("RESET ROLE")
+    owner.execute(
+        "INSERT INTO mb.named_testers (user_id, added_by, added_at, expires_at, reason) VALUES (%s, %s, now() - interval '2 days', now() - interval '1 day', %s)",
+        (U["ravi"], U["padmin1"], WHY),
+    )
+    _env(monkeypatch, SAAS_FLAG_WHICH_DOCTOR="on")
+    with TestClient(create_app()) as tc:
+        a.c = asha.c = meena.c = ravi.c = asha1.c = tc
+        # the verified tester (two-step session): every area, incl. reports, guidance, voice, medicines and docintel
+        areas, code, spec = _clinical(asha, ASHA, "ca-on-000001")
+        assert all(areas.values()) and code == 200 and spec, (areas, code, spec)
+        assert asha.get("/api/v2/clinical/approvals").json()["synthetic"] is False  # the account stays real
+        assert all(asha.get("/api/v2/auth/options").json()["clinical_approval"].values())
+        # a made-up (tester_made) profile of the tester: the same
+        made = asha.post("/api/v2/patient/profiles", MADE_UP, headers={"Idempotency-Key": "pf-" + uuid.uuid4().hex[:16]})
+        assert made.status_code == 201, made.text
+        made_id = made.json()["id"]
+        assert owner.execute("SELECT tester_made FROM mb.patients WHERE id = %s", (made_id,)).fetchone()[0] is True
+        assert _clinical(asha, made_id, "ca-on-000002")[1] == 200
+        # the tester's one-step session, an ordinary real account and an expired tester: none
+        for s, pid, key in ((asha1, ASHA, "ca-on-000003"), (meena, P["meena"], "ca-on-000004"), (ravi, RAVI, "ca-on-000005")):
+            areas, code, err = _clinical(s, pid, key)
+            assert not any(areas.values()) and (code, err) == (403, "awaiting_clinician_review"), (key, areas, code, err)
+        assert not any(tc.get("/api/v2/auth/options").json()["clinical_approval"].values())
+        # revoked: back to none at once, on the made-up profile too
+        assert a.post(f"/api/v2/admin/platform/testers/{tid}/revoke", {"reason": "UAT finished for now"}).status_code == 200
+        for pid, key in ((ASHA, "ca-rev-00001"), (made_id, "ca-rev-00002")):
+            areas, code, err = _clinical(asha, pid, key)
+            assert not any(areas.values()) and (code, err) == (403, "awaiting_clinician_review"), (key, areas, code, err)
