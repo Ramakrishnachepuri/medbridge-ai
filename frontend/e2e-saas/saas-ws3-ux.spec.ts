@@ -199,6 +199,8 @@ test.describe("WS3 report explanations without a click (N8.1, N8.2)", () => {
       await expect(rep.getByTestId("pa-report-summary")).not.toBeEmpty();
       // rc2 integration (WS2 N1.4 owner decision): exactly one safety notice on the results screen, at its foot
       await expect(page.getByTestId("pa-report-safety")).toHaveCount(1);
+      await expect(page.getByTestId("ws-footer-safety")).toHaveCount(0); // rc2: no second safety line in the footer
+      await expect(page.getByTestId("pa-emergency-line")).toHaveCount(1);
       await expect(rep.getByTestId("pa-report-overview").getByTestId("pa-emergency-line")).toHaveCount(0);
       expect(await axeViolations(page), lang).toEqual([]);
       await rep.getByTestId("pa-report-overview").scrollIntoViewIfNeeded();

@@ -15,6 +15,7 @@ import { confirmedCountry, useCountryChoice } from "../shell/prefs";
 import { CountryPicker } from "./CountryPicker";
 import { useProfileCountry } from "./hooks";
 import { EDUCATIONAL, emergencyEdu } from "./emergency";
+import { useSafetyNoticeClaimed } from "./safetyNoticeClaim";
 import type { Lang, PatientApi } from "./types";
 
 export const DEFAULT_SERVICE_COUNTRY = "IN";
@@ -69,9 +70,11 @@ function PersonFooter({ api, lang, profiles, detect }: { api?: PatientApi; lang:
   const { country: profileCountry } = useProfileCountry(api, profiles);
   const detected = useDetectedCountry(detect);
   const country = confirmedCountry(choice, profileCountry);
+  // rc2: a report screen draws its own results notice (ReportSafety); the footer line is then not drawn again
+  const claimed = useSafetyNoticeClaimed();
   return (
     <div className="grid gap-1.5">
-      <Line lang={lang} country={country} source="person" />
+      {claimed ? null : <Line lang={lang} country={country} source="person" />}
       <CountryPicker lang={lang} choice={choice} profileCountry={profileCountry} detected={detected} id="ws-footer-" />
     </div>
   );

@@ -83,6 +83,9 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     await expect(hb.getByTestId("pa-explain")).toBeVisible(); // WS3 N8.1: shown without a click
     await expect(hb.getByTestId("pa-report-safety")).toHaveCount(0);
     await expect(page.getByTestId("pa-report-safety")).toHaveCount(1);
+    // rc2 (owner UAT 2027-01-02): the footer draws no second safety line on this screen, so the emergency numbers show once
+    await expect(page.getByTestId("ws-footer-safety")).toHaveCount(0);
+    await expect(page.getByTestId("pa-emergency-line")).toHaveCount(1);
     const safe = page.getByTestId("pa-reports-panel").getByTestId("pa-report-safety");
     await expect(safe.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
     const line = safe.getByTestId("pa-emergency-line");

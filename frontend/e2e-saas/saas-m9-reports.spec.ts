@@ -88,6 +88,10 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
     await expect(page.getByTestId("rep-review")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("rv-row")).toHaveCount(8);
+    // rc2 (owner UAT 2027-01-02): the review screen shows the safety sentence and the emergency numbers once (its notice)
+    await expect(page.getByTestId("pa-report-safety")).toHaveCount(1);
+    await expect(page.getByTestId("pa-emergency-line")).toHaveCount(1);
+    await expect(page.getByTestId("ws-footer-safety")).toHaveCount(0);
     await expect(page.getByTestId("rv-date")).toHaveValue("2025-12-12");
     const a1c = await row(page, "HbA1c");
     await expect(a1c.getByTestId("rv-value")).toHaveValue("6.1");
@@ -177,6 +181,9 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(hb.getByTestId("pa-report-safety")).toHaveCount(0);
     await expect(page.getByTestId("pa-report-safety")).toHaveCount(1);
     await expect(safe.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
+    // rc2 (owner UAT 2027-01-02): the footer draws no second safety line on this screen, so the emergency numbers show once
+    await expect(page.getByTestId("ws-footer-safety")).toHaveCount(0);
+    await expect(page.getByTestId("pa-emergency-line")).toHaveCount(1);
     // emergency numbers only for a confirmed country (v1.1.1 rule; SaaS: Asha's own profile says in India, as Ask MedBridge)
     await expect(safe.getByTestId("pa-emergency-line")).toHaveAttribute("data-country", "IN");
     await expect(safe.getByTestId("pa-emergency-line")).toHaveText("In an emergency, call 112 or 108 straight away.");

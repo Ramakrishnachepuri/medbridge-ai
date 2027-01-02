@@ -10,6 +10,7 @@ import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
 import { countsOf, explainSpeech, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
 import { emergencyEdu } from "../emergency";
+import { useClaimSafetyNotice } from "../safetyNoticeClaim";
 import { safetyText } from "../../safety/safetyText";
 import { SpeakButton } from "../../voice/voice";
 import { NextSteps, ReadResult } from "../v2/results";
@@ -247,6 +248,7 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed, result 
  * (pa-emergency-line, data-country; no country: no number, the same country as Ask MedBridge), and (Telugu, Hindi)
  * that the language was written with AI help. */
 export function ReportSafety({ lang, country }: { lang: Lang; country: string | null }) {
+  useClaimSafetyNotice(); // rc2: the workspace footer leaves its own safety line out while this notice is shown
   return (
     <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety" data-country={country ?? "unknown"}>
       <span data-testid="pa-disclaimer">{safetyText(lang)} {rt(lang, "noDiagnosis")}</span>
