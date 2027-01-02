@@ -405,6 +405,9 @@ BODIES = {
     # GAPS (d): valid bodies, so the role check answers before the body is read
     "/api/v2/admin/platform/accounts/{uid}/deletion": {"reason": "m8 probe"},
     "/api/v2/admin/platform/deletions/{did}/cancel": {"reason": "m8 probe"},
+    # Named testers (0071): valid bodies, so the role check answers before the body is read
+    "/api/v2/admin/platform/testers": {"email": "m8.probe@example.test", "reason": "m8 probe"},
+    "/api/v2/admin/platform/testers/{tid}/revoke": {"reason": "m8 probe"},
 }
 STATE_SQL = (
     "SELECT tenant_id::text, user_id::text, role_code, scope, status FROM mb.memberships ORDER BY 1, 2, 3",
@@ -417,6 +420,7 @@ STATE_SQL = (
     "SELECT count(*) FROM mb.payment_refunds",
     "SELECT count(*) FROM mb.flag_overrides",
     "SELECT count(*) FROM mb.doctor_verifications",
+    "SELECT count(*), count(revoked_at) FROM mb.named_testers",
     "SELECT count(*) FROM mb.audit_log WHERE outcome = 'success' AND action IN ('feature.change_requested', 'member.invite', 'tenant.create', 'flag.set')",
 )
 

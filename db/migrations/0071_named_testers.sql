@@ -21,6 +21,7 @@ SET search_path = mb, public;
 
 CREATE TABLE named_testers (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id   UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),  -- the platform tenant (a platform admin list)
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   added_by    UUID NOT NULL,
   added_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -46,7 +47,7 @@ BEGIN
     RETURN OLD;
   END IF;
   IF OLD.revoked_at IS NOT NULL THEN RAISE EXCEPTION 'refused: a revoked named tester record cannot be changed'; END IF;
-  IF NEW.id <> OLD.id OR NEW.user_id <> OLD.user_id OR NEW.added_by <> OLD.added_by OR NEW.added_at <> OLD.added_at
+  IF NEW.id <> OLD.id OR NEW.tenant_id <> OLD.tenant_id OR NEW.user_id <> OLD.user_id OR NEW.added_by <> OLD.added_by OR NEW.added_at <> OLD.added_at
      OR NEW.expires_at <> OLD.expires_at OR NEW.reason <> OLD.reason THEN
     RAISE EXCEPTION 'refused: only the revocation of a named tester record can be recorded';
   END IF;
