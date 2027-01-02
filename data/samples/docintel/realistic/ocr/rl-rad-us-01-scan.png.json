@@ -1,0 +1,24 @@
+{
+ "image": "rl-rad-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 89,
+ "text": "SAMPLE REGIONAL MEDICAL CENTER, DEPARTMENT OF IMAGING\n24x7 Helpline 1800-000-0000 | www.example.invalid\nDepartment of Radiology PL. discuss\nPatient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\nRef. By : Dr. G. Example Date : 02/12/2026\nXR CHEST 2 VIEWS\nINDICATION:\nCough.\nTECHNIQUE:\nPA and lateral views of the chest.\nFINDINGS:\nThe lungs are clear. No pleural effusion or pneumothorax.\nHeart size is normal.\nIMPRESSION:\nNo acute cardiopulmonary abnormality.\nDr. H. Example, MD (Radiodiagnosis)\nConsultant Radiologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nD'\nNVA VE JERIFIE\nSNTHET'C\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n",
+   81
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n",
+   96
+  ],
+  [
+   "XR CHEST 2 VIEWS\n",
+   96
+  ]
+ ]
+}

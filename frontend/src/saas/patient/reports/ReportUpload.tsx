@@ -41,7 +41,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead, approvals = {} }: {
       const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)));
       d.rows = tidyDraftRows(plausibility(d.rows, catalog()));
       const mod = await import("../../docintel/medical/lazy");
-      const r = mod.routeUpload(d.text, d.rows.length, { source: d.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: d.ocrConfidence });
+      const r = mod.routeUpload(d.text, d.rows.length, { source: d.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: d.ocrConfidence, uncertainLines: d.uncertain });
       if (r.kind === "doc") setShown({ mod, doc: r.doc, lab: r.alsoLab ? d : null });
       else onDraft(d);
     } catch (e) {
@@ -49,7 +49,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead, approvals = {} }: {
       // only a file with no readable text at all says what is read and what is not
       const read = e instanceof ExtractError && e.code === "no_values" ? e.read : undefined;
       const mod = read ? await import("../../docintel/medical/lazy").catch(() => null) : null;
-      const r = mod && read ? mod.routeUpload(read.text, 0, { source: read.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: read.ocrConfidence }) : null;
+      const r = mod && read ? mod.routeUpload(read.text, 0, { source: read.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: read.ocrConfidence, uncertainLines: read.uncertain }) : null;
       if (mod && r?.kind === "doc") setShown({ mod, doc: r.doc, lab: null });
       else setError(e instanceof ExtractError && e.code === "no_values" ? rt(lang, "noValuesHelp") : tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
     } finally {

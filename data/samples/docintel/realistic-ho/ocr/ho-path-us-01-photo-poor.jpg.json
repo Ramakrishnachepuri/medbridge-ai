@@ -1,0 +1,24 @@
+{
+ "image": "ho-path-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 32,
+ "text": "O SAMPLE MEDICA ceNTER xTHOLOS pm\nJax HP ‘150000007! ens oi\nquRech a of. discs\npase: 00 prs pr awa\ngone 5 PU wor\non D9\nclean on IP pen aed\nico Po\nwets & posto pre an pee polnst\nna? pet ried\" ; _\n==\" TL /\n|\n\\\n\\\n\\_\n",
+ "numberLineConfidence": [
+  [
+   "Jax HP ‘150000007! ens oi\n",
+   27
+  ],
+  [
+   "pase: 00 prs pr awa\n",
+   45
+  ],
+  [
+   "gone 5 PU wor\n",
+   5
+  ],
+  [
+   "on D9\n",
+   40
+  ]
+ ]
+}

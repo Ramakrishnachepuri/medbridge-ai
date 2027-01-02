@@ -1,0 +1,44 @@
+{
+ "image": "ho-dis-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 87,
+ "text": "SAMPLE MULTISPECIALITY HOSPITAL (NABH, SYNTHETIC)\nO 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDISCHARGE SUMMARY ok / fou.\n\nName: Sample Person Age/Sex: 58/F IP No: 2026/77120 Ward: Medicine\n\nDate of Admission: 02/12/2026 Date of Discharge: 06/12/2026\n\nConsultant: Dr. T. Example, MD (General Medicine)\n\nFinal Diagnosis:\n\n1. Dengue fever with thrombocytopenia (recovered)\n\n2. Hypothyroidism\n\nCourse in Hospital:\n\nManaged with IV fluids and monitoring. Platelets recovered.\n\nCondition at Discharge: Stable, afebrile.\n\nMedications on Discharge:\n\n1. Tab Paracetamol 650 mg 1-1-1 SOS\n\n2. Tab Thyroxine 50 mcg 1-0-0 before breakfast\n\nFollow Up:\n\nReview in medicine OPD after 5 days with CBC report.\n\nDr. T. Example\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient TS\n\navwaws 4 ¢\\ED\n| UA Rg\n{ NER ene J\n/\nrer\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   90
+  ],
+  [
+   "Name: Sample Person Age/Sex: 58/F IP No: 2026/77120 Ward: Medicine\n\n",
+   91
+  ],
+  [
+   "Date of Admission: 02/12/2026 Date of Discharge: 06/12/2026\n\n",
+   95
+  ],
+  [
+   "1. Dengue fever with thrombocytopenia (recovered)\n\n",
+   96
+  ],
+  [
+   "2. Hypothyroidism\n\n",
+   96
+  ],
+  [
+   "1. Tab Paracetamol 650 mg 1-1-1 SOS\n\n",
+   96
+  ],
+  [
+   "2. Tab Thyroxine 50 mcg 1-0-0 before breakfast\n\n",
+   95
+  ],
+  [
+   "Review in medicine OPD after 5 days with CBC report.\n\n",
+   96
+  ],
+  [
+   "avwaws 4 ¢\\ED\n",
+   11
+  ]
+ ]
+}

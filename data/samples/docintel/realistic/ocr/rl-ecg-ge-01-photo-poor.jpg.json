@@ -1,0 +1,16 @@
+{
+ "image": "rl-ecg-ge-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 46,
+ "text": "@ GE MAC-sTy, RESTING 12 LEap Ecc (SYNTHET,\nD- 00000; SAMPLE rps on ” Fornaig Seer . TeUiegy\nJ\n",
+ "numberLineConfidence": [
+  [
+   "@ GE MAC-sTy, RESTING 12 LEap Ecc (SYNTHET,\n",
+   96
+  ],
+  [
+   "D- 00000; SAMPLE rps on ” Fornaig Seer . TeUiegy\n",
+   23
+  ]
+ ]
+}

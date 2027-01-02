@@ -35,6 +35,24 @@ def numbers(s: str) -> list[float]:
     return [float(m.group(0)) for m in _NUM.finditer(s)]
 
 
+# One printed number cell of a table row, as printed ("2.0" stays "2.0"; "<0.70", "> 60", "<=5", "≥ 90" and "less than
+# 1.0" keep their operator). A cell with an operator is a bound, not a measured number: shown as printed, never used as
+# the number (WS6, owner 2027-01-01; same as frontend docintel/medical/text.ts cells).
+_CELL = re.compile(r"(?<![\w.])(?:(<=|>=|≤|≥|<|>|less than|more than|greater than)\s?)?([-+]?\d+(?:\.\d+)?)(?![\w.])", re.I)
+_OPS = {"≤": "<=", "≥": ">=", "less than": "<", "more than": ">", "greater than": ">"}
+
+
+def cells(s: str) -> list[tuple[str, float, str | None]]:
+    out = []
+    for m in _CELL.finditer(s):
+        w = (m.group(1) or "").lower()
+        op = _OPS.get(w, w) or None
+        n = re.sub(r"^([-+]?)0+(?=\d)", r"\1", m.group(2))  # decimals as printed ("2.0"); zero padding ("02.24") dropped
+        text = ((m.group(1) if m.group(1)[0] in "<>≤≥" else m.group(1) + " ") + n) if m.group(1) else n
+        out.append((text, float(m.group(2)), op))
+    return out
+
+
 def rnd(n: float, d: int = 2) -> float:
     return round(n + 0.0, d)
 
@@ -94,6 +112,7 @@ class SpiroRow:
     confidence: float = 0.0
     line: str = ""
     note: str | None = None
+    printed: dict[str, str] | None = None  # each read cell as printed; a cell with an operator has no number in values
 
 
 @dataclass

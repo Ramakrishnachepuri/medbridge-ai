@@ -1,0 +1,32 @@
+{
+ "image": "ho-path-in-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 82,
+ "text": "7\"N\\ cAMDIE HICTOPATHOI OGY CENTRE (NARI SYNTHETIC) k\n( SAMPLE HISTOPATHOLOGY CEN IT RE (NABL, SYNTHETIC) il\n\\  oax7  1800-000-0000 | w pT :\n\nN\\__/ 24x7 Helpline 1800-000-0000 | www.example.invalid i\nHISTOPATHOLOGY REPORT gi, pais\n\nName: Sample Person Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n\nSpecimen: Endoscopic biopsy, gastric antrum\n\nGross Description\n\nReceived multiple grey white tissue bits, largest 0.4 cm.\n\nMicroscopic Description:\n\nSections show gastric mucosa with a tumour composed of atypical glands.\n\nDiagnosis:\n\nAdenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum\n\nDr. S. Example, MD (Pathology)\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nSUR\n",
+ "numberLineConfidence": [
+  [
+   "7\"N\\ cAMDIE HICTOPATHOI OGY CENTRE (NARI SYNTHETIC) k\n",
+   0
+  ],
+  [
+   "\\  oax7  1800-000-0000 | w pT :\n\n",
+   0
+  ],
+  [
+   "N\\__/ 24x7 Helpline 1800-000-0000 | www.example.invalid i\n",
+   60
+  ],
+  [
+   "Name: Sample Person Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n\n",
+   92
+  ],
+  [
+   "Received multiple grey white tissue bits, largest 0.4 cm.\n\n",
+   96
+  ],
+  [
+   "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum\n\n",
+   96
+  ]
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "image": "ho-rad-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "O SAMpy REGION, MEDIC, CENTER, CEPARTMEN OF Magy,\nDing Rie alg\nhy 5 .\nAlert py Soe rar, canis TY M0 - Sv000,\nRoy og Exam 0212200\neT 2 ver\nHANG\nCoun,\nEO\nPo tar the rg\nWom\nA a, Be Poth\nHt nip\nRES\nyo oley\nPH rae dag\nStay po at\nWhee er TT pater\n",
+ "numberLineConfidence": [
+  [
+   "hy 5 .\n",
+   53
+  ],
+  [
+   "Alert py Soe rar, canis TY M0 - Sv000,\n",
+   15
+  ],
+  [
+   "Roy og Exam 0212200\n",
+   35
+  ],
+  [
+   "eT 2 ver\n",
+   65
+  ]
+ ]
+}

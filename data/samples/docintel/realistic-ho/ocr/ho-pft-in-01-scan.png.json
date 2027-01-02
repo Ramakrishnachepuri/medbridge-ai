@@ -1,0 +1,44 @@
+{
+ "image": "ho-pft-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 88,
+ "text": "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDepartment of Pulmonology - Pulmonary Function Test PL. discuss\nSPIROMETRY REPORT\n\nName : Test Patient 01 Age :46Y Sex : Male\n\nHeight: 168 cm Weight: 72kg ~~ RefDr: Dr. A. Example\n\nPredicted : GLI-2012 (Global Lung Initiative)\n\nParameter Pred LLN M.Pre %Pred Post %Pred ~~ %Chg\n\nFvC (L) 03.40 02.70 01.95 057 02.02 059 004\n\nFEV1 (L) 02.80 02.20 01.10 039 01.24 044 013\n\nFEV1/FVC (%) 082 070 056 068 061 074 009\n\nPEFR (L/s) 07.10 05.00 03.10 044 03.50 049 013\n\nFEF25-75 (Ls) 03.00 01.80 00.70 023 00.90 030 029\n\nSession quality grade : A\n\nInterpretation :\n\nModerately severe obstructive airway disease with reduced FVC. Partial reversibility.\n\nTechnician: J. Sample Dr. B. Example, MD (Pulm)\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   84
+  ],
+  [
+   "Name : Test Patient 01 Age :46Y Sex : Male\n\n",
+   55
+  ],
+  [
+   "Height: 168 cm Weight: 72kg ~~ RefDr: Dr. A. Example\n\n",
+   84
+  ],
+  [
+   "Predicted : GLI-2012 (Global Lung Initiative)\n\n",
+   79
+  ],
+  [
+   "FvC (L) 03.40 02.70 01.95 057 02.02 059 004\n\n",
+   92
+  ],
+  [
+   "FEV1 (L) 02.80 02.20 01.10 039 01.24 044 013\n\n",
+   89
+  ],
+  [
+   "FEV1/FVC (%) 082 070 056 068 061 074 009\n\n",
+   90
+  ],
+  [
+   "PEFR (L/s) 07.10 05.00 03.10 044 03.50 049 013\n\n",
+   90
+  ],
+  [
+   "FEF25-75 (Ls) 03.00 01.80 00.70 023 00.90 030 029\n\n",
+   90
+  ]
+ ]
+}

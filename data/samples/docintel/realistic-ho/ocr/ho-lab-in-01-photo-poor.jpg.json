@@ -1,0 +1,60 @@
+{
+ "image": "ho-lab-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 28,
+ "text": "aii anil\n[@) sat V P! Br VT 0 (NARS pccreo wine\naw apie a0? (wo pa\n| a r=\"\ntM Pl pe pd 400090 Ls J oh disevs\npg pe Pe wo Soa )\noe 15% Tq - pot vet\nft 8 pe ao 0 nee\ncee socee™ JR\ncot ser po) yO godt ere pe\nrl pa serial ps weil pared\nold ol 1 cyte * 12400 \" un Lae peda\nae ot 20 pr L5-at oe\non = pRsvEL Cl pers a103% ite\noo? rel] #60 ns yy? »00 oo\nAOR Lo ©5 gat 0-3 pert\nhe our 2% petit pe an\npco%0 WAL rt w - 20-95% wat\nanon er conto puro\nETE 1 t ocumEN' verted ats zo 2 pot y = —\nPee ZN\n",
+ "numberLineConfidence": [
+  [
+   "[@) sat V P! Br VT 0 (NARS pccreo wine\n",
+   53
+  ],
+  [
+   "aw apie a0? (wo pa\n",
+   16
+  ],
+  [
+   "tM Pl pe pd 400090 Ls J oh disevs\n",
+   35
+  ],
+  [
+   "oe 15% Tq - pot vet\n",
+   32
+  ],
+  [
+   "ft 8 pe ao 0 nee\n",
+   15
+  ],
+  [
+   "old ol 1 cyte * 12400 \" un Lae peda\n",
+   14
+  ],
+  [
+   "ae ot 20 pr L5-at oe\n",
+   0
+  ],
+  [
+   "on = pRsvEL Cl pers a103% ite\n",
+   5
+  ],
+  [
+   "oo? rel] #60 ns yy? »00 oo\n",
+   4
+  ],
+  [
+   "AOR Lo ©5 gat 0-3 pert\n",
+   53
+  ],
+  [
+   "he our 2% petit pe an\n",
+   29
+  ],
+  [
+   "pco%0 WAL rt w - 20-95% wat\n",
+   0
+  ],
+  [
+   "ETE 1 t ocumEN' verted ats zo 2 pot y = —\n",
+   0
+  ]
+ ]
+}

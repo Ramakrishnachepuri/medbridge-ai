@@ -8,7 +8,9 @@ from __future__ import annotations
 from .common import data
 
 
-def interpret_ecg(fields: list, sex: str | None, age: int | None) -> dict:
+def interpret_ecg(fields: list, sex: str | None, age: int | None, red_flag: bool = False) -> dict:
+    """red_flag: a red-flag finding is printed (STEMI, VT, ...); the urgency is then emergency, never lower than the
+    urgent line (rules.urgency_floor, owner approved 2027-01-01)."""
     R = data("interp_ecg")["rules"]
 
     def n(k: str):
@@ -42,6 +44,6 @@ def interpret_ecg(fields: list, sex: str | None, age: int | None) -> dict:
     if axis is not None and axis > R["axis_deg"]["right"]:
         flags.append("axis_right")
     adult = None if age is None else age >= 18
-    urgency = "today" if "qtc_marked" in flags else "soon" if flags else "routine"
+    urgency = "emergency" if red_flag else "today" if "qtc_marked" in flags else "soon" if flags else "routine"
     keys = list(flags) if flags else (["within"] if any(x is not None for x in (hr, pr, qrs, qtc)) else [])
     return {"flags": flags, "keys": keys, "urgency": urgency, "adult": adult}

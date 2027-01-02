@@ -1,0 +1,24 @@
+{
+ "image": "rl-rx-hand-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 86,
+ "text": "24x7 Helpline 1800-000-0000 | www.example.invalid\nPL. discuss\nRx\nTab Metformin 500 my 1-0-1\nTab Glow pide 1 my 1-0-0\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Tab Metformin 500 my 1-0-1\n",
+   95
+  ],
+  [
+   "Tab Glow pide 1 my 1-0-0\n",
+   71
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ]
+ ]
+}

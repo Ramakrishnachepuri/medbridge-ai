@@ -1,0 +1,64 @@
+{
+ "image": "ho-lab-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 68,
+ "text": "= Ema Sieg rd a b msi =\nye EEE ARB ATORIECIEYNTHETIC) CLIA 00DOOO\n~ (C ) SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000(\n( JJ Shapley eels Sha bib 5 =\nN_/ 24x7 Helpline 1800-000-0000 | www.example.invalid : i\nLon Baines ee all e—— EN\nPatient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 oeen - reves\nOrdering Physician: Sample Doctor, MD Reported: 12/10/2026\nTest Name InRange Out Of Range Reference Range Lab\nGLUCOSE 182 H 65-99 mg/dL 01\nSODIUM 138 135-146 mmol/L 01\nPOTASSIUM 59H 3.5-5.3 mmol/L 01\nCREATININE 0.88 0.60-1.29 mg/dL 01\nALT 2 9-46 U/L 01\nTSH 0.021 0.40-4.50 mIU/L EN\nPerforming Laboratory 01: Sample Reference Lab, 123 Example Way\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nPall\n) 15\n",
+ "numberLineConfidence": [
+  [
+   "ye EEE ARB ATORIECIEYNTHETIC) CLIA 00DOOO\n",
+   33
+  ],
+  [
+   "~ (C ) SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000(\n",
+   78
+  ],
+  [
+   "( JJ Shapley eels Sha bib 5 =\n",
+   39
+  ],
+  [
+   "N_/ 24x7 Helpline 1800-000-0000 | www.example.invalid : i\n",
+   59
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 oeen - reves\n",
+   96
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n",
+   95
+  ],
+  [
+   "GLUCOSE 182 H 65-99 mg/dL 01\n",
+   82
+  ],
+  [
+   "SODIUM 138 135-146 mmol/L 01\n",
+   91
+  ],
+  [
+   "POTASSIUM 59H 3.5-5.3 mmol/L 01\n",
+   89
+  ],
+  [
+   "CREATININE 0.88 0.60-1.29 mg/dL 01\n",
+   64
+  ],
+  [
+   "ALT 2 9-46 U/L 01\n",
+   74
+  ],
+  [
+   "TSH 0.021 0.40-4.50 mIU/L EN\n",
+   60
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n",
+   94
+  ],
+  [
+   ") 15\n",
+   19
+  ]
+ ]
+}

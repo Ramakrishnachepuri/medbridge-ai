@@ -1,0 +1,12 @@
+{
+ "image": "ho-rx-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 53,
+ "text": "O Dr. u, Exampje, MBss, mp Reg. no. 00009 (SYNTHET)c,\n",
+ "numberLineConfidence": [
+  [
+   "O Dr. u, Exampje, MBss, mp Reg. no. 00009 (SYNTHET)c,\n",
+   42
+  ]
+ ]
+}

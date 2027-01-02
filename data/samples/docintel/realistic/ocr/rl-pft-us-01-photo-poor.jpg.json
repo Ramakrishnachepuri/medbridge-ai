@@ -1,0 +1,36 @@
+{
+ "image": "rl-pft-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 24,
+ "text": "O oVERS'TY MEDICAL CENTER PULMONARY euncTioN LABORAT\nyr See\nsutinn: OF wt \"hy re oon . pan\nigh 162\" weight 9 pe a PAE\nGRomeT™ pret0 Font80\na ws WW ot ed #4\new re wl aw A\nwn wm > Ss MW PEL )\neam ™ wn » w ©» a0 0\nver LY an % em © 0 ww ¥ 2\nBd gare goth\nmrp ms wo sgn onchotot .\naction aed BS Fyn. ¥0\npo DOCUMENT \"vented 89° span\nff ard\n",
+ "numberLineConfidence": [
+  [
+   "igh 162\" weight 9 pe a PAE\n",
+   21
+  ],
+  [
+   "GRomeT™ pret0 Font80\n",
+   0
+  ],
+  [
+   "a ws WW ot ed #4\n",
+   0
+  ],
+  [
+   "eam ™ wn » w ©» a0 0\n",
+   0
+  ],
+  [
+   "ver LY an % em © 0 ww ¥ 2\n",
+   57
+  ],
+  [
+   "action aed BS Fyn. ¥0\n",
+   0
+  ],
+  [
+   "po DOCUMENT \"vented 89° span\n",
+   34
+  ]
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "image": "rl-rad-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 93,
+ "text": "SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED,\n\nO 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDepartment of Radiology PL. discuss\n\nPatient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n\nRef. By : Dr. G. Example Date : 02/12/2026\n\nCT BRAIN (PLAIN)\n\nCLINICAL HISTORY:\n\nSudden weakness of right arm and leg.\n\nTECHNIQUE:\n\nNon contrast axial sections of the brain.\n\nFINDINGS:\n\nAcute intracranial haemorrhage in the left gangliocapsular region measuring 3.1 x 2.4 cm.\n\nMild perilesional oedema. Midline shift of 4 mm to the right.\n\nIMPRESSION:\n\nAcute left gangliocapsular intracranial haemorrhage with midline shift.\n\nFindings communicated to the treating doctor.\n\nDr. H. Example, MD (Radiodiagnosis)\n\nConsultant Radiologist\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   92
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n\n",
+   70
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n\n",
+   96
+  ],
+  [
+   "Acute intracranial haemorrhage in the left gangliocapsular region measuring 3.1 x 2.4 cm.\n\n",
+   96
+  ],
+  [
+   "Mild perilesional oedema. Midline shift of 4 mm to the right.\n\n",
+   96
+  ]
+ ]
+}

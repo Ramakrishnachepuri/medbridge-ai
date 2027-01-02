@@ -1,0 +1,48 @@
+{
+ "image": "ho-ecg-ge-02-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 83,
+ "text": "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\nA O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nID: 000002 Name: SAMPLE PERSON 62yrs Male PL. discuss\n\nVent. rate 104 BPM\n\nPR interval 150 ms\n\nQRS duration 102 ms\n\nQT/QRB 340/447 ms\n\nP-R-T axes 6020 70\n\nSinus tachycardia\n\nST elevation consider inferior injury or acute infarct\n\n#444 44 +4 + ACUTE MI / STEMI * ++ #4 ++ ++\n\nAbnormal ECG\n\nReferred by: Dr. D. Example Unconfirmed\n\n25 mm/s 10 mm/mV 150 Hz\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nTONG\n",
+ "numberLineConfidence": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n",
+   95
+  ],
+  [
+   "A O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   92
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male PL. discuss\n\n",
+   72
+  ],
+  [
+   "Vent. rate 104 BPM\n\n",
+   96
+  ],
+  [
+   "PR interval 150 ms\n\n",
+   95
+  ],
+  [
+   "QRS duration 102 ms\n\n",
+   91
+  ],
+  [
+   "QT/QRB 340/447 ms\n\n",
+   95
+  ],
+  [
+   "P-R-T axes 6020 70\n\n",
+   87
+  ],
+  [
+   "#444 44 +4 + ACUTE MI / STEMI * ++ #4 ++ ++\n\n",
+   51
+  ],
+  [
+   "25 mm/s 10 mm/mV 150 Hz\n\n",
+   0
+  ]
+ ]
+}

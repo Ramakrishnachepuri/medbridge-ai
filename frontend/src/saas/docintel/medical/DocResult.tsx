@@ -33,7 +33,7 @@ function FieldRow({ f, lang }: { f: Field; lang: Lang }) {
 }
 
 function SpiroTable({ rows, lang }: { rows: SpiroRow[]; lang: Lang }) {
-  const cols = COL_ORDER.filter((c) => rows.some((r) => r.status === "read" && r.values[c] !== undefined));
+  const cols = COL_ORDER.filter((c) => rows.some((r) => r.status === "read" && (r.printed?.[c] ?? r.values[c]) !== undefined));
   return (
     // a phone can scroll the table sideways: the region takes keyboard focus so it can be scrolled without a pointer (axe scrollable-region-focusable)
     <div className="overflow-x-auto rounded-[6px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500" data-testid="di-spiro" role="region" aria-label={ui(lang, "results")} tabIndex={0}>
@@ -55,7 +55,7 @@ function SpiroTable({ rows, lang }: { rows: SpiroRow[]; lang: Lang }) {
                 {r.unit ? <span className="font-normal text-muted"> ({r.unit})</span> : null}
               </th>
               {r.status === "read" ? (
-                cols.map((c) => <td key={c} className="px-2 py-1.5">{r.values[c] ?? ""}</td>)
+                cols.map((c) => <td key={c} className="px-2 py-1.5">{r.printed?.[c] ?? r.values[c] ?? ""}</td>)
               ) : (
                 <td colSpan={Math.max(1, cols.length)} className="px-2 py-1.5">
                   <span className="font-mono text-[13px]">{r.line}</span>

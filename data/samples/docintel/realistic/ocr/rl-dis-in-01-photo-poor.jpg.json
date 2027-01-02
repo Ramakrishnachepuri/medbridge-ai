@@ -1,0 +1,20 @@
+{
+ "image": "rl-dis-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 23,
+ "text": "I\nSS\nL ) san 55, pg\noO MUTispec,y,\n\"000, SCIALITY, B\n: nl OSPITaL 3\n: . * Srey,\nCNA\n“V\\~- hong\noe —\n—_—\n",
+ "numberLineConfidence": [
+  [
+   "L ) san 55, pg\n",
+   37
+  ],
+  [
+   "\"000, SCIALITY, B\n",
+   21
+  ],
+  [
+   ": nl OSPITaL 3\n",
+   21
+  ]
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "image": "ho-pft-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 29,
+ "text": "—. Sea ee Fe =\n) APOLLO sty, NS ey\n247 hai ™® 1800-000, 0 ww arampty\nn — pe. a H\nie —\nSPROMETRY pep\nnm Cr.\na Nor, 3 pne\nPricing 0 Ct\n[ oo am My\nwe LY) 0340 02.20 Ory 057 0202 45g 004\nfev LY) 02.80 2.2 LIST) 0x 0124 044 013\nSO tty rage A\noy\noT — rt,\nTechnician, 1 Sampse Deg Exampy, MO (Piers\nSMe Test, DOCUMEN, “imvented dug, Not a roy Patieny\n",
+ "numberLineConfidence": [
+  [
+   "247 hai ™® 1800-000, 0 ww arampty\n",
+   0
+  ],
+  [
+   "a Nor, 3 pne\n",
+   0
+  ],
+  [
+   "Pricing 0 Ct\n",
+   41
+  ],
+  [
+   "we LY) 0340 02.20 Ory 057 0202 45g 004\n",
+   0
+  ],
+  [
+   "fev LY) 02.80 2.2 LIST) 0x 0124 044 013\n",
+   36
+  ],
+  [
+   "Technician, 1 Sampse Deg Exampy, MO (Piers\n",
+   0
+  ]
+ ]
+}

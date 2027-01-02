@@ -1,0 +1,16 @@
+{
+ "image": "rl-pft-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 42,
+ "text": "O APOLLo STyvie MUTISPEC HOSPIT, o (SYNTHET,\naN &'— 7 o \\\n3 9 QIFIED) |\nVERIFIED)\ni t / /\n",
+ "numberLineConfidence": [
+  [
+   "aN &'— 7 o \\\n",
+   83
+  ],
+  [
+   "3 9 QIFIED) |\n",
+   65
+  ]
+ ]
+}

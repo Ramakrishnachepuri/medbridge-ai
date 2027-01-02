@@ -1,5 +1,5 @@
 {
-  "version": "ws6.interp.ecg.v1-draft",
+  "version": "ws6.interp.ecg.v2-draft",
   "review_status": "DRAFT FOR CLINICIAN REVIEW",
   "area": "ECG",
   "citations": [
@@ -9,6 +9,7 @@
     "Mason JW, Ramseth DJ, Chanter DO, et al. Electrocardiographic reference ranges derived from 79,743 ambulatory subjects. J Electrocardiol 2007;40:228-234."
   ],
   "rules": {
+    "urgency_floor": "A printed red-flag finding (redflags.json) sets the urgency to emergency and the next step to the urgent message: the interpretive urgency and next step are never lower than the red-flag line (owner approved 2027-01-01; for clinician review).",
     "applies_to": "adults (18 years and over); paediatric reports are not interpreted",
     "hr_bpm": {"low": 50, "high": 100},
     "pr_ms": {"short": 120, "long": 200},
@@ -38,6 +39,8 @@
     "next_today": {"en": "Next step: contact your doctor today.", "te": "తదుపరి అడుగు: ఈ రోజే మీ డాక్టర్‌ను సంప్రదించండి.", "hi": "अगला कदम: आज ही डॉक्टर से संपर्क करें।"},
     "urgency_routine": {"en": "Urgency: routine", "te": "అత్యవసరత: సాధారణం", "hi": "तात्कालिकता: सामान्य"},
     "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"},
-    "urgency_today": {"en": "Urgency: today", "te": "అత్యవసరత: ఈ రోజే", "hi": "तात्कालिकता: आज ही"}
+    "urgency_today": {"en": "Urgency: today", "te": "అత్యవసరత: ఈ రోజే", "hi": "तात्कालिकता: आज ही"},
+    "urgency_emergency": {"en": "Urgency: emergency words are printed (see the urgent message)", "te": "అత్యవసరత: అత్యవసర పదాలు ముద్రించబడ్డాయి (అత్యవసర సందేశం చూడండి)", "hi": "तात्कालिकता: आपातकालीन शब्द छपे हैं (आपात संदेश देखें)"},
+    "next_emergency": {"en": "Next step: follow the urgent message above now. Do not wait for a routine visit.", "te": "తదుపరి అడుగు: పై అత్యవసర సందేశాన్ని ఇప్పుడే పాటించండి. సాధారణ అపాయింట్‌మెంట్ కోసం వేచి ఉండకండి.", "hi": "अगला कदम: ऊपर दिए आपात संदेश का अभी पालन करें। सामान्य मुलाक़ात का इंतज़ार न करें।"}
   }
 }

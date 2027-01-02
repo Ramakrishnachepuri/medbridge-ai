@@ -87,8 +87,20 @@ function unitKnownPrimary(test: LabTest, unit: string): boolean {
 }
 
 const NUM = String.raw`\d+(?:\.\d+)?`;
+// WS6 (owner 2027-01-01): a result printed with an inequality ("<0.5", "> 60", "<=5", "≥ 90" (read as ">= 90" by
+// normaliseText), "less than 1.0") keeps its operator and its number as printed. Before, "less than 1.0" was read as
+// the bare number 1.0 of a test named "... less than", and the server reader did the same with "<=5".
+const CMP = String.raw`<=|>=|<|>|(?:[Ll]ess|LESS|[Mm]ore|MORE|[Gg]reater|GREATER) (?:[Tt]han|THAN)`;
+export type Operator = "<" | "<=" | ">" | ">=";
+/** The operator a printed value starts with ("<0.5", "<= 5", "≥ 90", "less than 1.0"), or null for a plain number. */
+export function valueOperator(text: string | null | undefined): Operator | null {
+  const m = /^\s*(<=|>=|≤|≥|<|>|less than|more than|greater than)/i.exec(text ?? "");
+  if (!m) return null;
+  const w = m[1].toLowerCase();
+  return w === "≤" ? "<=" : w === "≥" ? ">=" : w === "less than" ? "<" : w === "more than" || w === "greater than" ? ">" : (w as Operator);
+}
 const LINE = new RegExp(
-  String.raw`^(?<name>[A-Za-z0-9(][^:]*?)\s*:?\s+(?<cmp>[<>]=?)?\s?(?<value>${NUM})(?![\d/])\s*(?<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?<unit>(?:x?10\^\d+\/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*(?<pflag2>\b(?:H|L)\b)?\s*(?<rest>.*)$`,
+  String.raw`^(?<name>[A-Za-z0-9(][^:]*?)\s*:?\s+(?<cmp>${CMP})?\s?(?<value>${NUM})(?![\d/])\s*(?<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?<unit>(?:x?10\^\d+\/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*(?<pflag2>\b(?:H|L)\b)?\s*(?<rest>.*)$`,
 );
 const TWO_SIDED = new RegExp(String.raw`(${NUM})\s*(?:-|to)\s*(${NUM})`, "i");
 const UPPER = new RegExp(String.raw`(<=|≤|<|less than|up to|upto|below)\s*(${NUM})`, "i");
@@ -205,16 +217,22 @@ export function parseRange(s: string, value: number | null = null, sex: Sex | nu
 const below = (v: number, r: RefRange) => r.low !== null && (r.low_inclusive ? v < r.low : v <= r.low);
 const above = (v: number, r: RefRange) => r.high !== null && (r.high_inclusive ? v > r.high : v >= r.high);
 
+/** low / normal / high strictly against the report's own range. A value printed with an operator (censored: "<v" is
+ * somewhere in [0, v), "<=v" in [0, v], ">v" above v, ">=v" at or above v) gets a status only when every value it
+ * can stand for has that status; otherwise "unknown" (shown as printed, no status). comparator takes "<", "<=", ">",
+ * ">=" (valueOperator). */
 export function computeFlag(value: number, ref: RefRange | null, comparator: string | null = null): Flag {
   if (!ref) return "unknown";
   if (comparator === null) return below(value, ref) ? "low" : above(value, ref) ? "high" : "normal";
-  if (comparator === "<") {
-    if (ref.low !== null && value <= ref.low) return "low";
-    if ((ref.low === null || ref.low <= 0) && ref.high !== null && value <= ref.high) return "normal";
+  const inc = comparator.length === 2;
+  if (comparator[0] === "<") {
+    if (ref.low !== null && (inc && ref.low_inclusive ? value < ref.low : value <= ref.low)) return "low";
+    const fromZero = ref.low === null || ref.low < 0 || (ref.low === 0 && ref.low_inclusive);
+    if (fromZero && ref.high !== null && (inc && !ref.high_inclusive ? value < ref.high : value <= ref.high)) return "normal";
     return "unknown";
   }
-  if (ref.high !== null && value >= ref.high) return "high";
-  if (ref.high === null && ref.low !== null && value >= ref.low) return "normal";
+  if (ref.high !== null && (inc && ref.high_inclusive ? value > ref.high : value >= ref.high)) return "high";
+  if (ref.high === null && ref.low !== null && (inc && !ref.low_inclusive ? value > ref.low : value >= ref.low)) return "normal";
   return "unknown";
 }
 
@@ -273,18 +291,19 @@ export function parseLine(line: string, page = 1, sex: Sex | null = null, codeSk
   if (["to", "-", "abnormal", "normal", "high", "low"].includes(unit.toLowerCase())) unit = "";
   const pflag = g.pflag ?? g.pflag2 ?? null;
   const value = parseFloat(g.value);
-  const comparator = g.cmp ? (g.cmp[0] as "<" | ">") : null;
+  const op = valueOperator(g.cmp);
+  const comparator = op ? (op[0] as "<" | ">") : null;
   return {
     raw_name: name,
     test_id: test?.id ?? null,
     name: test?.name ?? name,
     value,
-    value_text: (g.cmp ?? "") + g.value,
+    value_text: g.cmp ? (/^[<>]/.test(g.cmp) ? g.cmp : `${g.cmp} `) + g.value : g.value,
     comparator,
     unit,
     ref,
     printed_flag: pflag && pflag !== "*" ? pflag.toUpperCase()[0] : pflag,
-    flag: computeFlag(value, ref, comparator),
+    flag: computeFlag(value, ref, op),
     line,
     page,
   };

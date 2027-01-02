@@ -1,5 +1,5 @@
 {
-  "version": "ws6.interp.spirometry.v1-draft",
+  "version": "ws6.interp.spirometry.v2-draft",
   "review_status": "DRAFT FOR CLINICIAN REVIEW",
   "area": "SPIROMETRY",
   "citations": [
@@ -8,6 +8,7 @@
     "Graham BL, Steenbruggen I, Miller MR, et al. Standardization of Spirometry 2019 Update. An Official ATS/ERS Technical Statement. Am J Respir Crit Care Med 2019;200:e70-e88."
   ],
   "rules": {
+    "urgency_floor": "A printed red-flag finding (redflags.json) sets the urgency to emergency and the next step to the urgent message: the interpretive urgency and next step are never lower than the red-flag line (owner approved 2027-01-01; for clinician review).",
     "lln_z": -1.645,
     "severity_by_fev1_z": [{"below": -4.0, "level": "severe"}, {"below": -2.5, "level": "moderate"}, {"below": 0, "level": "mild"}],
     "bdr_percent_of_predicted": 10,
@@ -34,6 +35,8 @@
     "next_routine": {"en": "Next step: show this report to your doctor at your next visit.", "te": "తదుపరి అడుగు: తదుపరి సందర్శనలో ఈ రిపోర్ట్‌ను మీ డాక్టర్‌కు చూపించండి.", "hi": "अगला कदम: अगली मुलाक़ात में यह रिपोर्ट डॉक्टर को दिखाएँ।"},
     "next_soon": {"en": "Next step: book a visit within one to two weeks to discuss this result. Seek care sooner if breathing becomes hard.", "te": "తదుపరి అడుగు: ఈ ఫలితం గురించి మాట్లాడటానికి ఒకటి రెండు వారాల్లో అపాయింట్‌మెంట్ తీసుకోండి. శ్వాస కష్టమైతే ముందే వైద్యం పొందండి.", "hi": "अगला कदम: इस नतीजे पर बात के लिए एक से दो हफ़्ते में मुलाक़ात तय करें। साँस लेने में दिक़्क़त हो तो पहले इलाज लें।"},
     "urgency_routine": {"en": "Urgency: routine", "te": "అత్యవసరత: సాధారణం", "hi": "तात्कालिकता: सामान्य"},
-    "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"}
+    "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"},
+    "urgency_emergency": {"en": "Urgency: emergency words are printed (see the urgent message)", "te": "అత్యవసరత: అత్యవసర పదాలు ముద్రించబడ్డాయి (అత్యవసర సందేశం చూడండి)", "hi": "तात्कालिकता: आपातकालीन शब्द छपे हैं (आपात संदेश देखें)"},
+    "next_emergency": {"en": "Next step: follow the urgent message above now. Do not wait for a routine visit.", "te": "తదుపరి అడుగు: పై అత్యవసర సందేశాన్ని ఇప్పుడే పాటించండి. సాధారణ అపాయింట్‌మెంట్ కోసం వేచి ఉండకండి.", "hi": "अगला कदम: ऊपर दिए आपात संदेश का अभी पालन करें। सामान्य मुलाक़ात का इंतज़ार न करें।"}
   }
 }

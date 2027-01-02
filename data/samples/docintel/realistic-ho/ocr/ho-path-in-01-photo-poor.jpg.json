@@ -1,0 +1,20 @@
+{
+ "image": "ho-path-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 38,
+ "text": "a\nfa\n| PLE 4\nSUNG o wr ISTOPATY N\n7 mins. CENTRE (pf\na 1B)\nwe SYNTH\nOS br Pe meaty ]\nS/n rpg\nNAN\nZEN\n",
+ "numberLineConfidence": [
+  [
+   "| PLE 4\n",
+   65
+  ],
+  [
+   "7 mins. CENTRE (pf\n",
+   23
+  ],
+  [
+   "a 1B)\n",
+   51
+  ]
+ ]
+}

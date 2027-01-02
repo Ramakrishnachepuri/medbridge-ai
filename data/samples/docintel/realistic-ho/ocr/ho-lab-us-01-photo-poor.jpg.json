@@ -1,0 +1,7 @@
+{
+ "image": "ho-lab-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 39,
+ "text": "Sam;\n\\ Ey A ¥ ay )\n\\ A\n\\\nfs\n¥\n|\n",
+ "numberLineConfidence": []
+}

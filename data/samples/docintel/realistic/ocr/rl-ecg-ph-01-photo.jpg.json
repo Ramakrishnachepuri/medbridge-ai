@@ -1,0 +1,28 @@
+{
+ "image": "rl-ecg-ph-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 83,
+ "text": "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPatient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\nRate58 PR210 QRSD96 QT420 QTc 413\n~AXIS- P55 QRS20 T40\nSinus rhythm\nFirst degree AV block\nBorderline ECG\nQTc calculated with Bazett formula\nTechnician: S. Example Requested by: Dr. E. Example\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   91
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   82
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\n",
+   34
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT420 QTc 413\n",
+   62
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   47
+  ]
+ ]
+}

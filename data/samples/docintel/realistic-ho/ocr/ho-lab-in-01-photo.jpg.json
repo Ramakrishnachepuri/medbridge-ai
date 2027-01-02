@@ -1,0 +1,60 @@
+{
+ "image": "ho-lab-in-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 87,
+ "text": "SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPlot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\nPatient Name : Sample Person Lab No  :SYN-26-55210\nAge / Sex :52Y/ Male Reg Date : 14/12/2026 08:10\nRef. By : Dr. P. Example Rep Date : 14/12/2026 14:35\nDEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\nCode Investigation Result Flag Units Biological Ref. Interval Method\nHB0O1 Haemoglobin 10.8 L g/dL 13.0-17.0 Photometry\nHMO14 Total Leucocyte Count 12400 H Jfeumm 4000 - 11000 Impedance\nHM020 Platelet Count 2.0 lakh/cumm 15-41 Impedance\nBCO31 Serum Creatinine 1.90 H mg/dL 0.70-1.30 Jaffe\nBCO33 eGFR >60 mL/min/1.73m2  >60 CKD-EPI\nIM210 CRP <0.5 mg/L 0-5 Turbidimetry\nBCO45 Vitamin D (25-OH) 290 ng/mL 30 - 100 CUA\nBCO50 HbAlc 6.9 H % 4.0-56 HPLC\n*++ End of Report *+*\nDr. Q. Example, MD (Pathology) Consultant Pathologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   92
+  ],
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\n",
+   91
+  ],
+  [
+   "Patient Name : Sample Person Lab No  :SYN-26-55210\n",
+   37
+  ],
+  [
+   "Age / Sex :52Y/ Male Reg Date : 14/12/2026 08:10\n",
+   26
+  ],
+  [
+   "Ref. By : Dr. P. Example Rep Date : 14/12/2026 14:35\n",
+   96
+  ],
+  [
+   "HB0O1 Haemoglobin 10.8 L g/dL 13.0-17.0 Photometry\n",
+   31
+  ],
+  [
+   "HMO14 Total Leucocyte Count 12400 H Jfeumm 4000 - 11000 Impedance\n",
+   53
+  ],
+  [
+   "HM020 Platelet Count 2.0 lakh/cumm 15-41 Impedance\n",
+   61
+  ],
+  [
+   "BCO31 Serum Creatinine 1.90 H mg/dL 0.70-1.30 Jaffe\n",
+   86
+  ],
+  [
+   "BCO33 eGFR >60 mL/min/1.73m2  >60 CKD-EPI\n",
+   24
+  ],
+  [
+   "IM210 CRP <0.5 mg/L 0-5 Turbidimetry\n",
+   81
+  ],
+  [
+   "BCO45 Vitamin D (25-OH) 290 ng/mL 30 - 100 CUA\n",
+   58
+  ],
+  [
+   "BCO50 HbAlc 6.9 H % 4.0-56 HPLC\n",
+   81
+  ]
+ ]
+}

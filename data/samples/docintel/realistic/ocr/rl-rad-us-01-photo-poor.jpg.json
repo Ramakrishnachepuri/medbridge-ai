@@ -1,0 +1,20 @@
+{
+ "image": "rl-rad-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 49,
+ "text": "(@ SAMPLE REGIONAL MEDICAL CENTEF PART! T\n—\npepartment of Radislogy Pl. discuss\nPatent Narr © Sample Ferson AgefSex : 51M UMD © SYNOOO) L\nRel By Or. G. Example Date : 02/12/2020 i\nxR CHEST 2 Views:\nJ—\ncok\n—\nPA and eter views ofthe chest\n—\nEa i N\n(Wa FED)\nJv AVF gil\n|)\n/\n",
+ "numberLineConfidence": [
+  [
+   "Patent Narr © Sample Ferson AgefSex : 51M UMD © SYNOOO) L\n",
+   41
+  ],
+  [
+   "Rel By Or. G. Example Date : 02/12/2020 i\n",
+   90
+  ],
+  [
+   "xR CHEST 2 Views:\n",
+   93
+  ]
+ ]
+}

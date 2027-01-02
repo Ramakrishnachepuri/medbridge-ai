@@ -1,0 +1,60 @@
+{
+ "image": "rl-lab-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 77,
+ "text": "SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)\n\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPlot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\nPatient Name : Sample Person Lab No  :SYN-26-55210\nAge / Sex 152 / Male Reg Date : 14/12/2026 08:10\nRef. By : Dr. P. Example Rep Date : 14/12/2026 14:35\nDEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\nCode Investigation Result Flag Units Biological Ref. Interval Method\nHBOO1 Haemoglobin 10.8 L g/dL 13.0-17.0 Photometry\nHMO014 Total Leucocyte Count 12400 H  /fcumm 4000 - 11000 Impedance\nHM020 Platelet Count 2.0 lakh/cumm 15-41 Impedance\nBCO31 Serum Creatinine 1.90 Ho mg/dL 0.70 -1.30 Jaffe\nBCO33  eGFR >60 mUmin/1.73m2  >60 CKD-EPI\nIM210 CRP <05 mg/L 0-5 Turbidimetry\nBC045 Vitamin D (25-OH) 290 ng/mL 30 - 100 cuA\nBCOS0  HbAlc 6.9 Ho % 40-56 HPLC\n++ End of Report +++\nDr. Q. Example, MD (Pathology) Consultant Pathologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nSINS\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 PL. discuss\n",
+   90
+  ],
+  [
+   "Patient Name : Sample Person Lab No  :SYN-26-55210\n",
+   39
+  ],
+  [
+   "Age / Sex 152 / Male Reg Date : 14/12/2026 08:10\n",
+   29
+  ],
+  [
+   "Ref. By : Dr. P. Example Rep Date : 14/12/2026 14:35\n",
+   95
+  ],
+  [
+   "HBOO1 Haemoglobin 10.8 L g/dL 13.0-17.0 Photometry\n",
+   27
+  ],
+  [
+   "HMO014 Total Leucocyte Count 12400 H  /fcumm 4000 - 11000 Impedance\n",
+   50
+  ],
+  [
+   "HM020 Platelet Count 2.0 lakh/cumm 15-41 Impedance\n",
+   47
+  ],
+  [
+   "BCO31 Serum Creatinine 1.90 Ho mg/dL 0.70 -1.30 Jaffe\n",
+   34
+  ],
+  [
+   "BCO33  eGFR >60 mUmin/1.73m2  >60 CKD-EPI\n",
+   18
+  ],
+  [
+   "IM210 CRP <05 mg/L 0-5 Turbidimetry\n",
+   61
+  ],
+  [
+   "BC045 Vitamin D (25-OH) 290 ng/mL 30 - 100 cuA\n",
+   42
+  ],
+  [
+   "BCOS0  HbAlc 6.9 Ho % 40-56 HPLC\n",
+   30
+  ]
+ ]
+}

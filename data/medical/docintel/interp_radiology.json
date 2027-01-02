@@ -1,5 +1,5 @@
 {
-  "version": "ws6.interp.radiology.v1-draft",
+  "version": "ws6.interp.radiology.v2-draft",
   "review_status": "DRAFT FOR CLINICIAN REVIEW",
   "area": "RADIOLOGY",
   "citations": [
@@ -7,6 +7,7 @@
     "Royal College of Radiologists. Standards for the communication of radiological reports and fail-safe alert notification (2016)."
   ],
   "rules": {
+    "urgency_floor": "A printed red-flag finding (redflags.json) sets the urgency to emergency and the next step to the urgent message: the interpretive urgency and next step are never lower than the red-flag line (owner approved 2027-01-01; for clinician review).",
     "normal_words": ["normal study", "no (significant |acute )?abnormality( detected| seen)?", "within normal limits", "unremarkable", "no acute (cardiopulmonary|intracranial) (abnormality|process|finding)", "normal (chest|study|scan)"],
     "specialist_by_body_part": [
       {"words": ["chest", "lung", "thorax", "hrct"], "specialist": "pulmonology"},
@@ -36,6 +37,7 @@
     "next_soon": {"en": "Next step: book a visit within one to two weeks with the doctor who asked for the scan.", "te": "తదుపరి అడుగు: స్కాన్ అడిగిన డాక్టర్‌తో ఒకటి రెండు వారాల్లో అపాయింట్‌మెంట్ తీసుకోండి.", "hi": "अगला कदम: स्कैन कराने वाले डॉक्टर से एक से दो हफ़्ते में मुलाक़ात तय करें।"},
     "urgency_routine": {"en": "Urgency: routine", "te": "అత్యవసరత: సాధారణం", "hi": "तात्कालिकता: सामान्य"},
     "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"},
-    "urgency_emergency": {"en": "Urgency: emergency words are printed (see the urgent message)", "te": "అత్యవసరత: అత్యవసర పదాలు ముద్రించబడ్డాయి (అత్యవసర సందేశం చూడండి)", "hi": "तात्कालिकता: आपातकालीन शब्द छपे हैं (आपात संदेश देखें)"}
+    "urgency_emergency": {"en": "Urgency: emergency words are printed (see the urgent message)", "te": "అత్యవసరత: అత్యవసర పదాలు ముద్రించబడ్డాయి (అత్యవసర సందేశం చూడండి)", "hi": "तात्कालिकता: आपातकालीन शब्द छपे हैं (आपात संदेश देखें)"},
+    "next_emergency": {"en": "Next step: follow the urgent message above now. Do not wait for a routine visit.", "te": "తదుపరి అడుగు: పై అత్యవసర సందేశాన్ని ఇప్పుడే పాటించండి. సాధారణ అపాయింట్‌మెంట్ కోసం వేచి ఉండకండి.", "hi": "अगला कदम: ऊपर दिए आपात संदेश का अभी पालन करें। सामान्य मुलाक़ात का इंतज़ार न करें।"}
   }
 }

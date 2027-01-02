@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 
-from .common import Ctx, Field, RxItem, Section, SpiroRow, flat, mkfield, numbers, rnd
+from .common import Ctx, Field, RxItem, Section, SpiroRow, flat, cells, mkfield, rnd
 
 IC = re.I
 
@@ -120,7 +120,8 @@ def extract_spirometry(lines: list[str], c: Ctx) -> tuple[list[SpiroRow], list[F
         unit = (um.group(2) or um.group(3) or um.group(4)) if um else None
         if um:
             rest = rest[um.end() :]
-        nums = numbers(rest)
+        cs = cells(rest)
+        nums = [x[1] for x in cs]
         if not nums:
             continue
         seen.add(p)
@@ -138,9 +139,12 @@ def extract_spirometry(lines: list[str], c: Ctx) -> tuple[list[SpiroRow], list[F
             if use is None:
                 row.status, row.confidence, row.note = "uncertain", low, "columns_do_not_match"
             else:
+                row.printed = {}
                 for i, col in enumerate(use):
-                    row.values[col] = nums[i]
-                bad = [col for col in use if not col_ok(p, row.values[col], col)]
+                    row.printed[col] = cs[i][0]
+                    if cs[i][2] is None:  # a cell printed with an operator ("<0.70") is kept as printed, never a number
+                        row.values[col] = nums[i]
+                bad = [col for col in use if col in row.values and not col_ok(p, row.values[col], col)]
                 note = "split_number" if re.search(r"\d\s+\.\d|\d\.\s+\d", rest) else "implausible" if bad else "inconsistent" if inconsistent(row.values) else None
                 if note:
                     row.status, row.confidence, row.note = "uncertain", low, note
@@ -148,7 +152,7 @@ def extract_spirometry(lines: list[str], c: Ctx) -> tuple[list[SpiroRow], list[F
             row.status, row.confidence = "uncertain", low
             row.note = row.note or "reader_unsure"
         if row.status == "uncertain":
-            row.values = {}  # no numbers kept: the screen shows the line as printed, for checking against the paper
+            row.values, row.printed = {}, None  # no numbers kept: the screen shows the line as printed, for checking against the paper
         rows.append(row)
     fields: list[Field] = []
     g = first_match(lines, re.compile(r"\b(?:quality|session|test|fev1|fvc)?\s*grade\s*[:\-]?\s*([A-FU])\b", IC))

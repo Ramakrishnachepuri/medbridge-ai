@@ -1,0 +1,20 @@
+{
+ "image": "ho-ecg-ge-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 50,
+ "text": "® GE MAC-sTy RESTING 12 LEap Ecg SYNTHER,\n7 Notting 100, 900.9009 ame gg\n\nNr AN 4 Ve )\n\nx mer)\n",
+ "numberLineConfidence": [
+  [
+   "® GE MAC-sTy RESTING 12 LEap Ecg SYNTHER,\n",
+   95
+  ],
+  [
+   "7 Notting 100, 900.9009 ame gg\n\n",
+   38
+  ],
+  [
+   "Nr AN 4 Ve )\n\n",
+   67
+  ]
+ ]
+}

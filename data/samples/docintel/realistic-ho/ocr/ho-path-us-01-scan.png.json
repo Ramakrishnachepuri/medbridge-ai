@@ -1,0 +1,16 @@
+{
+ "image": "ho-path-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 89,
+ "text": "SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nSURGICAL PATHOLOGY REPORT PL. discuss\nPatient: DOE, SAMPLE Accession: 526-0788\nSpecimen: Skin, left forearm, shave biopsy\nFinal Diagnosis:\nBasal cell carcinoma, nodular type, peripheral margin involved.\nMicroscopic Description:\nNests of basaloid cells with peripheral palisading.\nElectronically signed by Sample Pathologist, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nVi\nANN ER IF IE, D\nTHER\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   89
+  ],
+  [
+   "Patient: DOE, SAMPLE Accession: 526-0788\n",
+   45
+  ]
+ ]
+}

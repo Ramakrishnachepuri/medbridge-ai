@@ -4,7 +4,7 @@
 //   photo/screenshot -> tesseract.js OCR (lazy loaded, engine served from this site) -> line parser
 // Every value goes to a review step before it is saved. Values the OCR was unsure about are marked
 // unreadable and shown empty for the user to type, never guessed.
-import { cleanUnit, matchTest, normaliseText, parseLine, parseText } from "../../demo/parse";
+import { cleanUnit, computeFlag, matchTest, normaliseText, parseLine, parseText, valueOperator } from "../../demo/parse";
 import type { LabResult } from "../data/model";
 import { newId } from "../data/model";
 import { isValidIsoDate } from "../data/validate";
@@ -25,14 +25,26 @@ export type Draft = {
   method: "pdf-text" | "pdf-ocr" | "ocr" | "manual";
   /** WS6: the text that was read, so a document that is not a lab report can be read by its own reader */
   text?: string;
+  /** WS6 (owner C): the lines the OCR was unsure of (a number word under 60), so the other readers keep them as
+   * "Check on paper" too, never as a sure value */
+  uncertain?: string[];
 };
+
+/** WS6: the lines whose lowest number-word confidence is under 60 (the threshold the review already uses). */
+export function uncertainLinesFrom(lineConfidence: Map<string, number> | null | undefined): string[] {
+  const out: string[] = [];
+  lineConfidence?.forEach((v, k) => {
+    if (v < 60 && k.trim().length > 3) out.push(k.trim());
+  });
+  return out;
+}
 
 export class ExtractError extends Error {
   constructor(
     public code: "empty" | "too_big" | "unsupported" | "pdf_damaged" | "pdf_too_many_pages" | "no_values" | "ocr_failed" | "image_damaged",
     message?: string,
     /** WS6: with no_values, the text that was read (a spirometry, ECG or scan report has no lab rows but has findings) */
-    public read?: { text: string; method: Draft["method"]; ocrConfidence: number | null },
+    public read?: { text: string; method: Draft["method"]; ocrConfidence: number | null; uncertain?: string[] },
   ) {
     super(message ?? code);
   }
@@ -83,14 +95,23 @@ function rowFrom(v: NonNullable<ReturnType<typeof parseLine>>, conf: number | nu
     ocrConfidence: conf,
     line: v.line,
   };
-  return { ...base, flag: flagFor(base) };
+  // WS6 (owner D1, 2027-01-01): a value printed with an operator keeps it with its inclusive sign ("<=5" is not "<5")
+  // and the range keeps its printed bounds, so the status is the reader's own (computeFlag), never a guess.
+  return { ...base, flag: lowConf ? flagFor(base) : computeFlag(v.value, v.ref, valueOperator(v.value_text)) };
 }
 
 /** Lines that name a known test but have no number we could read become "unreadable" rows. */
 function unreadableRow(line: string): DraftRow | null {
   const clean = line.replace(/\s+/g, " ").trim();
-  if (clean.length < 3 || /\d/.test(clean.replace(/\b(a1c|b12|hba1c|t3|t4|ldl|hdl)\b/gi, ""))) return null;
-  const words = clean.split(" ");
+  // WS6 (owner C, 2027-01-01): a printed range ("13.0 - 17.0", "< 150") is not the result, so a line whose result
+  // could not be read but whose range could ("Hemoglobin [illegible] g/dL 13.0 - 17.0") still becomes an unreadable
+  // row (Check on paper) instead of disappearing; the range is never used as the value
+  const rest = clean
+    .replace(/\(?\s*\d+(?:\.\d+)?\s*(?:-|to)\s*\d+(?:\.\d+)?\s*\)?\s*$/i, "")
+    .replace(/\(?\s*(?:<=|>=|<|>)\s*\d+(?:\.\d+)?\s*\)?\s*$/, "")
+    .trim();
+  if (rest.length < 3 || /\d/.test(rest.replace(/\b(a1c|b12|hba1c|t3|t4|ldl|hdl)\b/gi, ""))) return null;
+  const words = rest.split(" ");
   for (let n = Math.min(4, words.length); n >= 1; n--) {
     const t = matchTest(words.slice(0, n).join(" "));
     if (t && words.length - n <= 4) return { id: newId(), testId: t.id, name: t.name, value: null, valueText: "", comparator: null, unit: "", refLow: null, refHigh: null, refText: null, unreadable: true, flag: "unknown", needsCheck: null, ocrConfidence: null, line: clean };
@@ -125,7 +146,7 @@ export function draftFromText(text: string, opts: { source: Draft["source"]; fil
     }
   }
   const d = normaliseDate(meta.report_date);
-  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method, text };
+  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method, text, uncertain: uncertainLinesFrom(opts.lineConfidence) };
 }
 
 export function emptyRow(): DraftRow {
@@ -266,7 +287,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       conf += r.confidence / canvases.length;
     }
     const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf) });
-    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text, method: "pdf-ocr", ocrConfidence: Math.round(conf) });
+    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text, method: "pdf-ocr", ocrConfidence: Math.round(conf), uncertain: uncertainLinesFrom(lc) });
     return d;
   }
   if (kind === "png" || kind === "jpeg" || kind === "webp") {
@@ -277,7 +298,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       throw new ExtractError(/image|decode|read/i.test(String(e)) ? "image_damaged" : "ocr_failed", String(e));
     }
     const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, ocrConfidence: Math.round(r.confidence) });
-    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text: r.text, method: "ocr", ocrConfidence: Math.round(r.confidence) });
+    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text: r.text, method: "ocr", ocrConfidence: Math.round(r.confidence), uncertain: uncertainLinesFrom(r.lineConfidence) });
     return d;
   }
   throw new ExtractError("unsupported");

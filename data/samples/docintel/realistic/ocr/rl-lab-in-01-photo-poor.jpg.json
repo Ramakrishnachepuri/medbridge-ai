@@ -1,0 +1,48 @@
+{
+ "image": "rl-lab-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 44,
+ "text": "@) SAMPLE DIAGNOSTICS PVT LTD (NABL Ac REDIT\nFt 12: Cram Rot, Mpderstd 300000. okc0mnngy PL discuss\nPts Mare Someta wwe: srmesaie |\npompano Reg Owt 141372026 0m 10 ¢\nRet By Or P Example Rep Date : 141272026 14:38 4\nDEPARTMENT OF BIOCHEM TRY AND HAEMATOLOGY y\nole. iii Tig to ological ters sarod |\nct re TR novia rotometry\nHMOL4 Motel Leucocyte Count 12400 Kumm 4000 - 11000 rpedance\nHMO20 Platelet Count 20 Makhcumen 15-41 mpedance\nBCOI1 Serum Creatinine 190 \" my 0r0-1.% Ld\nfeign, so hy pi\npric py foe os Nebicimetry\n[a ve os 0-100 cu\npesmi Le “0.58 ne\nTTHETC TEST DOCUMENT vated dt seo ss ; \\\n7 re\" /\\. 73 alFIED \\\n~ 2 VERIFY }\n",
+ "numberLineConfidence": [
+  [
+   "Ft 12: Cram Rot, Mpderstd 300000. okc0mnngy PL discuss\n",
+   0
+  ],
+  [
+   "pompano Reg Owt 141372026 0m 10 ¢\n",
+   24
+  ],
+  [
+   "Ret By Or P Example Rep Date : 141272026 14:38 4\n",
+   61
+  ],
+  [
+   "HMOL4 Motel Leucocyte Count 12400 Kumm 4000 - 11000 rpedance\n",
+   0
+  ],
+  [
+   "HMO20 Platelet Count 20 Makhcumen 15-41 mpedance\n",
+   68
+  ],
+  [
+   "BCOI1 Serum Creatinine 190 \" my 0r0-1.% Ld\n",
+   0
+  ],
+  [
+   "[a ve os 0-100 cu\n",
+   34
+  ],
+  [
+   "pesmi Le “0.58 ne\n",
+   23
+  ],
+  [
+   "7 re\" /\\. 73 alFIED \\\n",
+   29
+  ],
+  [
+   "~ 2 VERIFY }\n",
+   5
+  ]
+ ]
+}

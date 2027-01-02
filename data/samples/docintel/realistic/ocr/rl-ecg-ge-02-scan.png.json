@@ -1,0 +1,48 @@
+{
+ "image": "rl-ecg-ge-02-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 79,
+ "text": "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n24x7 Helpline 1800-000-0000 | www.example.invalid\nID: 000002 Name: SAMPLE PERSON 62 yrs Male Seen - review\nVent. rate 104 BPM\nPR interval 150 ms\nQRS duration 102 ms\nQT/QTcB 340/447 ms\nP-R-T axes 6020 70\nSinus tachycardia\nST elevation consider inferior injury or acute infarct\n+45 + x ACUTE MI / STEMI * # +5 4 4k\nAbnormal ECG\nReferred by: Dr. D. Example Unconfirmed\n25 mm/s 10 mm/mV 150 Hz\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nAANA cRIFIED\nN WTAE\n",
+ "numberLineConfidence": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n",
+   96
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62 yrs Male Seen - review\n",
+   19
+  ],
+  [
+   "Vent. rate 104 BPM\n",
+   96
+  ],
+  [
+   "PR interval 150 ms\n",
+   96
+  ],
+  [
+   "QRS duration 102 ms\n",
+   94
+  ],
+  [
+   "QT/QTcB 340/447 ms\n",
+   95
+  ],
+  [
+   "P-R-T axes 6020 70\n",
+   80
+  ],
+  [
+   "+45 + x ACUTE MI / STEMI * # +5 4 4k\n",
+   24
+  ],
+  [
+   "25 mm/s 10 mm/mV 150 Hz\n",
+   16
+  ]
+ ]
+}

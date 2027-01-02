@@ -28,6 +28,8 @@ export interface SpiroRow {
   label: string;
   unit: string | null;
   values: Partial<Record<SpiroCol, number>>;
+  /** each read cell as printed ("2.0" stays "2.0", "<0.70" keeps its operator); a cell with an operator has no number in values */
+  printed?: Partial<Record<SpiroCol, string>>;
   status: FieldStatus;
   confidence: number;
   line: string;

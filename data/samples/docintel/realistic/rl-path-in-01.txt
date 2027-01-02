@@ -1,0 +1,17 @@
+SAMPLE HISTOPATHOLOGY CENTRE (NABL, SYNTHETIC)
+HISTOPATHOLOGY REPORT
+Name: Sample Person   Age/Sex: 61/M   Lab No: HP-26-0420   Ref: Dr. R. Example
+
+Specimen: Endoscopic biopsy, gastric antrum
+
+Gross Description:
+Received multiple grey white tissue bits, largest 0.4 cm.
+
+Microscopic Description:
+Sections show gastric mucosa with a tumour composed of atypical glands.
+
+Diagnosis:
+Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.
+
+Dr. S. Example, MD (Pathology)
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

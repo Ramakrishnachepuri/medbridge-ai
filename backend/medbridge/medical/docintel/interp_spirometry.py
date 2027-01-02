@@ -37,7 +37,8 @@ def _bdr(rows: dict[str, SpiroRow]) -> str | None:
     return "negative" if seen else None
 
 
-def interpret_spirometry(rows_list: list[SpiroRow], fields: list) -> dict:
+def interpret_spirometry(rows_list: list[SpiroRow], fields: list, red_flag: bool = False) -> dict:
+    """red_flag: a red-flag finding is printed; the urgency is then emergency (rules.urgency_floor, owner approved 2027-01-01)."""
     R = data("interp_spirometry")["rules"]
     rows = {r.param: r for r in rows_list}
     ratio_low, fvc_low, fev1_low = below_lln(rows.get("fev1_fvc")), below_lln(rows.get("fvc")), below_lln(rows.get("fev1"))
@@ -81,5 +82,5 @@ def interpret_spirometry(rows_list: list[SpiroRow], fields: list) -> dict:
         keys.append("quality_limited")
     if printed_differs:
         keys.append("printed_differs")
-    urgency = ("soon" if printed_differs or quality_limited else "routine") if pattern in ("normal", "not_classified") else "soon"
+    urgency = "emergency" if red_flag else ("soon" if printed_differs or quality_limited else "routine") if pattern in ("normal", "not_classified") else "soon"
     return {"pattern": pattern, "severity": severity, "bdr": b, "qualityLimited": quality_limited, "printedDiffers": printed_differs, "keys": keys, "urgency": urgency}

@@ -1,0 +1,20 @@
+{
+ "image": "rl-rx-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 43,
+ "text": "000 (spp Sa\nDr; y, Exampq, MBBS, pp, Reg, \"o- 0005p \"NTHETIC)\nPE N _ _ — a i\n5\nSans —\n/ L ]\nI Ye, ry.\n[ [DN |\nHER J\nNS\n(\n",
+ "numberLineConfidence": [
+  [
+   "000 (spp Sa\n",
+   89
+  ],
+  [
+   "Dr; y, Exampq, MBBS, pp, Reg, \"o- 0005p \"NTHETIC)\n",
+   57
+  ],
+  [
+   "5\n",
+   29
+  ]
+ ]
+}

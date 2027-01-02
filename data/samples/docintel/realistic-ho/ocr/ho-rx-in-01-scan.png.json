@@ -1,0 +1,32 @@
+{
+ "image": "ho-rx-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 90,
+ "text": "Dr. U. Example, MBBS, MD Reg. No. 00000 (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nSAMPLE CITY CLINIC, BENGALURU ok./ fou.\nName: Sample Person Age: 33 Date: 10/12/2026\nDiagnosis: Acute gastroenteritis\nRx\n1. Tab Ondansetron 4 mg 1-0-1 x 3 days before food\n2. Cap Racecadotril 100 mg 1-1-1 x 3 days\n3. Tab Pantoprazole 40 mg 1-0-0 before food x 5 days\nAdvice: ORS after every loose stool. Review if blood in stool.\nSignature\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nNSN VERIFIED\neC\nyNTHET\n",
+ "numberLineConfidence": [
+  [
+   "Dr. U. Example, MBBS, MD Reg. No. 00000 (SYNTHETIC)\n",
+   96
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Name: Sample Person Age: 33 Date: 10/12/2026\n",
+   96
+  ],
+  [
+   "1. Tab Ondansetron 4 mg 1-0-1 x 3 days before food\n",
+   92
+  ],
+  [
+   "2. Cap Racecadotril 100 mg 1-1-1 x 3 days\n",
+   95
+  ],
+  [
+   "3. Tab Pantoprazole 40 mg 1-0-0 before food x 5 days\n",
+   94
+  ]
+ ]
+}

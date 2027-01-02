@@ -1,0 +1,32 @@
+{
+ "image": "ho-dis-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 24,
+ "text": "CL wHe™©\nry (NABH: S a 2\nnosey AL ) 3\nCo mepeOAT LTE\ni pL E MULTI Cares ill -\nSAMPLE eat\n(1) mar P— \"\nNaa? PO\npanes 10 M9 4 ares pert =a)!\nor. 1 ETO pocuMENT puck : /\n3\n",
+ "numberLineConfidence": [
+  [
+   "ry (NABH: S a 2\n",
+   62
+  ],
+  [
+   "nosey AL ) 3\n",
+   36
+  ],
+  [
+   "(1) mar P— \"\n",
+   34
+  ],
+  [
+   "panes 10 M9 4 ares pert =a)!\n",
+   0
+  ],
+  [
+   "or. 1 ETO pocuMENT puck : /\n",
+   64
+  ],
+  [
+   "3\n",
+   29
+  ]
+ ]
+}

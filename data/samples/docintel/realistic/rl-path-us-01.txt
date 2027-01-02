@@ -1,0 +1,14 @@
+SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)
+SURGICAL PATHOLOGY REPORT
+Patient: DOE, SAMPLE   Accession: S26-0788
+
+Specimen: Skin, left forearm, shave biopsy
+
+Final Diagnosis:
+Basal cell carcinoma, nodular type, peripheral margin involved.
+
+Microscopic Description:
+Nests of basaloid cells with peripheral palisading.
+
+Electronically signed by Sample Pathologist, MD
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

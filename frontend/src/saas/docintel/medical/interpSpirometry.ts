@@ -15,7 +15,7 @@ export interface SpiroInterp {
   qualityLimited: boolean;
   printedDiffers: boolean;
   keys: string[];
-  urgency: "routine" | "soon";
+  urgency: "routine" | "soon" | "emergency";
 }
 
 /** Below the lower limit of normal: z-score first, then the printed LLN; null when neither is printed. */
@@ -40,7 +40,9 @@ function bdr(rows: Map<SpiroParam, SpiroRow>): "positive" | "negative" | null {
   return seen ? "negative" : null;
 }
 
-export function interpretSpirometry(doc: Pick<MedDoc, "spirometry" | "fields">): SpiroInterp {
+/** A printed red-flag finding (doc.redFlags) makes the urgency emergency, never lower than the urgent line
+ * (rules.urgency_floor, owner approved 2027-01-01). */
+export function interpretSpirometry(doc: Pick<MedDoc, "spirometry" | "fields"> & { redFlags?: MedDoc["redFlags"] }): SpiroInterp {
   const rows = new Map(doc.spirometry.map((r) => [r.param, r]));
   const ratioLow = belowLln(rows.get("fev1_fvc"));
   const fvcLow = belowLln(rows.get("fvc"));
@@ -77,6 +79,6 @@ export function interpretSpirometry(doc: Pick<MedDoc, "spirometry" | "fields">):
   if (b) keys.push(`bdr_${b}`);
   if (qualityLimited) keys.push("quality_limited");
   if (printedDiffers) keys.push("printed_differs");
-  const urgency = pattern === "normal" || pattern === "not_classified" ? (printedDiffers || qualityLimited ? "soon" : "routine") : "soon";
+  const urgency = doc.redFlags?.matched.length ? "emergency" : pattern === "normal" || pattern === "not_classified" ? (printedDiffers || qualityLimited ? "soon" : "routine") : "soon";
   return { pattern, severity, bdr: b, qualityLimited, printedDiffers, keys, urgency };
 }

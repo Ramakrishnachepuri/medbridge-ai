@@ -1,0 +1,16 @@
+{
+ "image": "ho-path-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 65,
+ "text": "O 24x7 Helpline 1800-000-000° \\ \"aw exampleineld\nSL JRGIC AL PATHOLOGY REPORT I asc SS\npatient: DOE SAMPLE Accession 526-0788\nspecimen: SKI \\eft forear™ have biopsy\nfinal Diagnost®\npasal cell carcinoma: nodular type: peripheral margin involved\nMicroscopic Description:\nNests of pasaloid cells with periphe’ al palisading\nglectronically signed bY sample pathologist: MO\nSYNTHETIC TEST DOCUMENT © invented data: nota real patient\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-000° \\ \"aw exampleineld\n",
+   33
+  ],
+  [
+   "patient: DOE SAMPLE Accession 526-0788\n",
+   71
+  ]
+ ]
+}

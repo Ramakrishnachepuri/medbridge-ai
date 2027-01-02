@@ -1,0 +1,24 @@
+{
+ "image": "ho-path-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 89,
+ "text": "SAMPLE HISTOPATHOLOGY CENTRE (NABL, SYNTHETIC)\nO 24x7 Helpline 1800-000-0000 | www.example.invalid\nHISTOPATHOLOGY REPORT ok / fu.\nName: Sample Person Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\nSpecimen: Endoscopic biopsy, gastric antrum\nGross Description:\nReceived multiple grey white tissue bits, largest 0.4 cm.\nMicroscopic Description:\nSections show gastric mucosa with a tumour composed of atypical glands.\nDiagnosis:\nAdenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\nDr. S. Example, MD (Pathology)\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nSh Rirye\nrey, )\nic\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   92
+  ],
+  [
+   "Name: Sample Person Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n",
+   92
+  ],
+  [
+   "Received multiple grey white tissue bits, largest 0.4 cm.\n",
+   96
+  ],
+  [
+   "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n",
+   96
+  ]
+ ]
+}

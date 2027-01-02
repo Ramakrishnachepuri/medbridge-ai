@@ -10,11 +10,13 @@ export const ECG = cfg as unknown as { rules: R; text: Record<string, Tri> };
 export interface EcgInterp {
   flags: string[];
   keys: string[];
-  urgency: "routine" | "soon" | "today";
+  urgency: "routine" | "soon" | "today" | "emergency";
   adult: boolean | null;
 }
 
-export function interpretEcg(fields: Field[], sex: "male" | "female" | null, age: number | null): EcgInterp {
+/** redFlag: the document prints a red-flag finding (STEMI, VT, ...): the urgency is then emergency, never lower than the
+ * urgent line (rules.urgency_floor, owner approved 2027-01-01). */
+export function interpretEcg(fields: Field[], sex: "male" | "female" | null, age: number | null, redFlag = false): EcgInterp {
   const R = ECG.rules;
   const n = (k: string) => {
     const f = fields.find((x) => x.key === k);
@@ -35,7 +37,7 @@ export function interpretEcg(fields: Field[], sex: "male" | "female" | null, age
   if (axis !== null && axis < R.axis_deg.left && axis >= -180) flags.push("axis_left");
   if (axis !== null && axis > R.axis_deg.right) flags.push("axis_right");
   const adult = age === null ? null : age >= 18;
-  const urgency = flags.includes("qtc_marked") ? "today" : flags.length ? "soon" : "routine";
+  const urgency = redFlag ? "emergency" : flags.includes("qtc_marked") ? "today" : flags.length ? "soon" : "routine";
   const keys = flags.length ? [...flags] : hr !== null || pr !== null || qrs !== null || qtc !== null ? ["within"] : [];
   return { flags, keys, urgency, adult };
 }

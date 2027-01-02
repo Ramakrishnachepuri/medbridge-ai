@@ -1,7 +1,7 @@
 // WS6 extractors, one per document type, each value with a confidence and the line it came from. Nothing is guessed:
 // a value is taken only from a clear label or a table column identified by its printed header; anything else stays
 // "uncertain" (shown as printed, for checking) or "missing". Units and reference values are the report's own.
-import { baseConfidence, flat, isUnsure, numbers, round } from "./text";
+import { baseConfidence, cells, flat, isUnsure, round } from "./text";
 import type { Field, FieldStatus, RxItem, Section, SpiroCol, SpiroParam, SpiroRow } from "./types";
 
 export interface Ctx {
@@ -108,7 +108,8 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
     const um = rest.match(/^\s*(\(\s*([a-z/%.]+)\s*\)|\[\s*([a-z/%.]+)\s*\]|(l\/s(?:ec)?|l\/min|lps|lpm|l|%|ratio)(?=\s|$))/i);
     const unit = um ? (um[2] ?? um[3] ?? um[4] ?? null) : null;
     if (um) rest = rest.slice(um[0].length);
-    const nums = numbers(rest);
+    const cs = cells(rest);
+    const nums = cs.map((x) => x.num);
     if (!nums.length) continue;
     seen.add(p.p);
     const unsure = isUnsure(raw, c.unsure);
@@ -131,8 +132,13 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
         row.confidence = round(Math.min(0.4, c.base), 2);
         row.note = "columns_do_not_match";
       } else {
-        use.forEach((col, i) => (row.values[col] = nums[i]));
-        const bad = use.filter((col) => !PLAUS[p.p](row.values[col]!, col));
+        // a cell printed with an operator ("<0.70") is kept as printed and never used as a number
+        row.printed = {};
+        use.forEach((col, i) => {
+          row.printed![col] = cs[i].text;
+          if (cs[i].op === null) row.values[col] = nums[i];
+        });
+        const bad = use.filter((col) => row.values[col] !== undefined && !PLAUS[p.p](row.values[col]!, col));
         const note = /\d\s+\.\d|\d\.\s+\d/.test(rest) ? "split_number" : bad.length ? "implausible" : inconsistent(row.values) ? "inconsistent" : null;
         if (note) {
           row.status = "uncertain";
@@ -147,7 +153,10 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
       row.note = row.note ?? "reader_unsure";
     }
     // an uncertain row keeps no numbers: the screen shows its line as printed, for the person to check against the paper
-    if (row.status === "uncertain") row.values = {};
+    if (row.status === "uncertain") {
+      row.values = {};
+      delete row.printed;
+    }
     rows.push(row);
   }
   const fields: Field[] = [];

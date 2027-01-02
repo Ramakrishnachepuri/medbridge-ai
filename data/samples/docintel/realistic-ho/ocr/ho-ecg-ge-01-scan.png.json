@@ -1,0 +1,44 @@
+{
+ "image": "ho-ecg-ge-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 84,
+ "text": "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n24x7 Helpline 1800-000-0000 | www.example.invalid\nID: 000001 Name: SAMPLE PERSON 39yrs Female PL. discuss\nVent. rate 64 BPM\nPR interval 168 ms\nQRS duration 90 ms\nQT/QTcB 400/412 ms\nP-RT axes 4855 36\nNormal sinus rhythm\nNormal ECG\nReferred by: Dr. D. Example Unconfirmed\n25mm/s 10 mm/mV 150 Hz\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nNAVA Ve VERIFIED\nSYNTHETC\n",
+ "numberLineConfidence": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n",
+   95
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "ID: 000001 Name: SAMPLE PERSON 39yrs Female PL. discuss\n",
+   80
+  ],
+  [
+   "Vent. rate 64 BPM\n",
+   90
+  ],
+  [
+   "PR interval 168 ms\n",
+   92
+  ],
+  [
+   "QRS duration 90 ms\n",
+   92
+  ],
+  [
+   "QT/QTcB 400/412 ms\n",
+   96
+  ],
+  [
+   "P-RT axes 4855 36\n",
+   59
+  ],
+  [
+   "25mm/s 10 mm/mV 150 Hz\n",
+   77
+  ]
+ ]
+}

@@ -36,6 +36,13 @@
       "critical value",
       "\\*\\*\\*\\s*acute"
     ],
+    "spirometry": [
+      "very severe (airflow |airway )?obstruction",
+      "severe (airflow |airway )?obstruction",
+      "severe obstructive (defect|impairment|ventilatory defect|pattern)",
+      "severe (restriction|restrictive (defect|impairment|pattern))",
+      "critical value"
+    ],
     "radiology": [
       "tension pneumothorax",
       "pneumothorax",
@@ -59,8 +66,21 @@
       "communicated (to|with)",
       "informed to"
     ],
-    "discharge_summary": [],
-    "pathology": [],
+    "discharge_summary": [
+      "discharged? against medical advice",
+      "left against medical advice",
+      "\\bdama\\b",
+      "\\blama\\b",
+      "critical (value|result|finding)"
+    ],
+    "pathology": [
+      "critical (value|result|finding)",
+      "(?<!non-)\\burgent(ly)?\\b",
+      "communicated (to|with)",
+      "telephoned to",
+      "informed to",
+      "verbally (reported|informed|communicated)"
+    ],
     "other_medical": [
       "critical value",
       "critical result"
@@ -83,5 +103,31 @@
     "not (resolved|improved|reduced)",
     "cannot be (excluded|ruled out)",
     "not (be )?(excluded|ruled out)"
-  ]
+  ],
+  "candidate_phrases_2027_01_01": {
+    "status": "DRAFT FOR CLINICIAN REVIEW",
+    "note": "Added 2027-01-01 as clinically conservative candidates: each matches only words printed on the report (no value thresholds are computed or invented). Spirometry: only a printed 'severe' or 'very severe' obstruction or restriction statement. Discharge summary: leaving against medical advice (DAMA or LAMA) or a printed critical value; a past diagnosis such as 'myocardial infarction (treated)' is deliberately not a phrase. Pathology: a printed critical value or a note that the result was urgently communicated or telephoned. Needs clinician sign-off before acceptance.",
+    "spirometry": [
+      "very severe (airflow |airway )?obstruction",
+      "severe (airflow |airway )?obstruction",
+      "severe obstructive (defect|impairment|ventilatory defect|pattern)",
+      "severe (restriction|restrictive (defect|impairment|pattern))",
+      "critical value"
+    ],
+    "discharge_summary": [
+      "discharged? against medical advice",
+      "left against medical advice",
+      "\\bdama\\b",
+      "\\blama\\b",
+      "critical (value|result|finding)"
+    ],
+    "pathology": [
+      "critical (value|result|finding)",
+      "(?<!non-)\\burgent(ly)?\\b",
+      "communicated (to|with)",
+      "telephoned to",
+      "informed to",
+      "verbally (reported|informed|communicated)"
+    ]
+  }
 }

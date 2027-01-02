@@ -1,0 +1,28 @@
+{
+ "image": "ho-ecg-ge-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 34,
+ "text": "—\n() GE ACTOS REST (NG 32 LEAD £CG ee\"\nW,\n00000 es ed pf, disc\nwoot. 15° an\naimee! yo\npot os\nquass aoa ™\npant w®™\npo\nSo\nTor\nano £0\npL 0 ee neat\npe om oe\n== et\n",
+ "numberLineConfidence": [
+  [
+   "() GE ACTOS REST (NG 32 LEAD £CG ee\"\n",
+   43
+  ],
+  [
+   "00000 es ed pf, disc\n",
+   41
+  ],
+  [
+   "woot. 15° an\n",
+   22
+  ],
+  [
+   "ano £0\n",
+   15
+  ],
+  [
+   "pL 0 ee neat\n",
+   50
+  ]
+ ]
+}

@@ -124,7 +124,7 @@ def _to_dict(d: _Doc) -> dict:
         "modality": d.modality,
         "title": d.title,
         "fields": [f.to_dict() for f in d.fields],
-        "spirometry": [{k: v for k, v in asdict(r).items() if not (k == "note" and v is None)} for r in d.spirometry],
+        "spirometry": [{k: v for k, v in asdict(r).items() if not (k in ("note", "printed") and v is None)} for r in d.spirometry],
         "sections": [asdict(s) for s in d.sections],
         "items": [asdict(i) for i in d.items],
         "redFlags": d.red_flags,
@@ -180,21 +180,21 @@ def interpretive(doc: dict, lang: str) -> dict:
     t = doc["type"]
     if t == "spirometry":
         rows = [SpiroRow(**r) for r in doc["spirometry"]]
-        r = interpret_spirometry(rows, fields)
+        r = interpret_spirometry(rows, fields, bool(doc["redFlags"]["matched"]))
         T = data("interp_spirometry")["text"]
-        soon = r["urgency"] == "soon"
+        u = r["urgency"]
         return {
             "lines": [_t(T.get(k), lang) for k in r["keys"] if T.get(k)],
             "quoted": [],
             "specialist": None if r["pattern"] == "normal" else _t(T["specialist"], lang),
-            "next": _t(T["next_soon" if soon else "next_routine"], lang),
-            "urgency": _t(T["urgency_soon" if soon else "urgency_routine"], lang),
+            "next": _t(T[f"next_{u}"], lang),
+            "urgency": _t(T[f"urgency_{u}"], lang),
             "outcome": r,
         }
     if t == "ecg":
         sex = next((f.value for f in fields if f.key == "sex"), None)
         age = next((f.num for f in fields if f.key == "age"), None)
-        r = interpret_ecg(fields, sex, age)
+        r = interpret_ecg(fields, sex, age, bool(doc["redFlags"]["matched"]))
         T = data("interp_ecg")["text"]
         lines = [_t(T.get(k), lang) for k in r["keys"] if T.get(k)]
         if any(f.key == "printed_interpretation" and "unconfirmed" in (f.value or "").lower() for f in fields):
@@ -215,18 +215,18 @@ def interpretive(doc: dict, lang: str) -> dict:
             "lines": [_t(T.get(k), lang) for k in r["keys"] if T.get(k)],
             "quoted": r["impression"],
             "specialist": None if r["normal"] else _t(T.get(f"specialist_{r['specialist']}") or T["specialist_general"], lang),
-            "next": _t(T["next_routine" if r["urgency"] == "routine" else "next_soon"], lang),
+            "next": _t(T["next_emergency" if r["urgency"] == "emergency" else "next_routine" if r["urgency"] == "routine" else "next_soon"], lang),
             "urgency": _t(T[f"urgency_{r['urgency']}"], lang),
             "outcome": r,
         }
-    r = interpret_narrative(t, secs)
+    r = interpret_narrative(t, secs, bool(doc["redFlags"]["matched"]))
     T = data("interp_narrative")["text"]
     return {
         "lines": [_t(T.get(k), lang) for k in r["keys"] if T.get(k)],
         "quoted": r["quoted"],
         "specialist": None,
-        "next": None,
-        "urgency": _t(T["urgency_follow" if r["urgency"] == "follow" else "urgency_discuss"], lang),
+        "next": _t(T["next_emergency"], lang) if r["urgency"] == "emergency" else None,
+        "urgency": _t(T[f"urgency_{r['urgency']}"], lang),
         "outcome": r,
     }
 

@@ -74,25 +74,25 @@ export function interpretive(doc: MedDoc, lang: Lang): NonNullable<Explanation["
   if (doc.type === "spirometry") {
     const r = interpretSpirometry(doc);
     const T = SPIRO.text;
-    return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: [], specialist: r.pattern === "normal" ? null : t(T.specialist, lang), next: t(r.urgency === "soon" ? T.next_soon : T.next_routine, lang), urgency: t(r.urgency === "soon" ? T.urgency_soon : T.urgency_routine, lang), outcome: { ...r } };
+    return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: [], specialist: r.pattern === "normal" ? null : t(T.specialist, lang), next: t(T[`next_${r.urgency}`], lang), urgency: t(T[`urgency_${r.urgency}`], lang), outcome: { ...r } };
   }
   if (doc.type === "ecg") {
     const sex = (doc.fields.find((f) => f.key === "sex")?.value ?? null) as "male" | "female" | null;
     const age = doc.fields.find((f) => f.key === "age")?.num ?? null;
-    const r = interpretEcg(doc.fields, sex, age);
+    const r = interpretEcg(doc.fields, sex, age, doc.redFlags.matched.length > 0);
     const T = ECG.text;
     const lines = r.keys.map((k) => t(T[k], lang)).filter(Boolean);
     if (doc.fields.some((f) => f.key === "printed_interpretation" && /unconfirmed/i.test(f.value ?? ""))) lines.push(t(T.machine_note, lang));
-    const nx = r.urgency === "today" ? T.next_today : r.urgency === "soon" ? T.next_soon : T.next_routine;
-    const ug = r.urgency === "today" ? T.urgency_today : r.urgency === "soon" ? T.urgency_soon : T.urgency_routine;
+    const nx = T[`next_${r.urgency}`];
+    const ug = T[`urgency_${r.urgency}`];
     return { lines, quoted: [], specialist: r.flags.length ? t(T.specialist, lang) : null, next: t(nx, lang), urgency: t(ug, lang), outcome: { ...r } };
   }
   if (doc.type === "radiology") {
     const r = interpretRadiology(doc.sections, doc.title, doc.redFlags.matched.length > 0);
     const T = RAD.text;
-    return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: r.impression, specialist: r.normal ? null : t(T[`specialist_${r.specialist}`] ?? T.specialist_general, lang), next: t(r.urgency === "routine" ? T.next_routine : T.next_soon, lang), urgency: t(T[`urgency_${r.urgency}`], lang), outcome: { ...r } };
+    return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: r.impression, specialist: r.normal ? null : t(T[`specialist_${r.specialist}`] ?? T.specialist_general, lang), next: t(r.urgency === "emergency" ? T.next_emergency : r.urgency === "routine" ? T.next_routine : T.next_soon, lang), urgency: t(T[`urgency_${r.urgency}`], lang), outcome: { ...r } };
   }
-  const r = interpretNarrative(doc.type, doc.sections);
+  const r = interpretNarrative(doc.type, doc.sections, doc.redFlags.matched.length > 0);
   const T = NAR.text;
-  return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: r.quoted, specialist: null, next: null, urgency: t(r.urgency === "follow" ? T.urgency_follow : T.urgency_discuss, lang), outcome: { ...r } };
+  return { lines: r.keys.map((k) => t(T[k], lang)).filter(Boolean), quoted: r.quoted, specialist: null, next: r.urgency === "emergency" ? t(T.next_emergency, lang) : null, urgency: t(T[`urgency_${r.urgency}`], lang), outcome: { ...r } };
 }

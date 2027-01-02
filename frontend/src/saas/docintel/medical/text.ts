@@ -20,6 +20,27 @@ export function numbers(s: string): number[] {
   return out;
 }
 
+/** One printed number cell of a table row, as printed ("2.0" stays "2.0"; "<0.70", "> 60", "<=5", "≥ 90" and
+ * "less than 1.0" keep their operator). op is "<", "<=", ">", ">=" or null; a cell with an operator is a bound, not a
+ * measured number, so it is shown as printed and never used as the number (WS6, owner 2027-01-01). */
+export interface Cell {
+  text: string;
+  num: number;
+  op: "<" | "<=" | ">" | ">=" | null;
+}
+const CELL_RE = /(?<![\w.])(?:(<=|>=|≤|≥|<|>|less than|more than|greater than)\s?)?([-+]?\d+(?:\.\d+)?)(?![\w.])/gi;
+export function cells(s: string): Cell[] {
+  const out: Cell[] = [];
+  for (const m of s.matchAll(CELL_RE)) {
+    const w = (m[1] ?? "").toLowerCase();
+    const op = !w ? null : w === "≤" ? "<=" : w === "≥" ? ">=" : w === "less than" ? "<" : w === "more than" || w === "greater than" ? ">" : (w as Cell["op"]);
+    // the decimals stay as printed ("2.0"); zero padding of the whole part ("02.24", "059") is a printer's column fill
+    const n = m[2].replace(/^([-+]?)0+(?=\d)/, "$1");
+    out.push({ text: m[1] ? `${/^[<>≤≥]/.test(m[1]) ? m[1] : `${m[1]} `}${n}` : n, num: parseFloat(m[2]), op });
+  }
+  return out;
+}
+
 export function rx(src: string, flags = "i"): RegExp {
   return new RegExp(src, flags);
 }

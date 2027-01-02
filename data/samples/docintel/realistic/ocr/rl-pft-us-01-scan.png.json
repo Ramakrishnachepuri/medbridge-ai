@@ -1,0 +1,40 @@
+{
+ "image": "rl-pft-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 84,
+ "text": "UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORAT(\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPulmonary Function Test Report Seer - review\nPatient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\nHeight: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred  LLN Z-score Meas %Pred ~~ %Chg\nFVC (1) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (1) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/s) 8.10 8.60 9% 6.50 -0.30 8.30 97 2\nTest quality: FEV1 grade A, FVC grade A\nInterpretation: Normal spirometry. No significant bronchodilator response.\nElectronically signed by: Sample Physician, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nSNS \"ERIE Ig\nS NTHET) J\n/\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\n",
+   58
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   91
+  ],
+  [
+   "FVC (1) 3.95 4.10 96 3.20 -0.40 4.02 98 2\n",
+   44
+  ],
+  [
+   "FEV1 (1) 3.10 3.35 93 2.60 -0.60 3.18 95 3\n",
+   63
+  ],
+  [
+   "FEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\n",
+   76
+  ],
+  [
+   "PEF (L/s) 8.10 8.60 9% 6.50 -0.30 8.30 97 2\n",
+   85
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   86
+  ]
+ ]
+}

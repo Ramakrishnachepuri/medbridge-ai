@@ -1,0 +1,12 @@
+{
+ "image": "rl-rad-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 38,
+ "text": "- SAMPLE omeNoSTS & |\\MAGING CENTRE (NABH ACCREDITED” B\nSaat ver pl nes i\nHs J 7 gia\n",
+ "numberLineConfidence": [
+  [
+   "Hs J 7 gia\n",
+   68
+  ]
+ ]
+}
