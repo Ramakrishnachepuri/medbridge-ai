@@ -1,5 +1,6 @@
 // M7: one date and time style everywhere (M7-IA-SPEC.md ground rules): "Mon 14 Dec, 1:30 pm" in
 // India time, dates as "Mon 14 Dec" (with the year when it is not this year). No seconds, no ISO dates.
+import { ageYearsUnchecked } from "./age";
 import { CLINIC_TZ, dayIn } from "./zone";
 
 const IST = CLINIC_TZ;
@@ -34,13 +35,10 @@ export function dayKey(iso: string | Date): string {
   return dayIn(iso, IST);
 }
 
-/** Age in whole years from a date of birth ("1958-03-14"). */
+/** Age in whole years from a date of birth ("1958-03-14"), counted on the India day like the database (shell/age.ts). */
 export function ageOf(dob: string | null, now = new Date()): number | null {
   if (!dob || !/^\d{4}-\d{2}-\d{2}/.test(dob)) return null;
-  const [y, m, d] = dob.slice(0, 10).split("-").map(Number);
-  let a = now.getFullYear() - y;
-  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) a -= 1;
-  return a;
+  return ageYearsUnchecked(dob.slice(0, 10), now);
 }
 
 export const MODE_WORD: Readonly<Record<string, string>> = Object.freeze({ video: "Video", audio: "Phone call", text: "Chat", in_person: "In clinic", in_clinic: "In clinic" });
