@@ -1,0 +1,740 @@
+{
+ "note": "Synthetic ground truth for the WS6 corpus (scripts/docintel/make_corpus.py). Invented data.",
+ "docs": {
+  "pft-in-01": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pred": 3.8,
+     "lln": 3.05,
+     "pre": 2.24,
+     "pctPred": 59,
+     "post": 2.31,
+     "pctPredPost": 61,
+     "pctChg": 3
+    },
+    "fev1": {
+     "pred": 3.1,
+     "lln": 2.45,
+     "pre": 1.38,
+     "pctPred": 45,
+     "post": 1.52,
+     "pctPredPost": 49,
+     "pctChg": 10
+    },
+    "fev1_fvc": {
+     "pred": 82,
+     "lln": 70,
+     "pre": 62,
+     "pctPred": 76,
+     "post": 66,
+     "pctPredPost": 80,
+     "pctChg": 6
+    },
+    "pef": {
+     "pred": 7.9,
+     "lln": 5.6,
+     "pre": 3.9,
+     "pctPred": 49,
+     "post": 4.3,
+     "pctPredPost": 54,
+     "pctChg": 10
+    },
+    "fef2575": {
+     "pred": 3.4,
+     "lln": 2.0,
+     "pre": 0.9,
+     "pctPred": 26,
+     "post": 1.1,
+     "pctPredPost": 32,
+     "pctChg": 22
+    }
+   },
+   "fields": {
+    "quality_grade": "A",
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Moderate obstructive airway disease with reduced FVC. Partial reversibility."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "mixed"
+   },
+   "images": [
+    "pft-in-01.png",
+    "pft-in-01-angled.png",
+    "pft-in-01-lowq.jpg"
+   ]
+  },
+  "pft-in-02": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pred": 3.6,
+     "lln": 2.85,
+     "pre": 3.5,
+     "pctPred": 97,
+     "post": 3.55,
+     "pctPredPost": 99,
+     "pctChg": 1
+    },
+    "fev1": {
+     "pred": 2.95,
+     "lln": 2.3,
+     "pre": 2.9,
+     "pctPred": 98,
+     "post": 2.95,
+     "pctPredPost": 100,
+     "pctChg": 2
+    },
+    "fev1_fvc": {
+     "pred": 82,
+     "lln": 70,
+     "pre": 83,
+     "pctPred": 101,
+     "post": 83,
+     "pctPredPost": 101,
+     "pctChg": 0
+    },
+    "pef": {
+     "pred": 7.5,
+     "lln": 5.3,
+     "pre": 7.4,
+     "pctPred": 99,
+     "post": 7.6,
+     "pctPredPost": 101,
+     "pctChg": 3
+    },
+    "fef2575": {
+     "pred": 3.2,
+     "lln": 1.9,
+     "pre": 3.1,
+     "pctPred": 97,
+     "post": 3.2,
+     "pctPredPost": 100,
+     "pctChg": 3
+    }
+   },
+   "fields": {
+    "quality_grade": "B",
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Normal spirometry."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "normal"
+   },
+   "images": [
+    "pft-in-02.png",
+    "pft-in-02-angled.png",
+    "pft-in-02-lowq.jpg"
+   ]
+  },
+  "pft-in-03": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pred": 3.7,
+     "lln": 2.95,
+     "pre": 2.4,
+     "pctPred": 65
+    },
+    "fev1": {
+     "pred": 3.05,
+     "lln": 2.4,
+     "pre": 2.05,
+     "pctPred": 67
+    },
+    "fev1_fvc": {
+     "pred": 82,
+     "lln": 70,
+     "pre": 85,
+     "pctPred": 104
+    },
+    "pef": {
+     "pred": 7.6,
+     "lln": 5.4,
+     "pre": 6.0,
+     "pctPred": 79
+    },
+    "fef2575": {
+     "pred": 3.3,
+     "lln": 1.9,
+     "pre": 2.6,
+     "pctPred": 79
+    }
+   },
+   "fields": {
+    "quality_grade": "D",
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Reduced FVC with normal ratio, suggestive of restriction. Suggest lung volumes."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "possible_restriction"
+   },
+   "images": [
+    "pft-in-03.png",
+    "pft-in-03-angled.png",
+    "pft-in-03-lowq.jpg"
+   ]
+  },
+  "pft-us-01": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pre": 3.1,
+     "pred": 3.3,
+     "pctPred": 94,
+     "lln": 2.55,
+     "z": -0.7,
+     "post": 3.18,
+     "pctPredPost": 96,
+     "pctChg": 3
+    },
+    "fev1": {
+     "pre": 1.85,
+     "pred": 2.7,
+     "pctPred": 69,
+     "lln": 2.05,
+     "z": -2.9,
+     "post": 2.25,
+     "pctPredPost": 83,
+     "pctChg": 22
+    },
+    "fev1_fvc": {
+     "pre": 60,
+     "pred": 81,
+     "pctPred": 74,
+     "lln": 70,
+     "z": -2.6,
+     "post": 71,
+     "pctPredPost": 88,
+     "pctChg": 18
+    },
+    "pef": {
+     "pre": 4.1,
+     "pred": 6.4,
+     "pctPred": 64,
+     "lln": 4.6,
+     "z": -2.3,
+     "post": 4.9,
+     "pctPredPost": 77,
+     "pctChg": 20
+    }
+   },
+   "fields": {
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Moderate airflow obstruction with a significant bronchodilator response."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "obstruction",
+    "severity": "moderate",
+    "bdr": "positive"
+   },
+   "images": [
+    "pft-us-01.png"
+   ]
+  },
+  "pft-us-02": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pre": 3.25,
+     "pred": 3.3,
+     "pctPred": 98,
+     "lln": 2.55,
+     "z": -0.15,
+     "post": 3.28,
+     "pctPredPost": 99,
+     "pctChg": 1
+    },
+    "fev1": {
+     "pre": 2.65,
+     "pred": 2.7,
+     "pctPred": 98,
+     "lln": 2.05,
+     "z": -0.2,
+     "post": 2.7,
+     "pctPredPost": 100,
+     "pctChg": 2
+    },
+    "fev1_fvc": {
+     "pre": 82,
+     "pred": 81,
+     "pctPred": 101,
+     "lln": 70,
+     "z": 0.1,
+     "post": 82,
+     "pctPredPost": 101,
+     "pctChg": 0
+    },
+    "pef": {
+     "pre": 6.2,
+     "pred": 6.4,
+     "pctPred": 97,
+     "lln": 4.6,
+     "z": -0.2,
+     "post": 6.3,
+     "pctPredPost": 98,
+     "pctChg": 2
+    }
+   },
+   "fields": {
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Normal spirometry. No significant bronchodilator response."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "normal",
+    "severity": null,
+    "bdr": "negative"
+   },
+   "images": [
+    "pft-us-02.png"
+   ]
+  },
+  "pft-in-04": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pred": 3.4,
+     "pre": 2.9,
+     "pctPred": 85
+    },
+    "fev1": {
+     "pred": 2.85,
+     "pre": 2.1,
+     "pctPred": 74
+    },
+    "fev1_fvc": {
+     "pred": 82,
+     "pre": 72,
+     "pctPred": 88
+    },
+    "pef": {
+     "pred": 6.5,
+     "pre": 5.1,
+     "pctPred": 78
+    }
+   },
+   "fields": {
+    "printed_interpretation": "Mild obstructive defect. Correlate clinically."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "not_classified"
+   },
+   "images": [
+    "pft-in-04.png"
+   ]
+  },
+  "ecg-ge-01": {
+   "type": "ecg",
+   "fields": {
+    "hr": 72,
+    "pr": 156,
+    "qrs": 92,
+    "qt": 380,
+    "qtc": 416,
+    "axis": 62,
+    "qtc_formula": "Bazett"
+   },
+   "red_flag": false,
+   "interp": {
+    "flags": []
+   },
+   "images": [
+    "ecg-ge-01.png",
+    "ecg-ge-01-angled.png"
+   ]
+  },
+  "ecg-ge-02": {
+   "type": "ecg",
+   "fields": {
+    "hr": 88,
+    "pr": 220,
+    "qrs": 128,
+    "qt": 447,
+    "qtc": 508,
+    "axis": -45,
+    "qtc_formula": "Fridericia"
+   },
+   "red_flag": false,
+   "interp": {
+    "flags": [
+     "pr_long",
+     "qrs_wide",
+     "qtc_marked",
+     "axis_left"
+    ]
+   },
+   "images": [
+    "ecg-ge-02.png",
+    "ecg-ge-02-angled.png"
+   ]
+  },
+  "ecg-ge-03": {
+   "type": "ecg",
+   "fields": {
+    "hr": 96,
+    "pr": 160,
+    "qrs": 98,
+    "qt": 360,
+    "qtc": 455,
+    "axis": 30,
+    "qtc_formula": "Bazett"
+   },
+   "red_flag": true,
+   "interp": {
+    "flags": [
+     "qtc_long"
+    ]
+   },
+   "images": [
+    "ecg-ge-03.png",
+    "ecg-ge-03-angled.png"
+   ]
+  },
+  "ecg-ph-01": {
+   "type": "ecg",
+   "fields": {
+    "hr": 46,
+    "pr": 172,
+    "qrs": 104,
+    "qt": 440,
+    "qtc": 400,
+    "axis": 95,
+    "qtc_formula": "Bazett"
+   },
+   "red_flag": false,
+   "interp": {
+    "flags": [
+     "hr_low",
+     "axis_right"
+    ]
+   },
+   "images": [
+    "ecg-ph-01.png"
+   ]
+  },
+  "ecg-in-01": {
+   "type": "ecg",
+   "fields": {
+    "hr": 112,
+    "pr": 148,
+    "qrs": 88,
+    "qt": 330,
+    "qtc": 452,
+    "axis": 70,
+    "qtc_formula": null
+   },
+   "red_flag": false,
+   "interp": {
+    "flags": [
+     "hr_high"
+    ]
+   },
+   "images": [
+    "ecg-in-01.png",
+    "ecg-in-01-lowq.jpg"
+   ]
+  },
+  "rad-xr-01": {
+   "type": "radiology",
+   "modality": "X-ray",
+   "sections": {
+    "clinical_history": "Cough for two weeks.",
+    "technique": "Single frontal view of the che",
+    "findings": "Both lung fields are clear. No",
+    "impression": "Normal study."
+   },
+   "red_flag": false,
+   "interp": {
+    "normal": true
+   },
+   "images": [
+    "rad-xr-01.png",
+    "rad-xr-01-angled.png",
+    "rad-xr-01-lowq.jpg"
+   ]
+  },
+  "rad-xr-02": {
+   "type": "radiology",
+   "modality": "X-ray",
+   "sections": {
+    "clinical_history": "Sudden breathlessness after a ",
+    "technique": "Single frontal view.",
+    "findings": "Large right sided pneumothorax",
+    "impression": "Large right pneumothorax with "
+   },
+   "red_flag": true,
+   "interp": {
+    "normal": false
+   },
+   "images": [
+    "rad-xr-02.png"
+   ]
+  },
+  "rad-ct-01": {
+   "type": "radiology",
+   "modality": "CT",
+   "sections": {
+    "clinical_history": "Headache, giddiness.",
+    "technique": "Non contrast axial sections of",
+    "findings": "No intracranial haemorrhage. N",
+    "impression": "Chronic lacunar infarct in the"
+   },
+   "red_flag": false,
+   "interp": {
+    "normal": false
+   },
+   "images": [
+    "rad-ct-01.png"
+   ]
+  },
+  "rad-us-01": {
+   "type": "radiology",
+   "modality": "Ultrasound",
+   "sections": {
+    "clinical_history": "Abdominal discomfort.",
+    "findings": "Liver is normal in size with d",
+    "impression": "Grade I fatty liver."
+   },
+   "red_flag": false,
+   "interp": {
+    "normal": false
+   },
+   "images": [
+    "rad-us-01.png"
+   ]
+  },
+  "rad-mri-01": {
+   "type": "radiology",
+   "modality": "MRI",
+   "sections": {
+    "clinical_history": "Knee pain after sports injury.",
+    "technique": "Multiplanar multisequence MRI ",
+    "findings": "Complete tear of the anterior ",
+    "impression": "Complete ACL tear."
+   },
+   "red_flag": false,
+   "interp": {
+    "normal": false
+   },
+   "images": [
+    "rad-mri-01.png"
+   ]
+  },
+  "rad-ct-us-02": {
+   "type": "radiology",
+   "modality": "CT",
+   "sections": {
+    "clinical_history": "Chronic cough, former smoker.",
+    "technique": "Helical CT of the chest after ",
+    "findings": "There is a 9 mm solid nodule i",
+    "impression": "9 mm solid right upper lobe no"
+   },
+   "red_flag": false,
+   "interp": {
+    "normal": false
+   },
+   "images": [
+    "rad-ct-us-02.png"
+   ]
+  },
+  "dis-in-01": {
+   "type": "discharge_summary",
+   "fields": {
+    "admission_date": "20/11/2026",
+    "discharge_date": "25/11/2026"
+   },
+   "sections": {
+    "diagnoses": "1. Acute inferior wall",
+    "procedures": "Coronary angiography",
+    "discharge_medications": "1. Tab Aspirin",
+    "follow_up": "Review in cardiology"
+   },
+   "items": [
+    {
+     "name": "Aspirin",
+     "strength": "75 mg",
+     "frequency": "0-1-0"
+    },
+    {
+     "name": "Clopidogrel",
+     "strength": "75 mg",
+     "frequency": "0-1-0"
+    },
+    {
+     "name": "Atorvastatin",
+     "strength": "40 mg",
+     "frequency": "0-0-1"
+    },
+    {
+     "name": "Metoprolol",
+     "strength": "25 mg",
+     "frequency": "1-0-1"
+    },
+    {
+     "name": "Metformin",
+     "strength": "500 mg",
+     "frequency": "1-0-1"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "dis-in-01.png"
+   ]
+  },
+  "dis-us-01": {
+   "type": "discharge_summary",
+   "fields": {
+    "admission_date": "11/03/2026",
+    "discharge_date": "11/06/2026"
+   },
+   "sections": {
+    "diagnoses": "Community acquired",
+    "discharge_medications": "Amoxicillin",
+    "follow_up": "Primary care"
+   },
+   "items": [
+    {
+     "name": "Amoxicillin-clavulanate",
+     "strength": "875 mg",
+     "frequency": "twice daily"
+    },
+    {
+     "name": "Tiotropium",
+     "strength": "18 mcg",
+     "frequency": "once daily"
+    }
+   ],
+   "red_flag": false,
+   "images": []
+  },
+  "path-in-01": {
+   "type": "pathology",
+   "sections": {
+    "specimen": "Core needle biopsy",
+    "gross": "Received two",
+    "microscopy": "Sections show",
+    "pathology_diagnosis": "Invasive ductal carcinoma"
+   },
+   "fields": {
+    "grade_stage": "grade 2"
+   },
+   "red_flag": false,
+   "images": [
+    "path-in-01.png"
+   ]
+  },
+  "path-us-01": {
+   "type": "pathology",
+   "sections": {
+    "specimen": "Prostate",
+    "pathology_diagnosis": "Prostatic adenocarcinoma"
+   },
+   "fields": {
+    "grade_stage": "Gleason"
+   },
+   "red_flag": false,
+   "images": []
+  },
+  "rx-in-01": {
+   "type": "prescription",
+   "items": [
+    {
+     "name": "Azithromycin",
+     "strength": "500 mg",
+     "frequency": "1-0-0"
+    },
+    {
+     "name": "Paracetamol",
+     "strength": "650 mg",
+     "frequency": "1-1-1"
+    },
+    {
+     "name": "Ambroxol",
+     "strength": "15 mg/5 ml",
+     "frequency": "TDS"
+    },
+    {
+     "name": "Omeprazole",
+     "strength": "20 mg",
+     "frequency": "1-0-0"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rx-in-01.png",
+    "rx-in-01-angled.png"
+   ]
+  },
+  "rx-us-01": {
+   "type": "prescription",
+   "items": [
+    {
+     "name": "Amoxicillin",
+     "strength": "500 mg",
+     "frequency": "three times daily"
+    },
+    {
+     "name": "Lisinopril",
+     "strength": "10 mg",
+     "frequency": "once daily"
+    }
+   ],
+   "red_flag": false,
+   "images": []
+  },
+  "rx-hand-01": {
+   "type": "prescription",
+   "handwritten": true,
+   "items": [
+    {
+     "name": "Amlodipine",
+     "strength": "5 mg",
+     "frequency": "1-0-0"
+    },
+    {
+     "name": "Telmisartan",
+     "strength": "40 mg",
+     "frequency": "0-0-1"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rx-hand-01.png"
+   ]
+  },
+  "pack-in-01": {
+   "type": "medicine_package",
+   "confirm": {
+    "brand": "PARASAMPLE 500"
+   },
+   "fields": {
+    "composition": "Paracetamol IP 500 mg",
+    "batch": "SYN2601",
+    "mfg_date": "JAN 2026",
+    "exp_date": "DEC 2028",
+    "mrp": "25.00"
+   },
+   "red_flag": false,
+   "images": [
+    "pack-in-01.png",
+    "pack-in-01-angled.png"
+   ]
+  },
+  "other-ref-01": {
+   "type": "other_medical",
+   "red_flag": false,
+   "images": []
+  },
+  "lab-in-01": {
+   "type": "lab",
+   "red_flag": false,
+   "images": []
+  }
+ }
+}

@@ -1,0 +1,230 @@
+{
+ "image": "rl-lab-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 44,
+ "text": "@) SAMPLE DIAGNOSTICS PVT LTD (NABL Ac REDIT\nFt 12: Cram Rot, Mpderstd 300000. okc0mnngy PL discuss\nPts Mare Someta wwe: srmesaie |\npompano Reg Owt 141372026 0m 10 ¢\nRet By Or P Example Rep Date : 141272026 14:38 4\nDEPARTMENT OF BIOCHEM TRY AND HAEMATOLOGY y\nole. iii Tig to ological ters sarod |\nct re TR novia rotometry\nHMOL4 Motel Leucocyte Count 12400 Kumm 4000 - 11000 rpedance\nHMO20 Platelet Count 20 Makhcumen 15-41 mpedance\nBCOI1 Serum Creatinine 190 \" my 0r0-1.% Ld\nfeign, so hy pi\npric py foe os Nebicimetry\n[a ve os 0-100 cu\npesmi Le “0.58 ne\nTTHETC TEST DOCUMENT vated dt seo ss ; \\\n7 re\" /\\. 73 alFIED \\\n~ 2 VERIFY }\n",
+ "numberLineConfidence": [
+  [
+   "Ft 12: Cram Rot, Mpderstd 300000. okc0mnngy PL discuss\n",
+   0
+  ],
+  [
+   "pompano Reg Owt 141372026 0m 10 ¢\n",
+   24
+  ],
+  [
+   "Ret By Or P Example Rep Date : 141272026 14:38 4\n",
+   61
+  ],
+  [
+   "HMOL4 Motel Leucocyte Count 12400 Kumm 4000 - 11000 rpedance\n",
+   0
+  ],
+  [
+   "HMO20 Platelet Count 20 Makhcumen 15-41 mpedance\n",
+   68
+  ],
+  [
+   "BCOI1 Serum Creatinine 190 \" my 0r0-1.% Ld\n",
+   0
+  ],
+  [
+   "[a ve os 0-100 cu\n",
+   34
+  ],
+  [
+   "pesmi Le “0.58 ne\n",
+   23
+  ],
+  [
+   "7 re\" /\\. 73 alFIED \\\n",
+   29
+  ],
+  [
+   "~ 2 VERIFY }\n",
+   5
+  ]
+ ],
+ "numberWords": [
+  [
+   "Ft 12: Cram Rot, Mpderstd 300000. okc0mnngy PL discuss\n",
+   [
+    [
+     "12:",
+     70
+    ],
+    [
+     "300000.",
+     25
+    ],
+    [
+     "okc0mnngy",
+     0
+    ]
+   ]
+  ],
+  [
+   "pompano Reg Owt 141372026 0m 10 ¢\n",
+   [
+    [
+     "141372026",
+     47
+    ],
+    [
+     "0m",
+     24
+    ],
+    [
+     "10",
+     86
+    ]
+   ]
+  ],
+  [
+   "Ret By Or P Example Rep Date : 141272026 14:38 4\n",
+   [
+    [
+     "141272026",
+     61
+    ],
+    [
+     "14:38",
+     62
+    ],
+    [
+     "4",
+     66
+    ]
+   ]
+  ],
+  [
+   "HMOL4 Motel Leucocyte Count 12400 Kumm 4000 - 11000 rpedance\n",
+   [
+    [
+     "HMOL4",
+     0
+    ],
+    [
+     "12400",
+     44
+    ],
+    [
+     "4000",
+     88
+    ],
+    [
+     "11000",
+     95
+    ]
+   ]
+  ],
+  [
+   "HMO20 Platelet Count 20 Makhcumen 15-41 mpedance\n",
+   [
+    [
+     "HMO20",
+     69
+    ],
+    [
+     "20",
+     94
+    ],
+    [
+     "15-41",
+     68
+    ]
+   ]
+  ],
+  [
+   "BCOI1 Serum Creatinine 190 \" my 0r0-1.% Ld\n",
+   [
+    [
+     "BCOI1",
+     0
+    ],
+    [
+     "190",
+     40
+    ],
+    [
+     "0r0-1.%",
+     19
+    ]
+   ]
+  ],
+  [
+   "[a ve os 0-100 cu\n",
+   [
+    [
+     "0-100",
+     34
+    ]
+   ]
+  ],
+  [
+   "pesmi Le “0.58 ne\n",
+   [
+    [
+     "“0.58",
+     23
+    ]
+   ]
+  ],
+  [
+   "7 re\" /\\. 73 alFIED \\\n",
+   [
+    [
+     "7",
+     29
+    ],
+    [
+     "73",
+     66
+    ]
+   ]
+  ],
+  [
+   "~ 2 VERIFY }\n",
+   [
+    [
+     "2",
+     5
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "@) SAMPLE DIAGNOSTICS PVT LTD (NABL Ac REDIT\n",
+   89
+  ],
+  [
+   "Pts Mare Someta wwe: srmesaie |\n",
+   15
+  ],
+  [
+   "DEPARTMENT OF BIOCHEM TRY AND HAEMATOLOGY y\n",
+   77
+  ],
+  [
+   "ole. iii Tig to ological ters sarod |\n",
+   21
+  ],
+  [
+   "ct re TR novia rotometry\n",
+   18
+  ],
+  [
+   "feign, so hy pi\n",
+   21
+  ],
+  [
+   "pric py foe os Nebicimetry\n",
+   40
+  ],
+  [
+   "TTHETC TEST DOCUMENT vated dt seo ss ; \\\n",
+   53
+  ]
+ ]
+}

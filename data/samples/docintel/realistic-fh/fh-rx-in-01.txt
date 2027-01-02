@@ -1,0 +1,13 @@
+Dr. U. Example, MBBS, MD   Reg. No. 00000 (SYNTHETIC)
+SAMPLE CITY CLINIC, BENGALURU
+Name: Sample Person   Age: 33   Date: 10/12/2026
+Diagnosis: Acute gastroenteritis
+
+Rx
+1. Tab Ondansetron 4 mg 1-0-1 x 3 days before food
+2. Cap Racecadotril 100 mg 1-1-1 x 3 days
+3. Tab Pantoprazole 40 mg 1-0-0 before food x 5 days
+
+Advice: ORS after every loose stool. Review if blood in stool.
+Signature
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

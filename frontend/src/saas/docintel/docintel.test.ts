@@ -113,3 +113,16 @@ describe("client", () => {
     expect(headers).toEqual({ "Idempotency-Key": "k-12345678" });
   });
 });
+
+describe("document type names (WS4 handoff)", () => {
+  it("every known type has Telugu and Hindi words, English keeps the server label, an unknown type keeps it too", async () => {
+    const { DOC_TYPE_NAMES, docTypeName } = await import("./text");
+    for (const [k, v] of Object.entries(DOC_TYPE_NAMES)) {
+      expect(v.te && v.hi && v.te !== v.en && v.hi !== v.en, k).toBeTruthy();
+      expect(`${v.te}${v.hi}`).not.toMatch(/[\u2013\u2014]/);
+    }
+    expect(docTypeName("blood_test", "blood test report", "hi")).toBe("ख़ून की जाँच की रिपोर्ट");
+    expect(docTypeName("blood_test", "blood test report", "en")).toBe("blood test report");
+    expect(docTypeName("other", "Sleep study", "te")).toBe("Sleep study");
+  });
+});

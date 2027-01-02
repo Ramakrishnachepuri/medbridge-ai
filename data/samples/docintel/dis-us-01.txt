@@ -1,0 +1,24 @@
+SAMPLE COMMUNITY HOSPITAL (SYNTHETIC)
+Discharge Summary
+Patient: DOE, SAMPLE   MRN 000456   Attending: Sample Hospitalist, MD
+Admission Date: 11/03/2026   Discharge Date: 11/06/2026
+
+Discharge Diagnoses:
+Community acquired pneumonia, right lower lobe
+Chronic obstructive pulmonary disease
+
+Procedures: None
+
+Hospital Course:
+Treated with IV antibiotics, transitioned to oral therapy. Oxygen weaned to room air.
+
+Discharge Medications:
+Amoxicillin-clavulanate 875 mg tablet
+Sig: Take 1 tablet by mouth twice daily for 5 days
+Tiotropium 18 mcg inhaler
+Sig: Inhale contents of 1 capsule once daily
+
+Follow-up:
+Primary care physician in 1 week. Repeat chest X-ray in 6 weeks.
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

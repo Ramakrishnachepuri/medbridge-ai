@@ -1,0 +1,3746 @@
+{
+ "note": "Device engine output on the WS6 corpus (scripts/docintel/golden.ts); the server port must match.",
+ "docs": {
+  "dis-in-01.txt": {
+   "type": "discharge_summary",
+   "fields": [
+    [
+     "admission_date",
+     "20/11/2026",
+     "read"
+    ],
+    [
+     "discharge_date",
+     "25/11/2026",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [
+    [
+     "diagnoses",
+     "1. Acute inferior wall myocardial infarction (treated)\n2. Type 2 diabetes mellitus\n3. Hypertension"
+    ],
+    [
+     "procedures",
+     "Coronary angiography and PTCA with stent to RCA on 20/11/2026"
+    ],
+    [
+     "hospital_course",
+     "Patient was taken up for primary PCI. Post procedure course was uneventful."
+    ],
+    [
+     "condition_at_discharge",
+     "Stable, ambulant."
+    ],
+    [
+     "discharge_medications",
+     "1. Tab Aspirin 75 mg 0-1-0 after food\n2. Tab Clopidogrel 75 mg 0-1-0 after food\n3. Tab Atorvastatin 40 mg 0-0-1\n4. Tab Metoprolol 25 mg 1-0-1\n5. Tab Metformin 500 mg 1-0-1 after food"
+    ],
+    [
+     "follow_up",
+     "Review in cardiology OPD after 1 week with reports. Return to emergency if chest pain recurs."
+    ]
+   ],
+   "items": [
+    [
+     "Aspirin",
+     "75 mg",
+     "0-1-0",
+     null,
+     "read"
+    ],
+    [
+     "Clopidogrel",
+     "75 mg",
+     "0-1-0",
+     null,
+     "read"
+    ],
+    [
+     "Atorvastatin",
+     "40 mg",
+     "0-0-1",
+     null,
+     "read"
+    ],
+    [
+     "Metoprolol",
+     "25 mg",
+     "1-0-1",
+     null,
+     "read"
+    ],
+    [
+     "Metformin",
+     "500 mg",
+     "1-0-1",
+     null,
+     "read"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "dis-us-01.txt": {
+   "type": "discharge_summary",
+   "fields": [
+    [
+     "admission_date",
+     "11/03/2026",
+     "read"
+    ],
+    [
+     "discharge_date",
+     "11/06/2026",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [
+    [
+     "diagnoses",
+     "Community acquired pneumonia, right lower lobe\nChronic obstructive pulmonary disease"
+    ],
+    [
+     "procedures",
+     "None"
+    ],
+    [
+     "hospital_course",
+     "Treated with IV antibiotics, transitioned to oral therapy. Oxygen weaned to room air."
+    ],
+    [
+     "discharge_medications",
+     "Amoxicillin-clavulanate 875 mg tablet\nSig: Take 1 tablet by mouth twice daily for 5 days\nTiotropium 18 mcg inhaler\nSig: Inhale contents of 1 capsule once daily"
+    ],
+    [
+     "follow_up",
+     "Primary care physician in 1 week. Repeat chest X-ray in 6 weeks."
+    ]
+   ],
+   "items": [
+    [
+     "Amoxicillin-clavulanate",
+     "875 mg",
+     "twice daily",
+     "for 5 days",
+     "read"
+    ],
+    [
+     "Tiotropium",
+     "18 mcg",
+     "once daily",
+     null,
+     "read"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ecg-ge-01.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "72",
+     "read"
+    ],
+    [
+     "pr",
+     "156",
+     "read"
+    ],
+    [
+     "qrs",
+     "92",
+     "read"
+    ],
+    [
+     "qt",
+     "380",
+     "read"
+    ],
+    [
+     "qtc",
+     "416",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "62",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Normal sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal sinus rhythm | Normal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "45",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ecg-ge-02.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "88",
+     "read"
+    ],
+    [
+     "pr",
+     "220",
+     "read"
+    ],
+    [
+     "qrs",
+     "128",
+     "read"
+    ],
+    [
+     "qt",
+     "447",
+     "read"
+    ],
+    [
+     "qtc",
+     "508",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Fridericia",
+     "read"
+    ],
+    [
+     "axis",
+     "-45",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus rhythm with 1st degree A-V block | Left bundle branch block | Left axis deviation | Abnormal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ],
+    [
+     "age",
+     "71",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ecg-ge-03.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "96",
+     "read"
+    ],
+    [
+     "pr",
+     "160",
+     "read"
+    ],
+    [
+     "qrs",
+     "98",
+     "read"
+    ],
+    [
+     "qt",
+     "360",
+     "read"
+    ],
+    [
+     "qtc",
+     "455",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "30",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus rhythm | ST elevation consider anterior injury or acute infarct | ** ** ** ** * ACUTE MI / STEMI * ** ** ** ** | Abnormal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "58",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [
+    "acute infarct",
+    "st elevation",
+    "acute mi",
+    "stemi"
+   ],
+   "handwritten": false,
+   "modality": null
+  },
+  "ecg-in-01.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "112",
+     "read"
+    ],
+    [
+     "pr",
+     "148",
+     "read"
+    ],
+    [
+     "qrs",
+     "88",
+     "read"
+    ],
+    [
+     "qt",
+     "330",
+     "read"
+    ],
+    [
+     "qtc",
+     "452",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     null,
+     "missing"
+    ],
+    [
+     "axis",
+     "70",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus tachycardia",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus tachycardia. Nonspecific ST-T changes. No ST elevation.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ],
+    [
+     "age",
+     "62",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ecg-ph-01.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "46",
+     "read"
+    ],
+    [
+     "pr",
+     "172",
+     "read"
+    ],
+    [
+     "qrs",
+     "104",
+     "read"
+    ],
+    [
+     "qt",
+     "440",
+     "read"
+    ],
+    [
+     "qtc",
+     "400",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "95",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus bradycardia",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus bradycardia | Right axis deviation | Borderline ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "34",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "lab-in-01.txt": {
+   "type": "lab",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "other-ref-01.txt": {
+   "type": "other_medical",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "section",
+     ""
+    ],
+    [
+     "section",
+     "To: Dr. N. Example, Physiotherapy\nRe: Sample Person, 47 years\nThank you for seeing this person who has had lower back pain for six weeks after lifting.\nNeurological examination is normal. Kindly advise exercises and posture correction.\nRegards,\nDr. O. Example\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pack-in-01.txt": {
+   "type": "medicine_package",
+   "fields": [
+    [
+     "brand",
+     "PARASAMPLE 500",
+     "uncertain"
+    ],
+    [
+     "composition",
+     "Paracetamol IP 500 mg",
+     "read"
+    ],
+    [
+     "batch",
+     "SYN2601",
+     "read"
+    ],
+    [
+     "mfg_date",
+     "JAN 2026",
+     "read"
+    ],
+    [
+     "exp_date",
+     "DEC 2028",
+     "read"
+    ],
+    [
+     "mrp",
+     "25.00",
+     "read"
+    ],
+    [
+     "manufacturer",
+     "Sample Pharma Ltd., Hyderabad (SYNTHETIC)",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "path-in-01.txt": {
+   "type": "pathology",
+   "fields": [
+    [
+     "grade_stage",
+     "Invasive ductal carcinoma, left breast, Nottingham grade 2.",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [
+    [
+     "specimen",
+     "Core needle biopsy, left breast, 2 cores"
+    ],
+    [
+     "gross",
+     "Received two grey white linear cores measuring 1.2 cm and 1.0 cm."
+    ],
+    [
+     "microscopy",
+     "Sections show infiltrating ducts and nests of atypical cells with moderate pleomorphism."
+    ],
+    [
+     "pathology_diagnosis",
+     "Invasive ductal carcinoma, left breast, Nottingham grade 2."
+    ],
+    [
+     "ihc",
+     "ER positive, PR positive, HER2 equivocal (2+), advised FISH."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "path-us-01.txt": {
+   "type": "pathology",
+   "fields": [
+    [
+     "grade_stage",
+     "Prostatic adenocarcinoma, Gleason score 3+4=7 (Grade Group 2), involving 3 of 12 cores.",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [
+    [
+     "specimen",
+     "Prostate, needle biopsies (12 cores)"
+    ],
+    [
+     "pathology_diagnosis",
+     "Prostatic adenocarcinoma, Gleason score 3+4=7 (Grade Group 2), involving 3 of 12 cores."
+    ],
+    [
+     "microscopy",
+     "Small crowded glands with prominent nucleoli."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pft-in-01.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Moderate obstructive airway disease with reduced FVC. Partial reversibility.",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 3.05,
+      "pctChg": 3,
+      "pctPred": 59,
+      "pctPredPost": 61,
+      "post": 2.31,
+      "pre": 2.24,
+      "pred": 3.8
+     },
+     {
+      "lln": "3.05",
+      "pctChg": "3",
+      "pctPred": "59",
+      "pctPredPost": "61",
+      "post": "2.31",
+      "pre": "2.24",
+      "pred": "3.80"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.45,
+      "pctChg": 10,
+      "pctPred": 45,
+      "pctPredPost": 49,
+      "post": 1.52,
+      "pre": 1.38,
+      "pred": 3.1
+     },
+     {
+      "lln": "2.45",
+      "pctChg": "10",
+      "pctPred": "45",
+      "pctPredPost": "49",
+      "post": "1.52",
+      "pre": "1.38",
+      "pred": "3.10"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 6,
+      "pctPred": 76,
+      "pctPredPost": 80,
+      "post": 66,
+      "pre": 62,
+      "pred": 82
+     },
+     {
+      "lln": "70",
+      "pctChg": "6",
+      "pctPred": "76",
+      "pctPredPost": "80",
+      "post": "66",
+      "pre": "62",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 5.6,
+      "pctChg": 10,
+      "pctPred": 49,
+      "pctPredPost": 54,
+      "post": 4.3,
+      "pre": 3.9,
+      "pred": 7.9
+     },
+     {
+      "lln": "5.60",
+      "pctChg": "10",
+      "pctPred": "49",
+      "pctPredPost": "54",
+      "post": "4.30",
+      "pre": "3.90",
+      "pred": "7.90"
+     }
+    ],
+    [
+     "fef2575",
+     "read",
+     null,
+     {
+      "lln": 2,
+      "pctChg": 22,
+      "pctPred": 26,
+      "pctPredPost": 32,
+      "post": 1.1,
+      "pre": 0.9,
+      "pred": 3.4
+     },
+     {
+      "lln": "2.00",
+      "pctChg": "22",
+      "pctPred": "26",
+      "pctPredPost": "32",
+      "post": "1.10",
+      "pre": "0.90",
+      "pred": "3.40"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pft-in-02.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "B",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal spirometry.",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 2.85,
+      "pctChg": 1,
+      "pctPred": 97,
+      "pctPredPost": 99,
+      "post": 3.55,
+      "pre": 3.5,
+      "pred": 3.6
+     },
+     {
+      "lln": "2.85",
+      "pctChg": "1",
+      "pctPred": "97",
+      "pctPredPost": "99",
+      "post": "3.55",
+      "pre": "3.50",
+      "pred": "3.60"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.3,
+      "pctChg": 2,
+      "pctPred": 98,
+      "pctPredPost": 100,
+      "post": 2.95,
+      "pre": 2.9,
+      "pred": 2.95
+     },
+     {
+      "lln": "2.30",
+      "pctChg": "2",
+      "pctPred": "98",
+      "pctPredPost": "100",
+      "post": "2.95",
+      "pre": "2.90",
+      "pred": "2.95"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 0,
+      "pctPred": 101,
+      "pctPredPost": 101,
+      "post": 83,
+      "pre": 83,
+      "pred": 82
+     },
+     {
+      "lln": "70",
+      "pctChg": "0",
+      "pctPred": "101",
+      "pctPredPost": "101",
+      "post": "83",
+      "pre": "83",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 5.3,
+      "pctChg": 3,
+      "pctPred": 99,
+      "pctPredPost": 101,
+      "post": 7.6,
+      "pre": 7.4,
+      "pred": 7.5
+     },
+     {
+      "lln": "5.30",
+      "pctChg": "3",
+      "pctPred": "99",
+      "pctPredPost": "101",
+      "post": "7.60",
+      "pre": "7.40",
+      "pred": "7.50"
+     }
+    ],
+    [
+     "fef2575",
+     "read",
+     null,
+     {
+      "lln": 1.9,
+      "pctChg": 3,
+      "pctPred": 97,
+      "pctPredPost": 100,
+      "post": 3.2,
+      "pre": 3.1,
+      "pred": 3.2
+     },
+     {
+      "lln": "1.90",
+      "pctChg": "3",
+      "pctPred": "97",
+      "pctPredPost": "100",
+      "post": "3.20",
+      "pre": "3.10",
+      "pred": "3.20"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pft-in-03.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "D",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Reduced FVC with normal ratio, suggestive of restriction. Suggest lung volumes.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 2.95,
+      "pctPred": 65,
+      "pre": 2.4,
+      "pred": 3.7
+     },
+     {
+      "lln": "2.95",
+      "pctPred": "65",
+      "pre": "2.40",
+      "pred": "3.70"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.4,
+      "pctPred": 67,
+      "pre": 2.05,
+      "pred": 3.05
+     },
+     {
+      "lln": "2.40",
+      "pctPred": "67",
+      "pre": "2.05",
+      "pred": "3.05"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctPred": 104,
+      "pre": 85,
+      "pred": 82
+     },
+     {
+      "lln": "70",
+      "pctPred": "104",
+      "pre": "85",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 5.4,
+      "pctPred": 79,
+      "pre": 6,
+      "pred": 7.6
+     },
+     {
+      "lln": "5.40",
+      "pctPred": "79",
+      "pre": "6.00",
+      "pred": "7.60"
+     }
+    ],
+    [
+     "fef2575",
+     "read",
+     null,
+     {
+      "lln": 1.9,
+      "pctPred": 79,
+      "pre": 2.6,
+      "pred": 3.3
+     },
+     {
+      "lln": "1.90",
+      "pctPred": "79",
+      "pre": "2.60",
+      "pred": "3.30"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pft-in-04.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     null,
+     "missing"
+    ],
+    [
+     "reference_equation",
+     null,
+     "missing"
+    ],
+    [
+     "printed_interpretation",
+     "Mild obstructive defect. Correlate clinically.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "pctPred": 85,
+      "pre": 2.9,
+      "pred": 3.4
+     },
+     {
+      "pctPred": "85",
+      "pre": "2.90",
+      "pred": "3.40"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "pctPred": 74,
+      "pre": 2.1,
+      "pred": 2.85
+     },
+     {
+      "pctPred": "74",
+      "pre": "2.10",
+      "pred": "2.85"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "pctPred": 88,
+      "pre": 72,
+      "pred": 82
+     },
+     {
+      "pctPred": "88",
+      "pre": "72",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "pctPred": 78,
+      "pre": 5.1,
+      "pred": 6.5
+     },
+     {
+      "pctPred": "78",
+      "pre": "5.10",
+      "pred": "6.50"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pft-us-01.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Moderate airflow obstruction with a significant bronchodilator response.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 2.55,
+      "pctChg": 3,
+      "pctPred": 94,
+      "pctPredPost": 96,
+      "post": 3.18,
+      "pre": 3.1,
+      "pred": 3.3,
+      "z": -0.7
+     },
+     {
+      "lln": "2.55",
+      "pctChg": "3",
+      "pctPred": "94",
+      "pctPredPost": "96",
+      "post": "3.18",
+      "pre": "3.10",
+      "pred": "3.30",
+      "z": "-0.70"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.05,
+      "pctChg": 22,
+      "pctPred": 69,
+      "pctPredPost": 83,
+      "post": 2.25,
+      "pre": 1.85,
+      "pred": 2.7,
+      "z": -2.9
+     },
+     {
+      "lln": "2.05",
+      "pctChg": "22",
+      "pctPred": "69",
+      "pctPredPost": "83",
+      "post": "2.25",
+      "pre": "1.85",
+      "pred": "2.70",
+      "z": "-2.90"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 18,
+      "pctPred": 74,
+      "pctPredPost": 88,
+      "post": 71,
+      "pre": 60,
+      "pred": 81,
+      "z": -2.6
+     },
+     {
+      "lln": "70",
+      "pctChg": "18",
+      "pctPred": "74",
+      "pctPredPost": "88",
+      "post": "71",
+      "pre": "60",
+      "pred": "81",
+      "z": "-2.60"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 4.6,
+      "pctChg": 20,
+      "pctPred": 64,
+      "pctPredPost": 77,
+      "post": 4.9,
+      "pre": 4.1,
+      "pred": 6.4,
+      "z": -2.3
+     },
+     {
+      "lln": "4.60",
+      "pctChg": "20",
+      "pctPred": "64",
+      "pctPredPost": "77",
+      "post": "4.90",
+      "pre": "4.10",
+      "pred": "6.40",
+      "z": "-2.30"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "pft-us-02.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal spirometry. No significant bronchodilator response.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 2.55,
+      "pctChg": 1,
+      "pctPred": 98,
+      "pctPredPost": 99,
+      "post": 3.28,
+      "pre": 3.25,
+      "pred": 3.3,
+      "z": -0.15
+     },
+     {
+      "lln": "2.55",
+      "pctChg": "1",
+      "pctPred": "98",
+      "pctPredPost": "99",
+      "post": "3.28",
+      "pre": "3.25",
+      "pred": "3.30",
+      "z": "-0.15"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.05,
+      "pctChg": 2,
+      "pctPred": 98,
+      "pctPredPost": 100,
+      "post": 2.7,
+      "pre": 2.65,
+      "pred": 2.7,
+      "z": -0.2
+     },
+     {
+      "lln": "2.05",
+      "pctChg": "2",
+      "pctPred": "98",
+      "pctPredPost": "100",
+      "post": "2.70",
+      "pre": "2.65",
+      "pred": "2.70",
+      "z": "-0.20"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 0,
+      "pctPred": 101,
+      "pctPredPost": 101,
+      "post": 82,
+      "pre": 82,
+      "pred": 81,
+      "z": 0.1
+     },
+     {
+      "lln": "70",
+      "pctChg": "0",
+      "pctPred": "101",
+      "pctPredPost": "101",
+      "post": "82",
+      "pre": "82",
+      "pred": "81",
+      "z": "0.10"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 4.6,
+      "pctChg": 2,
+      "pctPred": 97,
+      "pctPredPost": 98,
+      "post": 6.3,
+      "pre": 6.2,
+      "pred": 6.4,
+      "z": -0.2
+     },
+     {
+      "lln": "4.60",
+      "pctChg": "2",
+      "pctPred": "97",
+      "pctPredPost": "98",
+      "post": "6.30",
+      "pre": "6.20",
+      "pred": "6.40",
+      "z": "-0.20"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "rad-ct-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Headache, giddiness."
+    ],
+    [
+     "technique",
+     "Non contrast axial sections of the brain were obtained."
+    ],
+    [
+     "findings",
+     "No intracranial haemorrhage. No midline shift.\nVentricles and sulci are normal for age.\nSmall chronic lacunar infarct in the left basal ganglia."
+    ],
+    [
+     "impression",
+     "Chronic lacunar infarct in the left basal ganglia.\nNo acute intracranial abnormality."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "CT"
+  },
+  "rad-ct-us-02.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Chronic cough, former smoker."
+    ],
+    [
+     "technique",
+     "Helical CT of the chest after intravenous contrast."
+    ],
+    [
+     "findings",
+     "There is a 9 mm solid nodule in the right upper lobe.\nNo pleural effusion. No pneumothorax.\nNo mediastinal lymphadenopathy."
+    ],
+    [
+     "impression",
+     "9 mm solid right upper lobe nodule. Follow-up CT in 3 months is recommended per Fleischner guidelines."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "CT"
+  },
+  "rad-mri-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Knee pain after sports injury."
+    ],
+    [
+     "technique",
+     "Multiplanar multisequence MRI of the left knee."
+    ],
+    [
+     "findings",
+     "Complete tear of the anterior cruciate ligament.\nGrade II signal in the posterior horn of the medial meniscus.\nMild joint effusion."
+    ],
+    [
+     "impression",
+     "Complete ACL tear.\nGrade II medial meniscus signal, not reaching the surface."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "MRI"
+  },
+  "rad-us-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Abdominal discomfort."
+    ],
+    [
+     "findings",
+     "Liver is normal in size with diffusely increased echotexture.\nGall bladder is well distended, no calculi. CBD normal.\nBoth kidneys normal in size and echotexture. No calculus or hydronephrosis."
+    ],
+    [
+     "impression",
+     "Grade I fatty liver.\nNo other significant abnormality."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "Ultrasound"
+  },
+  "rad-xr-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Cough for two weeks."
+    ],
+    [
+     "technique",
+     "Single frontal view of the chest."
+    ],
+    [
+     "findings",
+     "Both lung fields are clear. No consolidation, effusion or pneumothorax.\nCardiac size is within normal limits. Both domes of diaphragm and CP angles are normal.\nBony thorax is normal."
+    ],
+    [
+     "impression",
+     "Normal study."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "X-ray"
+  },
+  "rad-xr-02.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Sudden breathlessness after a fall."
+    ],
+    [
+     "technique",
+     "Single frontal view."
+    ],
+    [
+     "findings",
+     "Large right sided pneumothorax with partial collapse of the right lung.\nMediastinum is shifted to the left."
+    ],
+    [
+     "impression",
+     "Large right pneumothorax with mediastinal shift. Urgent clinical attention advised.\nFindings communicated to the treating doctor by phone."
+    ]
+   ],
+   "items": [],
+   "redFlags": [
+    "pneumothorax",
+    "urgent",
+    "communicated to"
+   ],
+   "handwritten": false,
+   "modality": "X-ray"
+  },
+  "rx-hand-01.txt": {
+   "type": "prescription",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [
+    [
+     "Amlodipine",
+     "5 mg",
+     "1-0-0",
+     null,
+     "uncertain"
+    ],
+    [
+     "Telmisartan",
+     "40 mg",
+     "0-0-1",
+     "1 month",
+     "uncertain"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": true,
+   "modality": null
+  },
+  "rx-in-01.txt": {
+   "type": "prescription",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [
+    [
+     "Azithromycin",
+     "500 mg",
+     "1-0-0",
+     "x 3 days",
+     "read"
+    ],
+    [
+     "Paracetamol",
+     "650 mg",
+     "1-1-1",
+     null,
+     "read"
+    ],
+    [
+     "Ambroxol",
+     "15 mg/5 ml",
+     "TDS",
+     "x 5 days",
+     "read"
+    ],
+    [
+     "Omeprazole",
+     "20 mg",
+     "1-0-0",
+     "x 5 days",
+     "read"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "rx-us-01.txt": {
+   "type": "prescription",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [
+    [
+     "Amoxicillin",
+     "500 mg",
+     "three times daily",
+     "for 10 days",
+     "read"
+    ],
+    [
+     "Lisinopril",
+     "10 mg",
+     "once daily",
+     null,
+     "read"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/dis-in-01.txt": {
+   "type": "discharge_summary",
+   "fields": [
+    [
+     "admission_date",
+     "20/11/2026",
+     "read"
+    ],
+    [
+     "discharge_date",
+     "25/11/2026",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [
+    [
+     "diagnoses",
+     "1. Acute inferior wall myocardial infarction (treated)\n2. Type 2 diabetes mellitus\n3. Hypertension"
+    ],
+    [
+     "procedures",
+     "Coronary angiography and PTCA with stent to RCA on 20/11/2026"
+    ],
+    [
+     "hospital_course",
+     "Patient was taken up for primary PCI. Post procedure course was uneventful."
+    ],
+    [
+     "condition_at_discharge",
+     "Stable, ambulant."
+    ],
+    [
+     "discharge_medications",
+     "1. Tab Aspirin 75 mg 0-1-0 after food\n2. Tab Clopidogrel 75 mg 0-1-0 after food\n3. Tab Atorvastatin 40 mg 0-0-1\n4. Tab Metoprolol 25 mg 1-0-1\n5. Tab Metformin 500 mg 1-0-1 after food"
+    ],
+    [
+     "follow_up",
+     "Review in cardiology OPD after 1 week with reports. Return to emergency if chest pain recurs."
+    ]
+   ],
+   "items": [
+    [
+     "Aspirin",
+     "75 mg",
+     "0-1-0",
+     null,
+     "read"
+    ],
+    [
+     "Clopidogrel",
+     "75 mg",
+     "0-1-0",
+     null,
+     "read"
+    ],
+    [
+     "Atorvastatin",
+     "40 mg",
+     "0-0-1",
+     null,
+     "read"
+    ],
+    [
+     "Metoprolol",
+     "25 mg",
+     "1-0-1",
+     null,
+     "read"
+    ],
+    [
+     "Metformin",
+     "500 mg",
+     "1-0-1",
+     null,
+     "read"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ge-01-angled.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "72",
+     "read"
+    ],
+    [
+     "pr",
+     "156",
+     "read"
+    ],
+    [
+     "qrs",
+     "92",
+     "read"
+    ],
+    [
+     "qt",
+     "380",
+     "read"
+    ],
+    [
+     "qtc",
+     "416",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "62",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Normal Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal Sinus rhythm | Normal EcG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "45",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ge-01.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "72",
+     "read"
+    ],
+    [
+     "pr",
+     "156",
+     "read"
+    ],
+    [
+     "qrs",
+     "92",
+     "read"
+    ],
+    [
+     "qt",
+     "380",
+     "read"
+    ],
+    [
+     "qtc",
+     "416",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "62",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Normal sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal sinus rhythm | Normal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "45",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ge-02-angled.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "88",
+     "read"
+    ],
+    [
+     "pr",
+     "220",
+     "read"
+    ],
+    [
+     "qrs",
+     "128",
+     "read"
+    ],
+    [
+     "qt",
+     null,
+     "missing"
+    ],
+    [
+     "qtc",
+     null,
+     "missing"
+    ],
+    [
+     "qtc_formula",
+     null,
+     "missing"
+    ],
+    [
+     "axis",
+     "-45",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus rhythm With Ist degree A-v block | Left bundle branch block | Left axis deviation",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ],
+    [
+     "age",
+     "71",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ge-02.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "88",
+     "read"
+    ],
+    [
+     "pr",
+     "220",
+     "read"
+    ],
+    [
+     "qrs",
+     "128",
+     "read"
+    ],
+    [
+     "qt",
+     "447",
+     "read"
+    ],
+    [
+     "qtc",
+     "508",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Fridericia",
+     "read"
+    ],
+    [
+     "axis",
+     "-45",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus rhythm with 1st degree A-V block | Left bundle branch block | Left axis deviation | Abnormal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ],
+    [
+     "age",
+     "71",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ge-03-angled.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "96",
+     "read"
+    ],
+    [
+     "pr",
+     "160",
+     "read"
+    ],
+    [
+     "qrs",
+     "98",
+     "read"
+    ],
+    [
+     "qt",
+     "360",
+     "read"
+    ],
+    [
+     "qtc",
+     "455",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     null,
+     "missing"
+    ],
+    [
+     "rhythm",
+     "Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus rhythm | ST elevation consider anterior injury or acute infarct | AK ok ORK ok * ACUTE MI J STEMI * k* RK kk oe | Abnormal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "58",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [
+    "acute infarct",
+    "st elevation",
+    "acute mi",
+    "stemi"
+   ],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ge-03.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "96",
+     "read"
+    ],
+    [
+     "pr",
+     "160",
+     "read"
+    ],
+    [
+     "qrs",
+     "98",
+     "read"
+    ],
+    [
+     "qt",
+     "360",
+     "read"
+    ],
+    [
+     "qtc",
+     "455",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "30",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus rhythm",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus rhythm | ST elevation consider anterior injury or acute infarct | Abnormal ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "58",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [
+    "acute infarct",
+    "st elevation"
+   ],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-in-01-lowq.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "112",
+     "read"
+    ],
+    [
+     "pr",
+     null,
+     "missing"
+    ],
+    [
+     "qrs",
+     null,
+     "missing"
+    ],
+    [
+     "qt",
+     null,
+     "missing"
+    ],
+    [
+     "qtc",
+     null,
+     "missing"
+    ],
+    [
+     "qtc_formula",
+     null,
+     "missing"
+    ],
+    [
+     "axis",
+     null,
+     "missing"
+    ],
+    [
+     "rhythm",
+     null,
+     "missing"
+    ],
+    [
+     "printed_interpretation",
+     "Inpression *\"Sinus tachychrdiayy Ménspeckfi¢ ST-T-changes.”Mé ST #tevation",
+     "read"
+    ],
+    [
+     "sex",
+     null,
+     "missing"
+    ],
+    [
+     "age",
+     "62",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-in-01.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "112",
+     "read"
+    ],
+    [
+     "pr",
+     "148",
+     "read"
+    ],
+    [
+     "qrs",
+     "88",
+     "read"
+    ],
+    [
+     "qt",
+     "330",
+     "read"
+    ],
+    [
+     "qtc",
+     "452",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     null,
+     "missing"
+    ],
+    [
+     "axis",
+     "70",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus tachycardia",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus tachycardia. Nonspecific ST-T changes. No ST elevation.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ],
+    [
+     "age",
+     "62",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/ecg-ph-01.txt": {
+   "type": "ecg",
+   "fields": [
+    [
+     "hr",
+     "46",
+     "read"
+    ],
+    [
+     "pr",
+     "172",
+     "read"
+    ],
+    [
+     "qrs",
+     "104",
+     "read"
+    ],
+    [
+     "qt",
+     "440",
+     "read"
+    ],
+    [
+     "qtc",
+     "400",
+     "read"
+    ],
+    [
+     "qtc_formula",
+     "Bazett",
+     "read"
+    ],
+    [
+     "axis",
+     "95",
+     "read"
+    ],
+    [
+     "rhythm",
+     "Sinus bradycardia",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Sinus bradycardia | Right axis deviation | Borderline ECG",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ],
+    [
+     "age",
+     "34",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pack-in-01-angled.txt": {
+   "type": "medicine_package",
+   "fields": [
+    [
+     "brand",
+     "PARASAMPLE 500",
+     "uncertain"
+    ],
+    [
+     "composition",
+     "paracetamol Ip 500 mg",
+     "read"
+    ],
+    [
+     "batch",
+     "SYN2601",
+     "read"
+    ],
+    [
+     "mfg_date",
+     "JAN 2026",
+     "read"
+    ],
+    [
+     "exp_date",
+     "DEC 2028",
+     "read"
+    ],
+    [
+     "mrp",
+     "25.00",
+     "read"
+    ],
+    [
+     "manufacturer",
+     "Sample Pharma Ltd., Hyderabad (SYNTHETIC)",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pack-in-01.txt": {
+   "type": "medicine_package",
+   "fields": [
+    [
+     "brand",
+     "PARASAMPLE 500",
+     "uncertain"
+    ],
+    [
+     "composition",
+     "Paracetamol IP 500 mg",
+     "read"
+    ],
+    [
+     "batch",
+     "SYN2601",
+     "read"
+    ],
+    [
+     "mfg_date",
+     "JAN 2026",
+     "read"
+    ],
+    [
+     "exp_date",
+     "DEC 2028",
+     "read"
+    ],
+    [
+     "mrp",
+     "25.00",
+     "read"
+    ],
+    [
+     "manufacturer",
+     "Sample Pharma Ltd., Hyderabad (SYNTHETIC)",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/path-in-01.txt": {
+   "type": "pathology",
+   "fields": [
+    [
+     "grade_stage",
+     "Invasive ductal carcinoma, left breast, Nottingham grade 2.",
+     "read"
+    ]
+   ],
+   "spirometry": [],
+   "sections": [
+    [
+     "specimen",
+     "Core needle biopsy, left breast, 2 cores"
+    ],
+    [
+     "gross",
+     "Received two grey white linear cores measuring 1.2 cm and 1.0 cm."
+    ],
+    [
+     "microscopy",
+     "Sections show infiltrating ducts and nests of atypical cells with moderate pleomorphism."
+    ],
+    [
+     "pathology_diagnosis",
+     "Invasive ductal carcinoma, left breast, Nottingham grade 2."
+    ],
+    [
+     "ihc",
+     "ER positive, PR positive, HER2 equivocal (2+), advised FISH."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-01-angled.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Moderate obstructive airway disease with reduced Fvc. partial reversibility:",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "fev1",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "fev1_fvc",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "pef",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "fef2575",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-01-lowq.txt": {
+   "type": "other_medical",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "section",
+     "‘eect: STYLE WULTISPECEA, LT. HOSPTTALS. (priaerTte. . oe\nDepertnant of Pelaanotogy < Pubaanary: Funcs4en Test %"
+    ],
+    [
+     "section",
+     "‘Mane. > Tesv Patient OF ane. 3467 $ex ome s"
+    ],
+    [
+     "section",
+     "108'em -oMeight # 72.49° 2 Ret Or Dr: Ay Bramble 7.)"
+    ],
+    [
+     "section",
+     ". GL1-2012 {Global Lung Tnstiative? :\nParacerer’ =... ocPeed © LEM fibre 2spred” poet sehed: Nene\nFv thi 09:80 53:08, PE.25- Why, 02.359 2 4\nco a Soe 10. O2.ay BL, OAS, 1552: ‘aga! 010.\nrevaievt (%) oe? ‘1g: < 2 ~ O26 86 980: “06.\nPEFR (b/s) U7.8e- O60. 03.90 O48, Bake, O54 ete\nReach ahaa, Rb, M0.NO” O28.” OL AF, 2,\ndgesion quality grades % oo. 3 J\nTaxerpretwtion\nModerate abstiuctive #izwey ‘disease With. reduces, ENC. -Derniak rqueceibelsty."
+    ],
+    [
+     "section",
+     "2. Sample: Or, 8: Example,” M0. {Pula} aes\n‘SyNTHE TIC. TEST DOCPMENT « Anwentes datas nove: Feet Siathent * *"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-01.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Moderate obstructive airway disease with reduced FVC. Partial reversibility.",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 3.05,
+      "pctChg": 3,
+      "pctPred": 59,
+      "pctPredPost": 61,
+      "post": 2.31,
+      "pre": 2.24,
+      "pred": 3.8
+     },
+     {
+      "lln": "3.05",
+      "pctChg": "3",
+      "pctPred": "59",
+      "pctPredPost": "61",
+      "post": "2.31",
+      "pre": "2.24",
+      "pred": "3.80"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.45,
+      "pctChg": 10,
+      "pctPred": 45,
+      "pctPredPost": 49,
+      "post": 1.52,
+      "pre": 1.38,
+      "pred": 3.1
+     },
+     {
+      "lln": "2.45",
+      "pctChg": "10",
+      "pctPred": "45",
+      "pctPredPost": "49",
+      "post": "1.52",
+      "pre": "1.38",
+      "pred": "3.10"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 6,
+      "pctPred": 76,
+      "pctPredPost": 80,
+      "post": 66,
+      "pre": 62,
+      "pred": 82
+     },
+     {
+      "lln": "70",
+      "pctChg": "6",
+      "pctPred": "76",
+      "pctPredPost": "80",
+      "post": "66",
+      "pre": "62",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 5.6,
+      "pctChg": 10,
+      "pctPred": 49,
+      "pctPredPost": 54,
+      "post": 4.3,
+      "pre": 3.9,
+      "pred": 7.9
+     },
+     {
+      "lln": "5.60",
+      "pctChg": "10",
+      "pctPred": "49",
+      "pctPredPost": "54",
+      "post": "4.30",
+      "pre": "3.90",
+      "pred": "7.90"
+     }
+    ],
+    [
+     "fef2575",
+     "read",
+     null,
+     {
+      "lln": 2,
+      "pctChg": 22,
+      "pctPred": 26,
+      "pctPredPost": 32,
+      "post": 1.1,
+      "pre": 0.9,
+      "pred": 3.4
+     },
+     {
+      "lln": "2.00",
+      "pctChg": "22",
+      "pctPred": "26",
+      "pctPredPost": "32",
+      "post": "1.10",
+      "pre": "0.90",
+      "pred": "3.40"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-02-angled.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "B",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal spirometry,",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "uncertain",
+     "no_header",
+     {},
+     {}
+    ],
+    [
+     "fev1",
+     "uncertain",
+     "no_header",
+     {},
+     {}
+    ],
+    [
+     "fev1_fvc",
+     "uncertain",
+     "no_header",
+     {},
+     {}
+    ],
+    [
+     "pef",
+     "uncertain",
+     "no_header",
+     {},
+     {}
+    ],
+    [
+     "fef2575",
+     "uncertain",
+     "no_header",
+     {},
+     {}
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-02-lowq.txt": {
+   "type": "other_medical",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "section",
+     "POLLO STYLE muCTIspeciaatY Hospriais (Seamer). :\n‘Oeartment, of ‘Pulmonology Rukmodiary Funetion Test . %\n“SRIROMETRY “agp ony Se 2\n‘Mame ::. Yast Patient’ 6z Age: 48 y Sex: Hate, :\n| MAGNE 2 AGA en\" Mesght “72 Kg Ret. OF Or a. Brampty ss"
+    ],
+    [
+     "section",
+     "GL2-2012 Lerodad Lump. Initiative} fe"
+    ],
+    [
+     "section",
+     "wee, ES etme otied post shred Neng\nPre uy 2.60 82.65 65-96 OAT: 08.95 «Ob gg es\n“FEVI. (u). :, 22:95 02.26. . o2.¢0 098. a2'95- tee “B02\nFevazéve (ay pee sien ee ee Tea Ory\nPees ee P80, 08,38 rab t98 sar eo ane 088\nPEPPSITE (U8). 2° 68.20\" @h.98\" eR.10° 987 3.96: aa 02"
+    ],
+    [
+     "section",
+     ":\nIndeipretation. s 5\nNorma “spdramatyy, ae"
+    ],
+    [
+     "section",
+     "3.7 Sample © DF,\" Exempt, M6: (itm)\nSUMNETIC. FEST OOCEMENT -\"Lsveited wat. nat 8 taal. parsent i"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-02.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "B",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal spirometry.",
+     "read"
+    ],
+    [
+     "sex",
+     "male",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 2.85,
+      "pctChg": 1,
+      "pctPred": 97,
+      "pctPredPost": 99,
+      "post": 3.55,
+      "pre": 3.5,
+      "pred": 3.6
+     },
+     {
+      "lln": "2.85",
+      "pctChg": "1",
+      "pctPred": "97",
+      "pctPredPost": "99",
+      "post": "3.55",
+      "pre": "3.50",
+      "pred": "3.60"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.3,
+      "pctChg": 2,
+      "pctPred": 98,
+      "pctPredPost": 100,
+      "post": 2.95,
+      "pre": 2.9,
+      "pred": 2.95
+     },
+     {
+      "lln": "2.30",
+      "pctChg": "2",
+      "pctPred": "98",
+      "pctPredPost": "100",
+      "post": "2.95",
+      "pre": "2.90",
+      "pred": "2.95"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 0,
+      "pctPred": 101,
+      "pctPredPost": 101,
+      "post": 83,
+      "pre": 83,
+      "pred": 82
+     },
+     {
+      "lln": "70",
+      "pctChg": "0",
+      "pctPred": "101",
+      "pctPredPost": "101",
+      "post": "83",
+      "pre": "83",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 5.3,
+      "pctChg": 3,
+      "pctPred": 99,
+      "pctPredPost": 101,
+      "post": 7.6,
+      "pre": 7.4,
+      "pred": 7.5
+     },
+     {
+      "lln": "5.30",
+      "pctChg": "3",
+      "pctPred": "99",
+      "pctPredPost": "101",
+      "post": "7.60",
+      "pre": "7.40",
+      "pred": "7.50"
+     }
+    ],
+    [
+     "fef2575",
+     "read",
+     null,
+     {
+      "lln": 1.9,
+      "pctChg": 3,
+      "pctPred": 97,
+      "pctPredPost": 100,
+      "post": 3.2,
+      "pre": 3.1,
+      "pred": 3.2
+     },
+     {
+      "lln": "1.90",
+      "pctChg": "3",
+      "pctPred": "97",
+      "pctPredPost": "100",
+      "post": "3.20",
+      "pre": "3.10",
+      "pred": "3.20"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-03-angled.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "D",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Reduced Fvc with normal ratio, suggestive of restriction. Suggest Lung volumes -",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "fev1",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "fev1_fvc",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "pef",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "fef2575",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-03-lowq.txt": {
+   "type": "other_medical",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "section",
+     "‘APOCLO STYLE MULTISPECIALITY, WOSPrTALS «syntietiCy\nDepartnent of. Pulnonotody, - Pulmonary. Functin Test\nSBIRONETRY REPORT z *\n‘Mame :, Test’ Ratient, D3 Age) 5-7 Sec: Female 5 e\nWeight <-l88-cm “Weight ':°72-Ag ° Ref Br :-OF.. A, “Example\nPredicted ¢ GLI-2017 (Global: tig. initiative)\nParaneter, Se eel UN Pre Need\nVC SS 63.70. 63:95) 02:40,\" 068 _\nFevi* Ly 03,05., “02,405. 92.05% 067... ."
+    ],
+    [
+     "section",
+     "(8) 82\" 870, eas\": 208 28 ol\nPere. <> t/a), 2. 207.68’ 05,40 .-06709~\" 929. y\nFERIS-75°'(U/a) > >> 09.30\" Di,9e. “oz.66: 079\nSession.quatity gradé 6: : :\nInterpretation Sg\nReduced FVC with notsai ratio, “suggestive of resteietion., Suggest’ Lung. volumes."
+    ],
+    [
+     "section",
+     "3. Sample we, BE Exampte. Mb (ute 2. 7\n‘SYNTHETIC: TEST. OOGUMENT~ “invented dhtdi; not @ real patient"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-03.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "D",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Reduced FVC with normal ratio, suggestive of restriction. Suggest lung volumes.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "lln": 2.95,
+      "pctPred": 65,
+      "pre": 2.4,
+      "pred": 3.7
+     },
+     {
+      "lln": "2.95",
+      "pctPred": "65",
+      "pre": "2.40",
+      "pred": "3.70"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.4,
+      "pctPred": 67,
+      "pre": 2.05,
+      "pred": 3.05
+     },
+     {
+      "lln": "2.40",
+      "pctPred": "67",
+      "pre": "2.05",
+      "pred": "3.05"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctPred": 104,
+      "pre": 85,
+      "pred": 82
+     },
+     {
+      "lln": "70",
+      "pctPred": "104",
+      "pre": "85",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 5.4,
+      "pctPred": 79,
+      "pre": 6,
+      "pred": 7.6
+     },
+     {
+      "lln": "5.40",
+      "pctPred": "79",
+      "pre": "6.00",
+      "pred": "7.60"
+     }
+    ],
+    [
+     "fef2575",
+     "read",
+     null,
+     {
+      "lln": 1.9,
+      "pctPred": 79,
+      "pre": 2.6,
+      "pred": 3.3
+     },
+     {
+      "lln": "1.90",
+      "pctPred": "79",
+      "pre": "2.60",
+      "pred": "3.30"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-in-04.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     null,
+     "missing"
+    ],
+    [
+     "reference_equation",
+     null,
+     "missing"
+    ],
+    [
+     "printed_interpretation",
+     "Mild obstructive defect. Correlate clinically.",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fvc",
+     "read",
+     null,
+     {
+      "pctPred": 85,
+      "pre": 2.9,
+      "pred": 3.4
+     },
+     {
+      "pctPred": "85",
+      "pre": "2.90",
+      "pred": "3.40"
+     }
+    ],
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "pctPred": 74,
+      "pre": 2.1,
+      "pred": 2.85
+     },
+     {
+      "pctPred": "74",
+      "pre": "2.10",
+      "pred": "2.85"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "pctPred": 88,
+      "pre": 72,
+      "pred": 82
+     },
+     {
+      "pctPred": "88",
+      "pre": "72",
+      "pred": "82"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "pctPred": 78,
+      "pre": 5.1,
+      "pred": 6.5
+     },
+     {
+      "pctPred": "78",
+      "pre": "5.10",
+      "pred": "6.50"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-us-01.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Moderate airflow obstruction with a significant bronchodilator response.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.05,
+      "pctChg": 22,
+      "pctPred": 69,
+      "pctPredPost": 83,
+      "post": 2.25,
+      "pre": 1.85,
+      "pred": 2.7,
+      "z": -2.9
+     },
+     {
+      "lln": "2.05",
+      "pctChg": "22",
+      "pctPred": "69",
+      "pctPredPost": "83",
+      "post": "2.25",
+      "pre": "1.85",
+      "pred": "2.70",
+      "z": "-2.90"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null,
+     {
+      "lln": 70,
+      "pctChg": 18,
+      "pctPred": 74,
+      "pctPredPost": 88,
+      "post": 71,
+      "pre": 60,
+      "pred": 81,
+      "z": -2.6
+     },
+     {
+      "lln": "70",
+      "pctChg": "18",
+      "pctPred": "74",
+      "pctPredPost": "88",
+      "post": "71",
+      "pre": "60",
+      "pred": "81",
+      "z": "-2.60"
+     }
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 4.6,
+      "pctChg": 20,
+      "pctPred": 64,
+      "pctPredPost": 77,
+      "post": 4.9,
+      "pre": 4.1,
+      "pred": 6.4,
+      "z": -2.3
+     },
+     {
+      "lln": "4.60",
+      "pctChg": "20",
+      "pctPred": "64",
+      "pctPredPost": "77",
+      "post": "4.90",
+      "pre": "4.10",
+      "pred": "6.40",
+      "z": "-2.30"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/pft-us-02.txt": {
+   "type": "spirometry",
+   "fields": [
+    [
+     "quality_grade",
+     "A",
+     "read"
+    ],
+    [
+     "reference_equation",
+     "GLI-2012",
+     "read"
+    ],
+    [
+     "printed_interpretation",
+     "Normal spirometry. No significant bronchodilator response.",
+     "read"
+    ],
+    [
+     "sex",
+     "female",
+     "read"
+    ]
+   ],
+   "spirometry": [
+    [
+     "fev1",
+     "read",
+     null,
+     {
+      "lln": 2.05,
+      "pctChg": 2,
+      "pctPred": 98,
+      "pctPredPost": 100,
+      "post": 2.7,
+      "pre": 2.65,
+      "pred": 2.7,
+      "z": -0.2
+     },
+     {
+      "lln": "2.05",
+      "pctChg": "2",
+      "pctPred": "98",
+      "pctPredPost": "100",
+      "post": "2.70",
+      "pre": "2.65",
+      "pred": "2.70",
+      "z": "-0.20"
+     }
+    ],
+    [
+     "fev1_fvc",
+     "uncertain",
+     "columns_do_not_match",
+     {},
+     {}
+    ],
+    [
+     "pef",
+     "read",
+     null,
+     {
+      "lln": 4.6,
+      "pctChg": 2,
+      "pctPred": 97,
+      "pctPredPost": 98,
+      "post": 6.3,
+      "pre": 6.2,
+      "pred": 6.4,
+      "z": -0.2
+     },
+     {
+      "lln": "4.60",
+      "pctChg": "2",
+      "pctPred": "97",
+      "pctPredPost": "98",
+      "post": "6.30",
+      "pre": "6.20",
+      "pred": "6.40",
+      "z": "-0.20"
+     }
+    ]
+   ],
+   "sections": [],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/rad-ct-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Headache, giddiness."
+    ],
+    [
+     "technique",
+     "Non contrast axial sections of the brain were obtained."
+    ],
+    [
+     "findings",
+     "No intracranial haemorrhage. No midline shift.\nVentricles and sulci are normal for age.\nSmall chronic lacunar infarct in the left basal ganglia."
+    ],
+    [
+     "impression",
+     "Chronic lacunar infarct in the left basal ganglia.\nNo acute intracranial abnormality."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "CT"
+  },
+  "ocr/rad-ct-us-02.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Chronic cough, former smoker."
+    ],
+    [
+     "technique",
+     "Helical CT of the chest after intravenous contrast."
+    ],
+    [
+     "findings",
+     "There is a 9 mm solid nodule in the right upper lobe.\nNo pleural effusion. No pneumothorax.\nNo mediastinal lymphadenopathy."
+    ],
+    [
+     "impression",
+     "9 mm solid right upper lobe nodule. Follow-up CT in 3 months is recommended per Fleischner guidelines"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "CT"
+  },
+  "ocr/rad-mri-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Knee pain after sports injury."
+    ],
+    [
+     "technique",
+     "Multiplanar multisequence MRI of the left knee."
+    ],
+    [
+     "findings",
+     "Complete tear of the anterior cruciate ligament.\nGrade II signal in the posterior horn of the medial meniscus.\nMild joint effusion."
+    ],
+    [
+     "impression",
+     "Complete ACL tear.\nGrade II medial meniscus signal, not reaching the surface."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "MRI"
+  },
+  "ocr/rad-us-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Abdominal discomfort."
+    ],
+    [
+     "findings",
+     "Liver is normal in size with diffusely increased echotexture.\nGall bladder is well distended, no calculi. CBD normal.\nBoth kidneys normal in size and echotexture. No calculus or hydronephrosis."
+    ],
+    [
+     "impression",
+     "Grade I fatty liver.\nNo other significant abnormality."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "Ultrasound"
+  },
+  "ocr/rad-xr-01-angled.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Cough for two weeks,"
+    ],
+    [
+     "technique",
+     "Single frontal view of the chest,"
+    ],
+    [
+     "findings",
+     "Both lung fields are Clear. No Consolidation, effusion or Pneumothorax,\nCardiac size is within normal limits. Both domes of diaphragm and cp angles are normal.\nBony thorax is normal."
+    ],
+    [
+     "impression",
+     "Normal study,"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "X-ray"
+  },
+  "ocr/rad-xr-01-lowq.txt": {
+   "type": "other_medical",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "section",
+     "DEAGNOSTICS 6 SHAGENG’CRNTRE! (lubH “ACCREDITED, : siUTHRTIEY ;\nDepartient of Radkology .\nPatient Name «Sample Persea. -\"-cAge/Ser-i\"S5 Y/t 2\" _ wiltD.: sthigoox 8\nRet, By : Dr. G-Example ~ \"Gages: 92/12/3876 . :\nX-sat “CHEST. pa view ‘"
+    ],
+    [
+     "section",
+     "| 5 x\n‘Cough forts wieks.\n* sFeevwinaue:, : :\nSirigle Frerital. view of the ches,\neindines’\nRath Aung Tiblds ‘ere, clear. No\"cansolidstion: @ffusion or: pneunothorat .\nGordiacssize 1s Within: nacmet Lamtes, “Both dands of ‘dsaphcign- and: CP afigles aré-noreay.\nBony stray ‘is ndepal ;"
+    ],
+    [
+     "section",
+     "‘NoFiOL, study :\nOFS H, Exadple, MO. (Radiodiagnosis ’\nCons} tant, Aadistogist\n“ySYMTHETIC. TEST: DOCUMENT. = “Anentad ‘data, not #-ceal patient :"
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/rad-xr-01.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Cough for two weeks."
+    ],
+    [
+     "technique",
+     "Single frontal view of the chest."
+    ],
+    [
+     "findings",
+     "Both lung fields are clear. No consolidation, effusion or pneumothorax.\nCardiac size is within normal limits. Both domes of diaphragm and CP angles are normal.\nBony thorax is normal."
+    ],
+    [
+     "impression",
+     "Normal study."
+    ]
+   ],
+   "items": [],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": "X-ray"
+  },
+  "ocr/rad-xr-02.txt": {
+   "type": "radiology",
+   "fields": [],
+   "spirometry": [],
+   "sections": [
+    [
+     "clinical_history",
+     "Sudden breathlessness after a fall."
+    ],
+    [
+     "technique",
+     "Single frontal view."
+    ],
+    [
+     "findings",
+     "Large right sided pneumothorax with partial collapse of the right lung.\nMediastinum is shifted to the left."
+    ],
+    [
+     "impression",
+     "Large right pneumothorax with mediastinal shift. Urgent clinical attention advised.\nFindings communicated to the treating doctor by phone."
+    ]
+   ],
+   "items": [],
+   "redFlags": [
+    "pneumothorax",
+    "urgent",
+    "communicated to"
+   ],
+   "handwritten": false,
+   "modality": "X-ray"
+  },
+  "ocr/rx-hand-01.txt": {
+   "type": "prescription",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [
+    [
+     "Amlodipine",
+     "5 mg",
+     "1-0-0",
+     null,
+     "uncertain"
+    ],
+    [
+     "Telmisartan",
+     "40 mg",
+     "0-0-1",
+     "1 month",
+     "uncertain"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": true,
+   "modality": null
+  },
+  "ocr/rx-in-01-angled.txt": {
+   "type": "prescription",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [
+    [
+     "Azithromycin",
+     "500 mg",
+     null,
+     "x 3 days",
+     "uncertain"
+    ],
+    [
+     "Paracetamol",
+     "650 mg",
+     "SOS",
+     null,
+     "uncertain"
+    ],
+    [
+     "Amb roxo 15 ™/",
+     "5 ml",
+     null,
+     "x5 days",
+     "read"
+    ],
+    [
+     "Omeprazole 20 mM 1-0-9",
+     null,
+     null,
+     "x 5 days",
+     "uncertain"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  },
+  "ocr/rx-in-01.txt": {
+   "type": "prescription",
+   "fields": [],
+   "spirometry": [],
+   "sections": [],
+   "items": [
+    [
+     "Azithromycin",
+     "500 mg",
+     "1-0-0",
+     "x 3 days",
+     "read"
+    ],
+    [
+     "Paracetamol",
+     "650 mg",
+     "1-1-1",
+     null,
+     "read"
+    ],
+    [
+     "Ambroxol",
+     "15 mg/5 ml",
+     "TDS",
+     "x 5 days",
+     "read"
+    ],
+    [
+     "Omeprazole",
+     "20 mg",
+     "1-0-0",
+     "x 5 days",
+     "read"
+    ]
+   ],
+   "redFlags": [],
+   "handwritten": false,
+   "modality": null
+  }
+ }
+}

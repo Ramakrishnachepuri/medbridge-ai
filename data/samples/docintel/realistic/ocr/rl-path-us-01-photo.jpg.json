@@ -1,0 +1,61 @@
+{
+ "image": "rl-path-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 92,
+ "text": "O SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)\nSURGICAL PATHOLOGY REPORT ok/. fou.\nPatient: DOE, SAMPLE Accession: 526-0788\n\nSpecimen: Skin, left forearm, shave biopsy\n\nFinal Diagnosis:\n\nBasal cell carcinoma, nodular type, peripheral margin involved.\n\nMicroscopic Description:\n\nNests of basaloid cells with peripheral palisading.\n\nElectronically signed by Sample Pathologist, MD\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "Patient: DOE, SAMPLE Accession: 526-0788\n\n",
+   42
+  ]
+ ],
+ "numberWords": [
+  [
+   "Patient: DOE, SAMPLE Accession: 526-0788\n\n",
+   [
+    [
+     "526-0788",
+     42
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)\n",
+   94
+  ],
+  [
+   "SURGICAL PATHOLOGY REPORT ok/. fou.\n",
+   87
+  ],
+  [
+   "Specimen: Skin, left forearm, shave biopsy\n\n",
+   92
+  ],
+  [
+   "Final Diagnosis:\n\n",
+   96
+  ],
+  [
+   "Basal cell carcinoma, nodular type, peripheral margin involved.\n\n",
+   92
+  ],
+  [
+   "Microscopic Description:\n\n",
+   96
+  ],
+  [
+   "Nests of basaloid cells with peripheral palisading.\n\n",
+   92
+  ],
+  [
+   "Electronically signed by Sample Pathologist, MD\n\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

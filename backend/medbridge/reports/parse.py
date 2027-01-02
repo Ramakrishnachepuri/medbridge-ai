@@ -21,12 +21,34 @@ from .catalog import NATIVE_LETTERS, match_test
 from .units import signed_quantity, standard_unit
 
 NUM = r"\d+(?:\.\d+)?"
+# WS6 (owner 2027-01-01, same rule as frontend/src/demo/parse.ts): a result printed with an inequality ("<0.5",
+# "> 60", "<=5", "≥ 90" (read as ">= 90" by normalise_text), "less than 1.0") keeps its operator and its number as
+# printed. Before, "<=5" and "less than 1.0" were read as a bare number of a test named "... <=" / "... less than".
+CMP = r"<=|>=|<|>|(?:[Ll]ess|LESS|[Mm]ore|MORE|[Gg]reater|GREATER)\ (?:[Tt]han|THAN)"
+_OPERATOR = re.compile(r"^\s*(<=|>=|≤|≥|<|>|less than|more than|greater than)", re.I)
+
+
+def value_operator(text: str | None) -> str | None:
+    """The operator a printed value starts with ("<0.5", "<= 5", "≥ 90", "less than 1.0"): "<", "<=", ">", ">=" or None."""
+    m = _OPERATOR.match(text or "")
+    if not m:
+        return None
+    w = m.group(1).lower()
+    return {"≤": "<=", "≥": ">=", "less than": "<", "more than": ">", "greater than": ">"}.get(w, w)
+
+
+def _value_text(cmp: str | None, value: str) -> str:
+    if not cmp:
+        return value
+    return (cmp if cmp[0] in "<>" else cmp + " ") + value
+
+
 # A signed number: the minus must start the token (never the dash of a range such as 3.5-5.1).
 SNUM = r"(?:(?<![\w.])-)?\d+(?:\.\d+)?"
 
 _LINE = re.compile(
     rf"""^(?P<name>[A-Za-z0-9({NATIVE_LETTERS}](?:[^:]|:(?=[A-Za-z]))*?)\s*:?\s+
-        (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/])\s*
+        (?P<cmp>{CMP})?\s?(?P<value>-?{NUM})(?![\d/])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*
         (?P<pflag2>\b(?:H|L)\b)?\s*
@@ -56,7 +78,7 @@ _UNIT_IN_NAME = re.compile(
 _RANGE_FIRST = re.compile(
     rf"""^(?P<name>[A-Za-z0-9({NATIVE_LETTERS}][^\[:]*?)\s*\[(?P<range>[^\]]*\d[^\]]*)\]\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s:]*))?\s*:\s*
-        (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/.,A-Za-z])\s*
+        (?P<cmp>{CMP})?\s?(?P<value>-?{NUM})(?![\d/.,A-Za-z])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?P<rest>.*)$""",
     re.VERBOSE,
 )
@@ -359,7 +381,9 @@ def _above(v: float, r: RefRange) -> bool:
 
 
 def compute_flag(value: float, ref: RefRange | None, comparator: str | None = None) -> Flag:
-    """low / normal / high strictly against the report's own range."""
+    """low / normal / high strictly against the report's own range. A value printed with an operator (censored: "<v" is
+    somewhere in [0, v), "<=v" in [0, v], ">v" above v, ">=v" at or above v) gets a status only when every value it can
+    stand for has that status; otherwise "unknown" (shown as printed, no status). comparator: "<", "<=", ">", ">="."""
     if ref is None:
         return "unknown"
     if comparator is None:
@@ -368,16 +392,17 @@ def compute_flag(value: float, ref: RefRange | None, comparator: str | None = No
         if _above(value, ref):
             return "high"
         return "normal"
-    # Censored value: "<v" means somewhere in [0, v); ">v" means somewhere above v.
-    if comparator == "<":
-        if ref.low is not None and value <= ref.low:
+    inc = len(comparator) == 2
+    if comparator[0] == "<":
+        if ref.low is not None and (value < ref.low if inc and ref.low_inclusive else value <= ref.low):
             return "low"
-        if (ref.low is None or ref.low <= 0) and ref.high is not None and value <= ref.high:
+        from_zero = ref.low is None or ref.low < 0 or (ref.low == 0 and ref.low_inclusive)
+        if from_zero and ref.high is not None and (value < ref.high if inc and not ref.high_inclusive else value <= ref.high):
             return "normal"
         return "unknown"
-    if ref.high is not None and value >= ref.high:
+    if ref.high is not None and (value > ref.high if inc and ref.high_inclusive else value >= ref.high):
         return "high"
-    if ref.high is None and ref.low is not None and value >= ref.low:
+    if ref.high is None and ref.low is not None and (value > ref.low if inc and not ref.low_inclusive else value >= ref.low):
         return "normal"
     return "unknown"
 
@@ -468,7 +493,7 @@ def parse_line(line: str, page: int = 1, _code_skipped: bool = False) -> LabValu
     unit = clean_unit(unit_raw)
     if unit.lower() in ("to", "-", "abnormal", "normal", "high", "low"):
         unit = ""  # a range start, or a printed status word, is not a unit
-    value_text = (m.group("cmp") or "") + m.group("value")
+    value_text = _value_text(m.group("cmp"), m.group("value"))
     pflag = m.group("pflag") or m.group("pflag2") or _flag_letter(after)
     try:
         lv = LabValue(
@@ -477,7 +502,7 @@ def parse_line(line: str, page: int = 1, _code_skipped: bool = False) -> LabValu
             name=test.name if test else name,
             value=float(m.group("value")),
             value_text=value_text,
-            comparator=m.group("cmp"),
+            comparator=(value_operator(m.group("cmp")) or "")[:1] or None,
             unit=unit,
             ref=ref,
             printed_flag=pflag.upper()[0] if pflag and pflag != "*" else pflag,
@@ -486,7 +511,7 @@ def parse_line(line: str, page: int = 1, _code_skipped: bool = False) -> LabValu
         )
     except ValidationError:
         return None
-    lv.flag = compute_flag(lv.value, lv.ref, lv.comparator)
+    lv.flag = compute_flag(lv.value, lv.ref, value_operator(m.group("cmp")))
     return lv
 
 
@@ -504,8 +529,8 @@ def _range_first(m: re.Match, line: str, page: int) -> LabValue | None:
             test_id=test.id if test else None,
             name=test.name if test else name,
             value=float(m.group("value")),
-            value_text=(m.group("cmp") or "") + m.group("value"),
-            comparator=m.group("cmp"),
+            value_text=_value_text(m.group("cmp"), m.group("value")),
+            comparator=(value_operator(m.group("cmp")) or "")[:1] or None,
             unit=unit,
             ref=ref,
             printed_flag=pflag.upper()[0] if pflag and pflag != "*" else pflag,
@@ -514,7 +539,7 @@ def _range_first(m: re.Match, line: str, page: int) -> LabValue | None:
         )
     except ValidationError:
         return None
-    lv.flag = compute_flag(lv.value, lv.ref, lv.comparator)
+    lv.flag = compute_flag(lv.value, lv.ref, value_operator(m.group("cmp")))
     return lv
 
 

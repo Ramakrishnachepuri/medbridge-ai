@@ -1,0 +1,14 @@
+SAMPLE UNIVERSITY PATHOLOGY (SYNTHETIC)
+SURGICAL PATHOLOGY REPORT
+Patient: DOE, SAMPLE   Accession: S26-0002
+
+Specimen: Prostate, needle biopsies (12 cores)
+
+Final Diagnosis:
+Prostatic adenocarcinoma, Gleason score 3+4=7 (Grade Group 2), involving 3 of 12 cores.
+
+Microscopic Description:
+Small crowded glands with prominent nucleoli.
+
+Electronically signed by Sample Pathologist, MD
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

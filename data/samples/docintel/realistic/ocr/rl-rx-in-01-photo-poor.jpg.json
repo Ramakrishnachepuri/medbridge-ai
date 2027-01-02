@@ -1,0 +1,79 @@
+{
+ "image": "rl-rx-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 43,
+ "text": "000 (spp Sa\nDr; y, Exampq, MBBS, pp, Reg, \"o- 0005p \"NTHETIC)\nPE N _ _ — a i\n5\nSans —\n/ L ]\nI Ye, ry.\n[ [DN |\nHER J\nNS\n(\n",
+ "numberLineConfidence": [
+  [
+   "000 (spp Sa\n",
+   89
+  ],
+  [
+   "Dr; y, Exampq, MBBS, pp, Reg, \"o- 0005p \"NTHETIC)\n",
+   57
+  ],
+  [
+   "5\n",
+   29
+  ]
+ ],
+ "numberWords": [
+  [
+   "000 (spp Sa\n",
+   [
+    [
+     "000",
+     89
+    ]
+   ]
+  ],
+  [
+   "Dr; y, Exampq, MBBS, pp, Reg, \"o- 0005p \"NTHETIC)\n",
+   [
+    [
+     "0005p",
+     57
+    ]
+   ]
+  ],
+  [
+   "5\n",
+   [
+    [
+     "5",
+     29
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "PE N _ _ — a i\n",
+   22
+  ],
+  [
+   "Sans —\n",
+   67
+  ],
+  [
+   "/ L ]\n",
+   31
+  ],
+  [
+   "I Ye, ry.\n",
+   31
+  ],
+  [
+   "[ [DN |\n",
+   46
+  ],
+  [
+   "HER J\n",
+   32
+  ],
+  [
+   "NS\n",
+   36
+  ]
+ ]
+}

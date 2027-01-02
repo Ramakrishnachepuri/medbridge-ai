@@ -1,0 +1,62 @@
+{
+ "image": "fh-lab-us-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 30,
+ "text": "a = irs ol 4 00pg,\n= aE Nery RAToR)g ene) ¢,\ni= ) sa LE Berea, a OR - i\n) rp ne ea = — rar\nCa Sieg — — 2. disc,\n[~ a\nNy\n",
+ "numberLineConfidence": [
+  [
+   "a = irs ol 4 00pg,\n",
+   50
+  ],
+  [
+   "Ca Sieg — — 2. disc,\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "a = irs ol 4 00pg,\n",
+   [
+    [
+     "4",
+     54
+    ],
+    [
+     "00pg,",
+     50
+    ]
+   ]
+  ],
+  [
+   "Ca Sieg — — 2. disc,\n",
+   [
+    [
+     "2.",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "= aE Nery RAToR)g ene) ¢,\n",
+   14
+  ],
+  [
+   "i= ) sa LE Berea, a OR - i\n",
+   33
+  ],
+  [
+   ") rp ne ea = — rar\n",
+   27
+  ],
+  [
+   "[~ a\n",
+   0
+  ],
+  [
+   "Ny\n",
+   26
+  ]
+ ]
+}

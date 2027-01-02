@@ -1,0 +1,54 @@
+{
+ "image": "fh-lab-in-03-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 19,
+ "text": "Shae) NTHEVED\nPD; SYN\nBO REDTE UE\nBL ACCRETT\nor (NEE\nCo nosTC Te\nPLE DIAC ween\nSAMPLE ono!\nNf ( | aed .\n: ~~\nAS\n=\ni\n",
+ "numberLineConfidence": [],
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "Shae) NTHEVED\n",
+   0
+  ],
+  [
+   "PD; SYN\n",
+   0
+  ],
+  [
+   "BO REDTE UE\n",
+   0
+  ],
+  [
+   "BL ACCRETT\n",
+   0
+  ],
+  [
+   "or (NEE\n",
+   2
+  ],
+  [
+   "Co nosTC Te\n",
+   12
+  ],
+  [
+   "PLE DIAC ween\n",
+   47
+  ],
+  [
+   "SAMPLE ono!\n",
+   0
+  ],
+  [
+   "Nf ( | aed .\n",
+   22
+  ],
+  [
+   "AS\n",
+   47
+  ],
+  [
+   "i\n",
+   70
+  ]
+ ]
+}

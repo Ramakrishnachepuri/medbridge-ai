@@ -1,0 +1,237 @@
+{
+ "image": "fi-lab-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 30,
+ "text": "O SAMPLE AGNOSTIC pT LTO (NABL ACCREDITED SyNTHETO)\nmat 12, pa Jydorsd 500000 LS x00 ) . ;\npe pn ab No nae?\npre we re nants »\nut. OY or i xneoP ap 0 Lanzar »\nem” % poche 0 WENO\ncode reastionio” a, ™ nits a p— etho\n001 — ust po 10-119 pe\nrat pe scocta C5 0? eum ao00 = VY 0 npedane®\nyz ae Co as \" en 15-43 npedanc®\naco enn ere oy L od 00-3 %¥ atte\naco’? <r 60 whi po 0 ox-EP\neo 0s . ish\nBONS amen © aso 290 Fr as 30 + 100 Paty\nHo ON PA . to-56 ns\nJ\non 0 for, cone art puthorod™t\nSNTHETC Test pocuMENT invented dota. 0% aves patent\n",
+ "numberLineConfidence": [
+  [
+   "mat 12, pa Jydorsd 500000 LS x00 ) . ;\n",
+   8
+  ],
+  [
+   "ut. OY or i xneoP ap 0 Lanzar »\n",
+   39
+  ],
+  [
+   "em” % poche 0 WENO\n",
+   45
+  ],
+  [
+   "001 — ust po 10-119 pe\n",
+   21
+  ],
+  [
+   "rat pe scocta C5 0? eum ao00 = VY 0 npedane®\n",
+   25
+  ],
+  [
+   "yz ae Co as \" en 15-43 npedanc®\n",
+   52
+  ],
+  [
+   "aco enn ere oy L od 00-3 %¥ atte\n",
+   0
+  ],
+  [
+   "aco’? <r 60 whi po 0 ox-EP\n",
+   37
+  ],
+  [
+   "eo 0s . ish\n",
+   45
+  ],
+  [
+   "BONS amen © aso 290 Fr as 30 + 100 Paty\n",
+   44
+  ],
+  [
+   "Ho ON PA . to-56 ns\n",
+   0
+  ],
+  [
+   "on 0 for, cone art puthorod™t\n",
+   21
+  ],
+  [
+   "SNTHETC Test pocuMENT invented dota. 0% aves patent\n",
+   38
+  ]
+ ],
+ "numberWords": [
+  [
+   "mat 12, pa Jydorsd 500000 LS x00 ) . ;\n",
+   [
+    [
+     "12,",
+     41
+    ],
+    [
+     "500000",
+     60
+    ],
+    [
+     "x00",
+     8
+    ]
+   ]
+  ],
+  [
+   "ut. OY or i xneoP ap 0 Lanzar »\n",
+   [
+    [
+     "0",
+     39
+    ]
+   ]
+  ],
+  [
+   "em” % poche 0 WENO\n",
+   [
+    [
+     "0",
+     45
+    ]
+   ]
+  ],
+  [
+   "001 — ust po 10-119 pe\n",
+   [
+    [
+     "001",
+     37
+    ],
+    [
+     "10-119",
+     21
+    ]
+   ]
+  ],
+  [
+   "rat pe scocta C5 0? eum ao00 = VY 0 npedane®\n",
+   [
+    [
+     "C5",
+     25
+    ],
+    [
+     "0?",
+     47
+    ],
+    [
+     "ao00",
+     33
+    ],
+    [
+     "0",
+     76
+    ]
+   ]
+  ],
+  [
+   "yz ae Co as \" en 15-43 npedanc®\n",
+   [
+    [
+     "15-43",
+     52
+    ]
+   ]
+  ],
+  [
+   "aco enn ere oy L od 00-3 %¥ atte\n",
+   [
+    [
+     "00-3",
+     0
+    ]
+   ]
+  ],
+  [
+   "aco’? <r 60 whi po 0 ox-EP\n",
+   [
+    [
+     "60",
+     37
+    ],
+    [
+     "0",
+     85
+    ]
+   ]
+  ],
+  [
+   "eo 0s . ish\n",
+   [
+    [
+     "0s",
+     45
+    ]
+   ]
+  ],
+  [
+   "BONS amen © aso 290 Fr as 30 + 100 Paty\n",
+   [
+    [
+     "290",
+     72
+    ],
+    [
+     "30",
+     44
+    ],
+    [
+     "100",
+     84
+    ]
+   ]
+  ],
+  [
+   "Ho ON PA . to-56 ns\n",
+   [
+    [
+     "to-56",
+     0
+    ]
+   ]
+  ],
+  [
+   "on 0 for, cone art puthorod™t\n",
+   [
+    [
+     "0",
+     21
+    ]
+   ]
+  ],
+  [
+   "SNTHETC Test pocuMENT invented dota. 0% aves patent\n",
+   [
+    [
+     "0%",
+     38
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMPLE AGNOSTIC pT LTO (NABL ACCREDITED SyNTHETO)\n",
+   41
+  ],
+  [
+   "pe pn ab No nae?\n",
+   34
+  ],
+  [
+   "pre we re nants »\n",
+   20
+  ],
+  [
+   "code reastionio” a, ™ nits a p— etho\n",
+   25
+  ],
+  [
+   "J\n",
+   41
+  ]
+ ]
+}

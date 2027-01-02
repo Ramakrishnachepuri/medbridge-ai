@@ -1,0 +1,182 @@
+{
+ "image": "ho-pft-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 29,
+ "text": "—. Sea ee Fe =\n) APOLLO sty, NS ey\n247 hai ™® 1800-000, 0 ww arampty\nn — pe. a H\nie —\nSPROMETRY pep\nnm Cr.\na Nor, 3 pne\nPricing 0 Ct\n[ oo am My\nwe LY) 0340 02.20 Ory 057 0202 45g 004\nfev LY) 02.80 2.2 LIST) 0x 0124 044 013\nSO tty rage A\noy\noT — rt,\nTechnician, 1 Sampse Deg Exampy, MO (Piers\nSMe Test, DOCUMEN, “imvented dug, Not a roy Patieny\n",
+ "numberLineConfidence": [
+  [
+   "247 hai ™® 1800-000, 0 ww arampty\n",
+   0
+  ],
+  [
+   "a Nor, 3 pne\n",
+   0
+  ],
+  [
+   "Pricing 0 Ct\n",
+   41
+  ],
+  [
+   "we LY) 0340 02.20 Ory 057 0202 45g 004\n",
+   0
+  ],
+  [
+   "fev LY) 02.80 2.2 LIST) 0x 0124 044 013\n",
+   36
+  ],
+  [
+   "Technician, 1 Sampse Deg Exampy, MO (Piers\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "247 hai ™® 1800-000, 0 ww arampty\n",
+   [
+    [
+     "247",
+     53
+    ],
+    [
+     "1800-000,",
+     12
+    ],
+    [
+     "0",
+     0
+    ]
+   ]
+  ],
+  [
+   "a Nor, 3 pne\n",
+   [
+    [
+     "3",
+     0
+    ]
+   ]
+  ],
+  [
+   "Pricing 0 Ct\n",
+   [
+    [
+     "0",
+     41
+    ]
+   ]
+  ],
+  [
+   "we LY) 0340 02.20 Ory 057 0202 45g 004\n",
+   [
+    [
+     "0340",
+     66
+    ],
+    [
+     "02.20",
+     63
+    ],
+    [
+     "057",
+     0
+    ],
+    [
+     "0202",
+     74
+    ],
+    [
+     "45g",
+     19
+    ],
+    [
+     "004",
+     29
+    ]
+   ]
+  ],
+  [
+   "fev LY) 02.80 2.2 LIST) 0x 0124 044 013\n",
+   [
+    [
+     "02.80",
+     82
+    ],
+    [
+     "2.2",
+     71
+    ],
+    [
+     "0x",
+     46
+    ],
+    [
+     "0124",
+     85
+    ],
+    [
+     "044",
+     36
+    ],
+    [
+     "013",
+     64
+    ]
+   ]
+  ],
+  [
+   "Technician, 1 Sampse Deg Exampy, MO (Piers\n",
+   [
+    [
+     "1",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "—. Sea ee Fe =\n",
+   15
+  ],
+  [
+   ") APOLLO sty, NS ey\n",
+   40
+  ],
+  [
+   "n — pe. a H\n",
+   0
+  ],
+  [
+   "ie —\n",
+   0
+  ],
+  [
+   "SPROMETRY pep\n",
+   13
+  ],
+  [
+   "nm Cr.\n",
+   26
+  ],
+  [
+   "[ oo am My\n",
+   15
+  ],
+  [
+   "SO tty rage A\n",
+   51
+  ],
+  [
+   "oy\n",
+   48
+  ],
+  [
+   "oT — rt,\n",
+   12
+  ],
+  [
+   "SMe Test, DOCUMEN, “imvented dug, Not a roy Patieny\n",
+   18
+  ]
+ ]
+}

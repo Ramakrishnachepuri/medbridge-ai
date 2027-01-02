@@ -1,0 +1,21 @@
+GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)
+
+ID: 000001 Name: SAMPLE PERSON 45 yrs Male
+Vent. rate 72 BPM
+
+PR interval 156 ms
+
+QRS duration 92 ms
+
+QT/QTcB 380/416 ms
+
+P-R-T axes 54 62 41
+
+Normal sinus rhythm
+
+Normal ECG
+
+Referred by: Dr. D. Example Unconfirmed
+25 mm/s 10 mm/mV 150 Hz
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

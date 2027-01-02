@@ -1,0 +1,142 @@
+{
+  "version": "ws6.redflags.v1-draft",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "note": "Printed words that always show the urgent-care message, for every account, before any clinical approval (emergency guidance is never gated). A phrase does not count when a negation word comes shortly before it in the same sentence (for example 'No pneumothorax'). A pseudo-negation such as 'no change in' or 'cannot be excluded' never cancels a phrase. When unsure, the message is shown.",
+  "negations": [
+    "no",
+    "not",
+    "without",
+    "negative for",
+    "no evidence of",
+    "no signs? of",
+    "ruled out",
+    "rules out",
+    "absence of",
+    "free of"
+  ],
+  "negation_window_words": 5,
+  "phrases": {
+    "ecg": [
+      "acute mi",
+      "acute myocardial infarction",
+      "acute infarct",
+      "stemi",
+      "st elevation myocardial infarction",
+      "st[- ]elevation",
+      "acute injury",
+      "injury current",
+      "acute ischemi[ac]",
+      "acute ischaemi[ac]",
+      "ventricular tachycardia",
+      "ventricular fibrillation",
+      "complete heart block",
+      "complete av block",
+      "third[- ]degree av block",
+      "3rd degree av block",
+      "critical value",
+      "\\*\\*\\*\\s*acute"
+    ],
+    "spirometry": [
+      "very severe (airflow |airway )?obstruction",
+      "severe (airflow |airway )?obstruction",
+      "severe obstructive (defect|impairment|ventilatory defect|pattern)",
+      "severe (restriction|restrictive (defect|impairment|pattern))",
+      "critical value"
+    ],
+    "radiology": [
+      "tension pneumothorax",
+      "pneumothorax",
+      "pneumoperitoneum",
+      "free (intraperitoneal )?(air|gas)",
+      "intracranial (haemorrhage|hemorrhage|bleed)",
+      "subdural (haematoma|hematoma)",
+      "extradural (haematoma|hematoma)",
+      "subarachnoid (haemorrhage|hemorrhage)",
+      "acute (infarct|infarction|stroke)",
+      "midline shift",
+      "herniation",
+      "aortic dissection",
+      "pulmonary embol",
+      "ruptured",
+      "perforation",
+      "torsion",
+      "ectopic pregnancy",
+      "critical (finding|result)",
+      "urgent",
+      "communicated (to|with)",
+      "informed to",
+      "cord compression",
+      "compressing the (spinal )?cord",
+      "cord signal change"
+    ],
+    "discharge_summary": [
+      "discharged? against medical advice",
+      "left against medical advice",
+      "\\bdama\\b",
+      "\\blama\\b",
+      "critical (value|result|finding)"
+    ],
+    "pathology": [
+      "critical (value|result|finding)",
+      "(?<!non-)\\burgent(ly)?\\b",
+      "communicated (to|with)",
+      "telephoned to",
+      "informed to",
+      "verbally (reported|informed|communicated)"
+    ],
+    "other_medical": [
+      "critical value",
+      "critical result"
+    ]
+  },
+  "message": {
+    "en": "This report contains words that can mean an emergency. If this is about you or someone with you now, seek emergency care immediately (in India call 112 or 108; in the US call 911). If your doctor has already seen this report and acted on it, follow their advice.",
+    "te": "ఈ రిపోర్ట్‌లో అత్యవసర పరిస్థితిని సూచించే పదాలు ఉన్నాయి. ఇది ఇప్పుడు మీకు లేదా మీతో ఉన్నవారికి సంబంధించినది అయితే వెంటనే అత్యవసర వైద్యం పొందండి (భారతదేశంలో 112 లేదా 108; అమెరికాలో 911). మీ డాక్టర్ ఇప్పటికే ఈ రిపోర్ట్ చూసి చర్య తీసుకుంటే, వారి సలహా పాటించండి.",
+    "hi": "इस रिपोर्ट में ऐसे शब्द हैं जो आपात स्थिति का संकेत हो सकते हैं। अगर यह अभी आपके या आपके साथ किसी के बारे में है, तो तुरंत आपातकालीन इलाज लें (भारत में 112 या 108; अमेरिका में 911)। अगर आपके डॉक्टर यह रिपोर्ट देखकर कदम उठा चुके हैं, तो उनकी सलाह मानें।"
+  },
+  "matched_label": {
+    "en": "Printed words found",
+    "te": "కనిపించిన ముద్రిత పదాలు",
+    "hi": "छपे हुए शब्द मिले"
+  },
+  "pseudo_negations": [
+    "no (significant |interval )?change",
+    "not changed",
+    "no (improvement|resolution|decrease|reduction)",
+    "not (resolved|improved|reduced)",
+    "cannot be (excluded|ruled out)",
+    "not (be )?(excluded|ruled out)"
+  ],
+  "candidate_phrases_2027_01_01": {
+    "status": "DRAFT FOR CLINICIAN REVIEW",
+    "note": "Added 2027-01-01 as clinically conservative candidates: each matches only words printed on the report (no value thresholds are computed or invented). Spirometry: only a printed 'severe' or 'very severe' obstruction or restriction statement. Discharge summary: leaving against medical advice (DAMA or LAMA) or a printed critical value; a past diagnosis such as 'myocardial infarction (treated)' is deliberately not a phrase. Pathology: a printed critical value or a note that the result was urgently communicated or telephoned. Needs clinician sign-off before acceptance.",
+    "spirometry": [
+      "very severe (airflow |airway )?obstruction",
+      "severe (airflow |airway )?obstruction",
+      "severe obstructive (defect|impairment|ventilatory defect|pattern)",
+      "severe (restriction|restrictive (defect|impairment|pattern))",
+      "critical value"
+    ],
+    "discharge_summary": [
+      "discharged? against medical advice",
+      "left against medical advice",
+      "\\bdama\\b",
+      "\\blama\\b",
+      "critical (value|result|finding)"
+    ],
+    "pathology": [
+      "critical (value|result|finding)",
+      "(?<!non-)\\burgent(ly)?\\b",
+      "communicated (to|with)",
+      "telephoned to",
+      "informed to",
+      "verbally (reported|informed|communicated)"
+    ],
+    "radiology_part2": [
+      "cord compression",
+      "compressing the (spinal )?cord",
+      "cord signal change"
+    ],
+    "note_part2": "Added 2027-01-01 (WS6 part 2, WS4 handoff item 5): spinal cord compression as printed, the same patterns as report_rules.json finding cord_compression. A document of unrecognised type ('other', such as a damaged title) is checked against every type's phrases with the same negation rule. Needs clinician sign-off."
+  }
+}

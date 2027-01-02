@@ -21,8 +21,14 @@ const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
 /** WS3 (D1): the profile sex as the reader's "M" or "F" (any other answer, or none: not used). */
 export const readerSex = (sex: string | null | undefined): "M" | "F" | null => (sex === "female" ? "F" : sex === "male" ? "M" : null);
 
-export function ReportUpload({ lang, onDraft, onTypeInstead, sex = null }: { lang: Lang; onDraft: (d: Draft) => void; onTypeInstead: () => void; sex?: string | null }) {
+type DocIntel = typeof import("../../docintel/medical/lazy");
+type Shown = { mod: DocIntel; doc: import("../../docintel/medical/types").MedDoc; lab: Draft | null };
+
+export function ReportUpload({ lang, onDraft, onTypeInstead, approvals = {}, sex = null }: { lang: Lang; onDraft: (d: Draft) => void; onTypeInstead: () => void; approvals?: Record<string, boolean>; sex?: string | null }) {
   const [stage, setStage] = useState<string | null>(null);
+  // WS6: a spirometry, ECG, scan report, discharge summary, pathology report, prescription or medicine pack gets its
+  // structured result card (read on this device) instead of the lab review or a "no values" message
+  const [shown, setShown] = useState<Shown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cam, setCam] = useState(false);
   const pdfIn = useRef<HTMLInputElement>(null);
@@ -33,14 +39,23 @@ export function ReportUpload({ lang, onDraft, onTypeInstead, sex = null }: { lan
     setError(null);
     setCam(false);
     setStage(tr("stage_reading", lang));
+    setShown(null);
     try {
       // WS3 (D1): a page that prints no sex is read with the sex in this person's profile (ranges printed per sex)
       const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)), { sex: readerSex(sex) });
-      d.rows = tidyDraftRows(plausibility(d.rows, catalog()));
-      onDraft(d);
+      d.rows = tidyDraftRows(plausibility(d.rows, catalog()), { reportDate: d.date || null, picture: d.method === "ocr" || d.method === "pdf-ocr" });
+      const mod = await import("../../docintel/medical/lazy");
+      const r = mod.routeUpload(d.text, d.rows.length, { source: d.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: d.ocrConfidence, uncertainLines: d.uncertain });
+      if (r.kind === "doc") setShown({ mod, doc: r.doc, lab: r.alsoLab ? d : null });
+      else onDraft(d);
     } catch (e) {
-      // a file with no blood test values (for example a spirometry report) says what is read and what is not
-      setError(e instanceof ExtractError && e.code === "no_values" ? rt(lang, "noValuesHelp") : tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
+      // a file with no blood test values: its own reader (spirometry, ECG, scan, discharge, prescription, other);
+      // only a file with no readable text at all says what is read and what is not
+      const read = e instanceof ExtractError && e.code === "no_values" ? e.read : undefined;
+      const mod = read ? await import("../../docintel/medical/lazy").catch(() => null) : null;
+      const r = mod && read ? mod.routeUpload(read.text, 0, { source: read.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: read.ocrConfidence, uncertainLines: read.uncertain }) : null;
+      if (mod && r?.kind === "doc") setShown({ mod, doc: r.doc, lab: null });
+      else setError(e instanceof ExtractError && e.code === "no_values" ? rt(lang, "noValuesHelp") : tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
     } finally {
       setStage(null);
     }
@@ -70,6 +85,14 @@ export function ReportUpload({ lang, onDraft, onTypeInstead, sex = null }: { lan
   // site turns cameras off) the photo file picker opens instead, so a photo can always be added.
   const fine = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
   const webcam = fine && canUseCamera();
+  if (shown) {
+    const { DocResult, explain } = shown.mod;
+    return (
+      <div className="grid gap-3" data-testid="rep-upload">
+        <DocResult doc={shown.doc} exp={explain(shown.doc, lang, approvals)} lang={lang} where="device" onStartAgain={() => setShown(null)} onAsLab={shown.lab ? () => onDraft(shown.lab!) : undefined} />
+      </div>
+    );
+  }
   return (
     <div className="grid gap-3" data-testid="rep-upload">
       <h2 className="sr-only">{rt(lang, "addTitle")}</h2>

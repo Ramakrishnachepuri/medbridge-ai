@@ -1,0 +1,491 @@
+{
+ "note": "WS6 part 2 (2027-01-02) shared cases, written for these checks (no line is taken from a held-out document): spirometry decimal, % change and FEV1/FVC checks on rows read from a picture, and narrative sections read from a picture with a line the OCR was unsure of. frontend ws6Part2b.test.ts and backend test_ws6_part2b.py both hold the readers to expect (filled from the device engine by scripts/docintel/golden.ts rules: checked by hand, see the note on each case).",
+ "spirometry": [
+  {
+   "id": "consistent-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/s) 7.20 7.60 95 5.90 -0.30 7.40 97 3\n",
+   "source": "ocr",
+   "note": "every cell agrees: nothing asked",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "consistent-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/s) 7.20 7.60 95 5.90 -0.30 7.40 97 3\n",
+   "source": "pdf-text",
+   "note": "every cell agrees: nothing asked",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "pef-ls-decimal-lost-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/s) 720 760 95 5.90 -0.30 740 97 3\n",
+   "source": "ocr",
+   "note": "PEF in L/s read 720 for 7.20 (row % predicted still agrees): decimal",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "uncertain",
+     "decimal"
+    ]
+   ]
+  },
+  {
+   "id": "pef-ls-decimal-lost-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/s) 720 760 95 5.90 -0.30 740 97 3\n",
+   "source": "pdf-text",
+   "note": "PEF in L/s read 720 for 7.20 (row % predicted still agrees): decimal",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "uncertain",
+     "decimal"
+    ]
+   ]
+  },
+  {
+   "id": "pef-no-unit-mixed-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF 720 760 95 5.90 -0.30 740 97 3\n",
+   "source": "ocr",
+   "note": "no unit, 720 beside 5.90: decimal",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "uncertain",
+     "decimal"
+    ]
+   ]
+  },
+  {
+   "id": "pef-no-unit-mixed-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF 720 760 95 5.90 -0.30 740 97 3\n",
+   "source": "pdf-text",
+   "note": "no unit, 720 beside 5.90: decimal",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "uncertain",
+     "decimal"
+    ]
+   ]
+  },
+  {
+   "id": "pef-lmin-ok-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/min) 432 456 95 354 -0.30 444 97 3\n",
+   "source": "ocr",
+   "note": "L/min values in range: read",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "pef-lmin-ok-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/min) 432 456 95 354 -0.30 444 97 3\n",
+   "source": "pdf-text",
+   "note": "L/min values in range: read",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ],
+    [
+     "pef",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "pct-change-misread-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY\nParameter Pre Post %Chg\nFVC (L) 3.95 4.62 2\nFEV1 (L) 3.10 3.18 3\nFEV1/FVC (%) 78 79 1\n",
+   "source": "ocr",
+   "note": "post FVC read 4.62 for 4.02: % change disagrees on a picture",
+   "expect": [
+    [
+     "fvc",
+     "uncertain",
+     "inconsistent"
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "pct-change-misread-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY\nParameter Pre Post %Chg\nFVC (L) 3.95 4.62 2\nFEV1 (L) 3.10 3.18 3\nFEV1/FVC (%) 78 79 1\n",
+   "source": "pdf-text",
+   "note": "post FVC read 4.62 for 4.02: % change disagrees on a picture",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "ratio-misread-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY\nParameter Pre Post %Chg\nFVC (L) 3.95 4.02 2\nFEV1 (L) 2.10 2.18 3\nFEV1/FVC (%) 78 79 1\n",
+   "source": "ocr",
+   "note": "FEV1 read 2.10 for 3.10 in both columns: FEV1/FVC disagrees on a picture, all three asked",
+   "expect": [
+    [
+     "fvc",
+     "uncertain",
+     "ratio_inconsistent"
+    ],
+    [
+     "fev1",
+     "uncertain",
+     "ratio_inconsistent"
+    ],
+    [
+     "fev1_fvc",
+     "uncertain",
+     "ratio_inconsistent"
+    ]
+   ]
+  },
+  {
+   "id": "ratio-misread-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY\nParameter Pre Post %Chg\nFVC (L) 3.95 4.02 2\nFEV1 (L) 2.10 2.18 3\nFEV1/FVC (%) 78 79 1\n",
+   "source": "pdf-text",
+   "note": "FEV1 read 2.10 for 3.10 in both columns: FEV1/FVC disagrees on a picture, all three asked",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "ratio-fraction-ok-ocr",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY\nParameter Pre Post %Chg\nFVC (L) 3.95 4.02 2\nFEV1 (L) 3.10 3.18 3\nFEV1/FVC 0.78 0.79 1\n",
+   "source": "ocr",
+   "note": "ratio printed as a fraction, agrees: read",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "ratio-fraction-ok-pdf-text",
+   "text": "PULMONARY FUNCTION TEST (SYNTHETIC, written for the WS6 part 2 checks)\nSPIROMETRY\nParameter Pre Post %Chg\nFVC (L) 3.95 4.02 2\nFEV1 (L) 3.10 3.18 3\nFEV1/FVC 0.78 0.79 1\n",
+   "source": "pdf-text",
+   "note": "ratio printed as a fraction, agrees: read",
+   "expect": [
+    [
+     "fvc",
+     "read",
+     null
+    ],
+    [
+     "fev1",
+     "read",
+     null
+    ],
+    [
+     "fev1_fvc",
+     "read",
+     null
+    ]
+   ]
+  }
+ ],
+ "narrative": [
+  {
+   "id": "path-specimen-unsure",
+   "text": "SURGICAL PATHOLOGY REPORT (SYNTHETIC, written for the WS6 part 2 checks)\nSpecimen: Skin, right forearm, shave biopsy\nFinal Diagnosis:\nSquamous cell carcinoma in situ, margins clear\nMicroscopic Description:\nFull-thickness atypia of the epidermis\nElectronically signed by: Sample Pathologist, MD\n",
+   "source": "ocr",
+   "ocr": 85,
+   "uncertain": [
+    "Specimen: Skin, right forearm, shave biopsy"
+   ],
+   "expect": {
+    "type": "pathology",
+    "sections": [
+     [
+      "specimen",
+      0.4
+     ],
+     [
+      "pathology_diagnosis",
+      0.81
+     ],
+     [
+      "microscopy",
+      0.81
+     ]
+    ]
+   }
+  },
+  {
+   "id": "path-diagnosis-unsure",
+   "text": "SURGICAL PATHOLOGY REPORT (SYNTHETIC, written for the WS6 part 2 checks)\nSpecimen: Skin, right forearm, shave biopsy\nFinal Diagnosis:\nSquamous cell carcinoma in situ, margins clear\nMicroscopic Description:\nFull-thickness atypia of the epidermis\nElectronically signed by: Sample Pathologist, MD\n",
+   "source": "ocr",
+   "ocr": 85,
+   "uncertain": [
+    "Squamous cell carcinoma in situ, margins clear"
+   ],
+   "expect": {
+    "type": "pathology",
+    "sections": [
+     [
+      "specimen",
+      0.81
+     ],
+     [
+      "pathology_diagnosis",
+      0.4
+     ],
+     [
+      "microscopy",
+      0.81
+     ]
+    ]
+   }
+  },
+  {
+   "id": "path-clear",
+   "text": "SURGICAL PATHOLOGY REPORT (SYNTHETIC, written for the WS6 part 2 checks)\nSpecimen: Skin, right forearm, shave biopsy\nFinal Diagnosis:\nSquamous cell carcinoma in situ, margins clear\nMicroscopic Description:\nFull-thickness atypia of the epidermis\nElectronically signed by: Sample Pathologist, MD\n",
+   "source": "ocr",
+   "ocr": 85,
+   "uncertain": [],
+   "expect": {
+    "type": "pathology",
+    "sections": [
+     [
+      "specimen",
+      0.81
+     ],
+     [
+      "pathology_diagnosis",
+      0.81
+     ],
+     [
+      "microscopy",
+      0.81
+     ]
+    ]
+   }
+  },
+  {
+   "id": "path-pdf",
+   "text": "SURGICAL PATHOLOGY REPORT (SYNTHETIC, written for the WS6 part 2 checks)\nSpecimen: Skin, right forearm, shave biopsy\nFinal Diagnosis:\nSquamous cell carcinoma in situ, margins clear\nMicroscopic Description:\nFull-thickness atypia of the epidermis\nElectronically signed by: Sample Pathologist, MD\n",
+   "source": "pdf-text",
+   "ocr": null,
+   "uncertain": [],
+   "expect": {
+    "type": "pathology",
+    "sections": [
+     [
+      "specimen",
+      0.95
+     ],
+     [
+      "pathology_diagnosis",
+      0.95
+     ],
+     [
+      "microscopy",
+      0.95
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rad-impression-unsure",
+   "text": "RADIOLOGY REPORT (SYNTHETIC, written for the WS6 part 2 checks)\nCT HEAD WITHOUT CONTRAST\nFindings:\nNo acute intracranial haemorrhage.\nImpression:\nNo acute intracranial abnormality.\n",
+   "source": "ocr",
+   "ocr": 88,
+   "uncertain": [
+    "No acute intracranial abnormality."
+   ],
+   "expect": {
+    "type": "radiology",
+    "sections": [
+     [
+      "findings",
+      0.84
+     ],
+     [
+      "impression",
+      0.4
+     ]
+    ]
+   }
+  }
+ ]
+}

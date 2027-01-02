@@ -1,0 +1,12 @@
+SHREE SAMPLE HEART CARE CENTRE (SYNTHETIC)
+ELECTROCARDIOGRAM (ECG) REPORT
+Name : Test Patient   Age : 62 Years   Sex : Female
+Heart Rate : 112 bpm
+PR Interval : 148 ms
+QRS Duration : 88 ms
+QT Interval : 330 ms
+QTc : 452 ms
+QRS Axis : 70
+Impression : Sinus tachycardia. Nonspecific ST-T changes. No ST elevation.
+Dr. F. Example, MD, DM (Cardiology)
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

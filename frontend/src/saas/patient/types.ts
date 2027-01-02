@@ -405,6 +405,8 @@ export interface PatientApi {
   /** P5.2 Which Doctor (optional: the demo client does not serve it). Available only when GET /auth/options says
    * which_doctor, so a build with the flag off never asks a route that answers 404. */
   whichDoctorAvailable?(): Promise<boolean>;
+  /** WS6 CA-1: which clinical areas this account may see explained (GET /clinical/approvals); absent: none */
+  clinicalApprovals?(): Promise<Record<string, boolean>>;
   whichDoctorOptions?(lang: Lang): Promise<import("./whichDoctor/types").WdOptions>;
   whichDoctor?(pid: string, body: import("./whichDoctor/types").WdRequest, key: string): Promise<import("./whichDoctor/types").WdCard>;
   whichDoctorOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;

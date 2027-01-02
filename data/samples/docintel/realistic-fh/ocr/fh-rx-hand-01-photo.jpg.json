@@ -1,0 +1,105 @@
+{
+ "image": "fh-rx-hand-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 69,
+ "text": "— Dr. V. Example (SYNTHETIC)\n\nNJ 24x7 Helpline 100-000-0000 | www.example.invalid\nRx\nTab Metformin 500 mg 1-0-1\n\n” \" “Ni 20.\nTal Glow pis 1 mg 1-0-0\nGLmep Zl\n\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "NJ 24x7 Helpline 100-000-0000 | www.example.invalid\n",
+   16
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n\n",
+   96
+  ],
+  [
+   "” \" “Ni 20.\n",
+   39
+  ],
+  [
+   "Tal Glow pis 1 mg 1-0-0\n",
+   83
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "NJ 24x7 Helpline 100-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     77
+    ],
+    [
+     "100-000-0000",
+     16
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "” \" “Ni 20.\n",
+   [
+    [
+     "20.",
+     39
+    ]
+   ]
+  ],
+  [
+   "Tal Glow pis 1 mg 1-0-0\n",
+   [
+    [
+     "1",
+     83
+    ],
+    [
+     "1-0-0",
+     94
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "— Dr. V. Example (SYNTHETIC)\n\n",
+   77
+  ],
+  [
+   "Rx\n",
+   93
+  ],
+  [
+   "GLmep Zl\n\n",
+   0
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
+ ]
+}

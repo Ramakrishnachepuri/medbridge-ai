@@ -1,0 +1,37 @@
+{
+ "image": "fi-lab-in-03-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 34,
+ "text": "or\n\n\\ hell Amp\n\n» 5: o :\np ~ % ED\n[\n",
+ "numberLineConfidence": [
+  [
+   "» 5: o :\n",
+   50
+  ]
+ ],
+ "numberWords": [
+  [
+   "» 5: o :\n",
+   [
+    [
+     "5:",
+     50
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "or\n\n",
+   36
+  ],
+  [
+   "\\ hell Amp\n\n",
+   11
+  ],
+  [
+   "p ~ % ED\n",
+   45
+  ]
+ ]
+}

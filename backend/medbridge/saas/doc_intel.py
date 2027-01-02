@@ -50,6 +50,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
+from ..medical import docintel
 from ..medical import medicines as meds
 from ..medical.doctype import detect
 from ..medical.history import history_match
@@ -57,6 +58,7 @@ from ..medical.pipeline import analyze_report
 from ..medical.terms import term_base
 from . import analysis_history, doc_analyses, medicine_reads, providers, replay
 from .auth import PLATFORM_TENANT
+from .clinical_gate import approved_on
 from .db import tx
 from .flags import Flags
 from .providers import blob_store
@@ -152,7 +154,7 @@ def comparison(measurements: list[dict], previous: list[dict], unsure_names: lis
     return out
 
 
-def public_report(row: dict, lang: str, synthetic: bool) -> dict:
+def public_report(row: dict, lang: str, synthetic: bool, approved: dict | None = None) -> dict:
     """What the screen shows of a stored report analysis. Real accounts get the facts (type, values with their source,
     unclear parts, comparison, urgency) and not the explanations, which await clinician review."""
     res = row.get("result") or {}
@@ -174,6 +176,12 @@ def public_report(row: dict, lang: str, synthetic: bool) -> dict:
         answers_note=None if synthetic else "awaiting_clinician_review",
         review_status="draft_awaiting_clinician_review",
     )
+    # WS6: the structured reading (spirometry, ECG, radiology, discharge, pathology, other) with its factual layer and
+    # red-flag line for everyone, and the interpretive layer only for an area approved for this account (CA-1)
+    di = res.get("docintel")
+    if di:
+        out["docintel"] = di
+        out["docintel_explain"] = docintel.explain(di, lang, approved or {})
     return out
 
 
@@ -305,6 +313,14 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise Problem(404, "not_found", "That reading was not found.")
         res = row.pop("result", None) or {}
         row["read"] = res.get("read")
+        # CA-1 (the missing real-account check): medicine information (uses, side effects, interactions) reaches a real
+        # account only once MEDICINES is approved by the pharmacist (pack P1); the names and doses as printed always do
+        if row["read"] and not (synthetic_account(c) or approved_on(app, "MEDICINES")):
+            rd = dict(row["read"])
+            rd["items"] = [{k: v for k, v in (it or {}).items() if k != "info"} for it in rd.get("items") or []]
+            rd.pop("interactions", None)
+            row["read"] = rd
+            row["info_note"] = "awaiting_pharmacist_review"
         row["original"] = {"document_id": row.get("document_id"), "content": f"/api/v2/documents/{row.get('document_id')}/content"}
         return row
 
@@ -377,7 +393,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if reads_on:
                 return medicine_view(c, aid)
             raise Problem(404, "not_found", "That reading was not found.")
-        return public_report(row, lang, synthetic_account(c))
+        # CA-1: the 14 answers for a real account once REPORTS is clinically approved
+        synth = synthetic_account(c)
+        ca = getattr(app.state, "clinical_approvals", None)
+        approved = ca.for_account(synth) if ca is not None else {a: synth for a in ("SPIROMETRY", "ECG", "RADIOLOGY", "NARRATIVE")}
+        return public_report(row, lang, synth or approved_on(app, "REPORTS"), approved)
 
     if analysis_on:
 
@@ -466,6 +486,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 "comparison": comparison(a.extraction.measurements, previous, list(a.extraction.previous_unsure)),
                 "compared_with": len(previous),
                 "numbers": {"checked": a.numbers_checked, "ungrounded": a.numbers_ungrounded},
+                # WS6: the structured reading of the same text (rules only, same engine as the device)
+                "docintel": docintel.read_medical_document("\n".join(pages), source="server" if engine != "tesseract_device" else "ocr", uncertain_lines=unsure or None),
             }
             status = a.status
             meta.update(unclear_count=a.unclear_count, urgency=tier, kb_version=((a.answers or {}).get("provenance") or {}).get("kb_version"))

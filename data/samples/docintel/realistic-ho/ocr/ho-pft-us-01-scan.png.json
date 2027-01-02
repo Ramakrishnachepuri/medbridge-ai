@@ -1,0 +1,280 @@
+{
+ "image": "ho-pft-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 88,
+ "text": "UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORAT(\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPulmonary Function Test Report Seen - review\nPatient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\nHeight: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred  LLN Z-score Meas %Pred ~~ %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 5 Feb) 93 2.60 -0.60 3.18 95 =!\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (L/s) 8.10 8.60 94 6.50 -0.30 8.30 97 2\nTest quality: FEV1 grade A, FVC grade A\nInterpretation: Normal spirometry. No significant bronchodilator response.\nElectronically signed by: Sample Physician, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient =)\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   92
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\n",
+   91
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   90
+  ],
+  [
+   "FVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\n",
+   92
+  ],
+  [
+   "FEV1 (L) 3.10 5 Feb) 93 2.60 -0.60 3.18 95 =!\n",
+   41
+  ],
+  [
+   "FEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\n",
+   63
+  ],
+  [
+   "PEF (L/s) 8.10 8.60 94 6.50 -0.30 8.30 97 2\n",
+   92
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   90
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\n",
+   [
+    [
+     "000123",
+     91
+    ],
+    [
+     "01/02/1970",
+     96
+    ],
+    [
+     "56",
+     96
+    ]
+   ]
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   [
+    [
+     "162",
+     94
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "GLI-2012",
+     90
+    ]
+   ]
+  ],
+  [
+   "FVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\n",
+   [
+    [
+     "3.95",
+     96
+    ],
+    [
+     "4.10",
+     96
+    ],
+    [
+     "96",
+     94
+    ],
+    [
+     "3.20",
+     96
+    ],
+    [
+     "-0.40",
+     92
+    ],
+    [
+     "4.02",
+     96
+    ],
+    [
+     "98",
+     95
+    ],
+    [
+     "2",
+     94
+    ]
+   ]
+  ],
+  [
+   "FEV1 (L) 3.10 5 Feb) 93 2.60 -0.60 3.18 95 =!\n",
+   [
+    [
+     "FEV1",
+     83
+    ],
+    [
+     "3.10",
+     96
+    ],
+    [
+     "5",
+     41
+    ],
+    [
+     "93",
+     93
+    ],
+    [
+     "2.60",
+     95
+    ],
+    [
+     "-0.60",
+     91
+    ],
+    [
+     "3.18",
+     96
+    ],
+    [
+     "95",
+     95
+    ]
+   ]
+  ],
+  [
+   "FEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\n",
+   [
+    [
+     "FEV1/FVC",
+     88
+    ],
+    [
+     "78",
+     95
+    ],
+    [
+     "81",
+     94
+    ],
+    [
+     "96",
+     95
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "-0.50",
+     90
+    ],
+    [
+     "79",
+     63
+    ],
+    [
+     "98",
+     94
+    ],
+    [
+     "1",
+     96
+    ]
+   ]
+  ],
+  [
+   "PEF (L/s) 8.10 8.60 94 6.50 -0.30 8.30 97 2\n",
+   [
+    [
+     "8.10",
+     96
+    ],
+    [
+     "8.60",
+     95
+    ],
+    [
+     "94",
+     94
+    ],
+    [
+     "6.50",
+     96
+    ],
+    [
+     "-0.30",
+     92
+    ],
+    [
+     "8.30",
+     96
+    ],
+    [
+     "97",
+     95
+    ],
+    [
+     "2",
+     93
+    ]
+   ]
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   [
+    [
+     "FEV1",
+     90
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORAT(\n",
+   94
+  ],
+  [
+   "Pulmonary Function Test Report Seen - review\n",
+   93
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-BD\n",
+   91
+  ],
+  [
+   "Meas Pred %Pred  LLN Z-score Meas %Pred ~~ %Chg\n",
+   67
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response.\n",
+   95
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient =)\n",
+   94
+  ]
+ ]
+}

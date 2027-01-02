@@ -1,0 +1,88 @@
+{
+ "image": "fi-rx-hand-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 89,
+ "text": "24x7 Helpline 1800-000-0000 | www.example.invalid\nSeen - review\nRx\nTab Metformin 500 mg 1-0-1\nTab Glitpiriit 1 mg 1-0-0\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   90
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   96
+  ],
+  [
+   "Tab Glitpiriit 1 mg 1-0-0\n",
+   95
+  ],
+  [
+   "Review 3 months\n",
+   95
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "Tab Glitpiriit 1 mg 1-0-0\n",
+   [
+    [
+     "1",
+     96
+    ],
+    [
+     "1-0-0",
+     95
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     95
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Seen - review\n",
+   92
+  ],
+  [
+   "Rx\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
+ ]
+}

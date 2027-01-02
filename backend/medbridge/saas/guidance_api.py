@@ -33,6 +33,7 @@ from . import doc_analyses, emergency, replay
 from .admin import PREFIX, _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT
+from .clinical_gate import approved_on
 from .db import DbContext, tx
 from .flags import Flags
 from .settings import SaasSettings
@@ -266,7 +267,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             em = card["status"] == "emergency"
             if not em and not (body.warning_signs or body.no_warning_signs):
                 raise Problem(422, "checklist_required", CHECKLIST_NEEDED[lang])
-            if not synth and not em:
+            # CA-1: a real account gets the card once WHICH_DOCTOR is clinically approved (the emergency check always)
+            if not (synth or approved_on(app, "WHICH_DOCTOR")) and not em:
                 h.audit(cur, c, "guidance.which_doctor", "patient", None, patient_id=pid, outcome="denied", details={"reason": "awaiting_clinician_review"})
                 raise Problem(403, "awaiting_clinician_review", NOT_YET[lang])
             meta = {k: card[k] for k in ("status", "gp_first", "urgency_floor", "red_flags", "rule_ids", "kb_version")}

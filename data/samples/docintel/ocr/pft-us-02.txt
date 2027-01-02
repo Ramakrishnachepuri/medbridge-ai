@@ -1,0 +1,15 @@
+UNIVERSITY MEDICAL CENTER PULMONARY FUNCTION LABORATORY (SYNTHETIC)
+Pulmonary Function Test Report
+Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56
+Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012
+SPIROMETRY Pre-BD Post-BD
+
+Meas Pred %Pred  LLN Z-score Meas %Pred  %Chg
+FvcC (L) 3.25 3.30 98 2.55 -0.15 3.28 99 1
+FEV1 (L) 2.65 2.70 98 2.05 -0.20 2.70 100 2
+FEV1/FVC (%) 82 81 101 70 0.10 82 101 ic}
+PEF (L/s) 6.20 6.40 97 4.60 -0.20 6.30 98 2
+Test quality: FEV1 grade A, FVC grade A
+Interpretation: Normal spirometry. No significant bronchodilator response.
+Electronically signed by: Sample Physician, MD
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

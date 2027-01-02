@@ -1,0 +1,104 @@
+{
+ "image": "rl-lab-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "O SAMPLE REF RENCE _apoRsTON SHE CUA 000000\"\n\npate pot pre OB: ane” comet? 12109 26\n\npo I a ao\n\n—— oat Ey ey id\nTeese ie mr o\nsoo we smn @\npe san a wool 3\nprt ose ett £\na n pe ,\nTs on2t 040450\" A [Tl\nJT i pt Sapo\n== ot oh PA i\n",
+ "numberLineConfidence": [
+  [
+   "O SAMPLE REF RENCE _apoRsTON SHE CUA 000000\"\n\n",
+   19
+  ],
+  [
+   "pate pot pre OB: ane” comet? 12109 26\n\n",
+   38
+  ],
+  [
+   "pe san a wool 3\n",
+   54
+  ],
+  [
+   "Ts on2t 040450\" A [Tl\n",
+   13
+  ]
+ ],
+ "numberWords": [
+  [
+   "O SAMPLE REF RENCE _apoRsTON SHE CUA 000000\"\n\n",
+   [
+    [
+     "000000\"",
+     19
+    ]
+   ]
+  ],
+  [
+   "pate pot pre OB: ane” comet? 12109 26\n\n",
+   [
+    [
+     "12109",
+     38
+    ],
+    [
+     "26",
+     77
+    ]
+   ]
+  ],
+  [
+   "pe san a wool 3\n",
+   [
+    [
+     "3",
+     54
+    ]
+   ]
+  ],
+  [
+   "Ts on2t 040450\" A [Tl\n",
+   [
+    [
+     "on2t",
+     13
+    ],
+    [
+     "040450\"",
+     15
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "po I a ao\n\n",
+   21
+  ],
+  [
+   "—— oat Ey ey id\n",
+   15
+  ],
+  [
+   "Teese ie mr o\n",
+   23
+  ],
+  [
+   "soo we smn @\n",
+   39
+  ],
+  [
+   "prt ose ett £\n",
+   12
+  ],
+  [
+   "a n pe ,\n",
+   38
+  ],
+  [
+   "JT i pt Sapo\n",
+   35
+  ],
+  [
+   "== ot oh PA i\n",
+   45
+  ]
+ ]
+}

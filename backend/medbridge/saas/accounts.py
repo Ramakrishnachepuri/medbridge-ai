@@ -760,6 +760,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
     @app.get("/api/v2/auth/options")
     def options(request: Request):
         view = F.public_view()
+        # CA-1 (WS6): which clinical areas are approved on this server (per account: GET /clinical/approvals)
+        ca = getattr(request.app.state, "clinical_approvals", None)
+        view["clinical_approval"] = ca.public() if ca is not None else {}
         if view.get("open_pilot"):
             # P4.1: the Platform Admin's registration switch (cached 15 s for this page; sign-ups re-read it)
             cached = getattr(request.app.state, "registration_switch_cached", None)

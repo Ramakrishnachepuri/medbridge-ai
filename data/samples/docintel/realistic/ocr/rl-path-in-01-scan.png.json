@@ -1,0 +1,108 @@
+{
+ "image": "rl-path-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 93,
+ "text": "SAMPLE HISTOPATHOLOGY CENTRE (NABL, SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\n\nHISTOPATHOLOGY REPORT Seen - review\n\nName: Sample Person ~~ Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n\nSpecimen: Endoscopic biopsy, gastric antrum\n\nGross Description:\n\nReceived multiple grey white tissue bits, largest 0.4 cm.\n\nMicroscopic Description:\n\nSections show gastric mucosa with a tumour composed of atypical glands.\n\nDiagnosis:\n\nAdenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n\nDr. S. Example, MD (Pathology)\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   92
+  ],
+  [
+   "Name: Sample Person ~~ Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n\n",
+   90
+  ],
+  [
+   "Received multiple grey white tissue bits, largest 0.4 cm.\n\n",
+   95
+  ],
+  [
+   "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Name: Sample Person ~~ Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n\n",
+   [
+    [
+     "61/M",
+     90
+    ],
+    [
+     "HP-26-0420",
+     92
+    ]
+   ]
+  ],
+  [
+   "Received multiple grey white tissue bits, largest 0.4 cm.\n\n",
+   [
+    [
+     "0.4",
+     95
+    ]
+   ]
+  ],
+  [
+   "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n\n",
+   [
+    [
+     "2),",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE HISTOPATHOLOGY CENTRE (NABL, SYNTHETIC)\n",
+   94
+  ],
+  [
+   "HISTOPATHOLOGY REPORT Seen - review\n\n",
+   93
+  ],
+  [
+   "Specimen: Endoscopic biopsy, gastric antrum\n\n",
+   96
+  ],
+  [
+   "Gross Description:\n\n",
+   96
+  ],
+  [
+   "Microscopic Description:\n\n",
+   95
+  ],
+  [
+   "Sections show gastric mucosa with a tumour composed of atypical glands.\n\n",
+   95
+  ],
+  [
+   "Diagnosis:\n\n",
+   96
+  ],
+  [
+   "Dr. S. Example, MD (Pathology)\n\n",
+   92
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

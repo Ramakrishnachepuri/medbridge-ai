@@ -1,0 +1,14 @@
+GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)
+ID: 000003 Name: SAMPLE PERSON 58 yrs Male
+Vent. rate 96 BPM
+PR interval 160 ms
+QRS duration 98 ms
+QT/QTcB 360/455 ms
+P-R-T axes 50 30 gq
+Sinus rhythm
+ST elevation consider anterior injury or acute infarct
+AK ok ORK ok * ACUTE MI J STEMI * k* RK kk oe
+Abnormal ECG
+Referred by: Dr, D. Example Unconfirmed
+25 mm/s 10 mm/mv 150 Hz
+SYNTHETIC TEST DOCUMENT - inventeg data, Not a real Patient

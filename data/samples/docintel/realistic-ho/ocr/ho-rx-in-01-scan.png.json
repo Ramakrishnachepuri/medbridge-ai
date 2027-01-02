@@ -1,0 +1,170 @@
+{
+ "image": "ho-rx-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 90,
+ "text": "Dr. U. Example, MBBS, MD Reg. No. 00000 (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nSAMPLE CITY CLINIC, BENGALURU ok./ fou.\nName: Sample Person Age: 33 Date: 10/12/2026\nDiagnosis: Acute gastroenteritis\nRx\n1. Tab Ondansetron 4 mg 1-0-1 x 3 days before food\n2. Cap Racecadotril 100 mg 1-1-1 x 3 days\n3. Tab Pantoprazole 40 mg 1-0-0 before food x 5 days\nAdvice: ORS after every loose stool. Review if blood in stool.\nSignature\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nNSN VERIFIED\neC\nyNTHET\n",
+ "numberLineConfidence": [
+  [
+   "Dr. U. Example, MBBS, MD Reg. No. 00000 (SYNTHETIC)\n",
+   96
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Name: Sample Person Age: 33 Date: 10/12/2026\n",
+   96
+  ],
+  [
+   "1. Tab Ondansetron 4 mg 1-0-1 x 3 days before food\n",
+   92
+  ],
+  [
+   "2. Cap Racecadotril 100 mg 1-1-1 x 3 days\n",
+   95
+  ],
+  [
+   "3. Tab Pantoprazole 40 mg 1-0-0 before food x 5 days\n",
+   94
+  ]
+ ],
+ "numberWords": [
+  [
+   "Dr. U. Example, MBBS, MD Reg. No. 00000 (SYNTHETIC)\n",
+   [
+    [
+     "00000",
+     96
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Name: Sample Person Age: 33 Date: 10/12/2026\n",
+   [
+    [
+     "33",
+     96
+    ],
+    [
+     "10/12/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "1. Tab Ondansetron 4 mg 1-0-1 x 3 days before food\n",
+   [
+    [
+     "1.",
+     95
+    ],
+    [
+     "4",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ],
+    [
+     "3",
+     92
+    ]
+   ]
+  ],
+  [
+   "2. Cap Racecadotril 100 mg 1-1-1 x 3 days\n",
+   [
+    [
+     "2.",
+     96
+    ],
+    [
+     "100",
+     96
+    ],
+    [
+     "1-1-1",
+     96
+    ],
+    [
+     "3",
+     95
+    ]
+   ]
+  ],
+  [
+   "3. Tab Pantoprazole 40 mg 1-0-0 before food x 5 days\n",
+   [
+    [
+     "3.",
+     95
+    ],
+    [
+     "40",
+     96
+    ],
+    [
+     "1-0-0",
+     96
+    ],
+    [
+     "5",
+     94
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE CITY CLINIC, BENGALURU ok./ fou.\n",
+   76
+  ],
+  [
+   "Diagnosis: Acute gastroenteritis\n",
+   96
+  ],
+  [
+   "Rx\n",
+   96
+  ],
+  [
+   "Advice: ORS after every loose stool. Review if blood in stool.\n",
+   96
+  ],
+  [
+   "Signature\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ],
+  [
+   "NSN VERIFIED\n",
+   42
+  ],
+  [
+   "eC\n",
+   0
+  ],
+  [
+   "yNTHET\n",
+   0
+  ]
+ ]
+}

@@ -1,0 +1,174 @@
+{
+ "image": "fi-lab-us-03-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 35,
+ "text": "SAMpLg REFERENCE 'ABORATOR) ee (SYNTHER, CLia 00Dogq\n‘ ame yg\nMotu, Dog, Samme Dog 01/0717 Collectey. 12/09/20, o TeViex,\nOrrin Mii, SE Oocter, py Ported: 121101200\nit Nay Range Marge pen C8 Rag [\nGllcose » 05-99 msn 01\nS00uny 5H 55-146 mg a\nhe ™ 51 = - iy moig ll\nCREAT Log 060.139, oi\nAr LI ds yy or\nTy 205 0404.50 my &\ner abo le Return 123 Expy o Way\nSPE ne TEs COMET po Wats, noe \"*& Datione\n",
+ "numberLineConfidence": [
+  [
+   "SAMpLg REFERENCE 'ABORATOR) ee (SYNTHER, CLia 00Dogq\n",
+   35
+  ],
+  [
+   "Motu, Dog, Samme Dog 01/0717 Collectey. 12/09/20, o TeViex,\n",
+   39
+  ],
+  [
+   "Orrin Mii, SE Oocter, py Ported: 121101200\n",
+   38
+  ],
+  [
+   "it Nay Range Marge pen C8 Rag [\n",
+   8
+  ],
+  [
+   "Gllcose » 05-99 msn 01\n",
+   48
+  ],
+  [
+   "S00uny 5H 55-146 mg a\n",
+   3
+  ],
+  [
+   "he ™ 51 = - iy moig ll\n",
+   49
+  ],
+  [
+   "CREAT Log 060.139, oi\n",
+   0
+  ],
+  [
+   "Ty 205 0404.50 my &\n",
+   75
+  ],
+  [
+   "er abo le Return 123 Expy o Way\n",
+   80
+  ]
+ ],
+ "numberWords": [
+  [
+   "SAMpLg REFERENCE 'ABORATOR) ee (SYNTHER, CLia 00Dogq\n",
+   [
+    [
+     "00Dogq",
+     35
+    ]
+   ]
+  ],
+  [
+   "Motu, Dog, Samme Dog 01/0717 Collectey. 12/09/20, o TeViex,\n",
+   [
+    [
+     "01/0717",
+     39
+    ],
+    [
+     "12/09/20,",
+     64
+    ]
+   ]
+  ],
+  [
+   "Orrin Mii, SE Oocter, py Ported: 121101200\n",
+   [
+    [
+     "121101200",
+     38
+    ]
+   ]
+  ],
+  [
+   "it Nay Range Marge pen C8 Rag [\n",
+   [
+    [
+     "C8",
+     8
+    ]
+   ]
+  ],
+  [
+   "Gllcose » 05-99 msn 01\n",
+   [
+    [
+     "05-99",
+     48
+    ],
+    [
+     "01",
+     63
+    ]
+   ]
+  ],
+  [
+   "S00uny 5H 55-146 mg a\n",
+   [
+    [
+     "S00uny",
+     3
+    ],
+    [
+     "5H",
+     45
+    ],
+    [
+     "55-146",
+     78
+    ]
+   ]
+  ],
+  [
+   "he ™ 51 = - iy moig ll\n",
+   [
+    [
+     "51",
+     49
+    ]
+   ]
+  ],
+  [
+   "CREAT Log 060.139, oi\n",
+   [
+    [
+     "060.139,",
+     0
+    ]
+   ]
+  ],
+  [
+   "Ty 205 0404.50 my &\n",
+   [
+    [
+     "205",
+     77
+    ],
+    [
+     "0404.50",
+     75
+    ]
+   ]
+  ],
+  [
+   "er abo le Return 123 Expy o Way\n",
+   [
+    [
+     "123",
+     80
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "‘ ame yg\n",
+   28
+  ],
+  [
+   "Ar LI ds yy or\n",
+   56
+  ],
+  [
+   "SPE ne TEs COMET po Wats, noe \"*& Datione\n",
+   11
+  ]
+ ]
+}

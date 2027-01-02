@@ -1,0 +1,54 @@
+{
+ "image": "fi-lab-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 27,
+ "text": "~~ on, REFERE, ——\nGal CE 14 .\nso Wi oe igs\n' . : Ci fy! THETIC) ja\nwo A B | Gir\n7 B\n",
+ "numberLineConfidence": [
+  [
+   "Gal CE 14 .\n",
+   68
+  ],
+  [
+   "7 B\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "Gal CE 14 .\n",
+   [
+    [
+     "14",
+     68
+    ]
+   ]
+  ],
+  [
+   "7 B\n",
+   [
+    [
+     "7",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "~~ on, REFERE, ——\n",
+   4
+  ],
+  [
+   "so Wi oe igs\n",
+   29
+  ],
+  [
+   "' . : Ci fy! THETIC) ja\n",
+   22
+  ],
+  [
+   "wo A B | Gir\n",
+   12
+  ]
+ ]
+}

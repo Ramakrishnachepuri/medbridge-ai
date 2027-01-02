@@ -1,0 +1,14 @@
+Dr. L. Example, MBBS, MD (General Medicine)   Reg. No. 00000 (SYNTHETIC)
+SAMPLE FAMILY CLINIC, HYDERABAD
+Name: Sample Person   Age: 40   Date: 05/12/2026
+Diagnosis: Upper respiratory infection
+
+Rx
+1. Tab Azithromycin 500 mg 1-0-0 x 3 days after food
+2. Tab Paracetamol 650 mg 1-1-1 SOS for fever
+3. Syp Ambroxol 15 mg/5 ml 5 ml TDS x 5 days
+4. Cap Omeprazole 20 mg 1-0-0 before food x 5 days
+
+Advice: Plenty of fluids. Review after 5 days if not better.
+Signature
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

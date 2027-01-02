@@ -1,0 +1,33 @@
+{
+ "image": "fh-pft-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 32,
+ "text": "@) oNERSTY MEDICA CENTER purmons® cuncro® LnBORAT¢\nPred ped 190000997 wwe ape\nWE an Id\n]\n\\\n|\n",
+ "numberLineConfidence": [
+  [
+   "Pred ped 190000997 wwe ape\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "Pred ped 190000997 wwe ape\n",
+   [
+    [
+     "190000997",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "@) oNERSTY MEDICA CENTER purmons® cuncro® LnBORAT¢\n",
+   0
+  ],
+  [
+   "WE an Id\n",
+   33
+  ]
+ ]
+}

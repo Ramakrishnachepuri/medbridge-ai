@@ -1,0 +1,82 @@
+{
+ "image": "rl-path-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "iy eel sal\nO SAMPLE MEDICA CENTER poe J\nax? EME a B i\na —\nanor por wero or\nwo pce 01\na DOT\nfaa ard OP oe pe) won\nrt\nee\noe gave\npe est oocume® ented 2 ona pe i,\n/\n|\n~~ \\ E \\\n\\ \\\n",
+ "numberLineConfidence": [
+  [
+   "wo pce 01\n",
+   9
+  ],
+  [
+   "pe est oocume® ented 2 ona pe i,\n",
+   22
+  ]
+ ],
+ "numberWords": [
+  [
+   "wo pce 01\n",
+   [
+    [
+     "01",
+     9
+    ]
+   ]
+  ],
+  [
+   "pe est oocume® ented 2 ona pe i,\n",
+   [
+    [
+     "2",
+     22
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "iy eel sal\n",
+   7
+  ],
+  [
+   "O SAMPLE MEDICA CENTER poe J\n",
+   38
+  ],
+  [
+   "ax? EME a B i\n",
+   0
+  ],
+  [
+   "a —\n",
+   0
+  ],
+  [
+   "anor por wero or\n",
+   19
+  ],
+  [
+   "a DOT\n",
+   22
+  ],
+  [
+   "faa ard OP oe pe) won\n",
+   37
+  ],
+  [
+   "rt\n",
+   30
+  ],
+  [
+   "ee\n",
+   10
+  ],
+  [
+   "oe gave\n",
+   0
+  ],
+  [
+   "~~ \\ E \\\n",
+   81
+  ]
+ ]
+}

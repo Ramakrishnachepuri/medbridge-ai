@@ -1,0 +1,101 @@
+{
+ "image": "fi-pft-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 36,
+ "text": "mit A\n(THEN\nALS SY —\npV TAL 3\nALITY B= Ca =\n. Pe / Se\nol 7 { /E\n’ od 8 \\\npags - \\\nw 3 SN,\n7EBN\n)\n|\n",
+ "numberLineConfidence": [
+  [
+   "pV TAL 3\n",
+   25
+  ],
+  [
+   "ol 7 { /E\n",
+   27
+  ],
+  [
+   "’ od 8 \\\n",
+   13
+  ],
+  [
+   "w 3 SN,\n",
+   90
+  ],
+  [
+   "7EBN\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "pV TAL 3\n",
+   [
+    [
+     "3",
+     25
+    ]
+   ]
+  ],
+  [
+   "ol 7 { /E\n",
+   [
+    [
+     "7",
+     27
+    ]
+   ]
+  ],
+  [
+   "’ od 8 \\\n",
+   [
+    [
+     "8",
+     13
+    ]
+   ]
+  ],
+  [
+   "w 3 SN,\n",
+   [
+    [
+     "3",
+     90
+    ]
+   ]
+  ],
+  [
+   "7EBN\n",
+   [
+    [
+     "7EBN",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "mit A\n",
+   38
+  ],
+  [
+   "(THEN\n",
+   0
+  ],
+  [
+   "ALS SY —\n",
+   49
+  ],
+  [
+   "ALITY B= Ca =\n",
+   28
+  ],
+  [
+   ". Pe / Se\n",
+   37
+  ],
+  [
+   "pags - \\\n",
+   37
+  ]
+ ]
+}

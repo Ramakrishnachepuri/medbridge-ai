@@ -1,0 +1,133 @@
+{
+ "image": "rl-ecg-ph-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 83,
+ "text": "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPatient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\nRate58 PR210 QRSD96 QT420 QTc 413\n~AXIS- P55 QRS20 T40\nSinus rhythm\nFirst degree AV block\nBorderline ECG\nQTc calculated with Bazett formula\nTechnician: S. Example Requested by: Dr. E. Example\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   91
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   82
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\n",
+   34
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT420 QTc 413\n",
+   62
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   47
+  ]
+ ],
+ "numberWords": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   [
+    [
+     "12-LEAD",
+     91
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     82
+    ],
+    [
+     "1800-000-0000",
+     89
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\n",
+   [
+    [
+     "67",
+     34
+    ],
+    [
+     "4B",
+     95
+    ]
+   ]
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT420 QTc 413\n",
+   [
+    [
+     "Rate58",
+     85
+    ],
+    [
+     "PR210",
+     74
+    ],
+    [
+     "QRSD96",
+     74
+    ],
+    [
+     "QT420",
+     87
+    ],
+    [
+     "413",
+     62
+    ]
+   ]
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   [
+    [
+     "P55",
+     47
+    ],
+    [
+     "QRS20",
+     74
+    ],
+    [
+     "T40",
+     88
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Sinus rhythm\n",
+   96
+  ],
+  [
+   "First degree AV block\n",
+   94
+  ],
+  [
+   "Borderline ECG\n",
+   95
+  ],
+  [
+   "QTc calculated with Bazett formula\n",
+   80
+  ],
+  [
+   "Technician: S. Example Requested by: Dr. E. Example\n",
+   89
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

@@ -1,0 +1,284 @@
+{
+ "image": "fh-lab-in-02-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 78,
+ "text": "O SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)\nPlot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 deen - review\nPatient Name : Sample Person Lab No  : SYN-26-55210\n\nAge/Sex  :52Y/Male Reg Date : 14/12/2026 08:10\n\nRef. By Dr. P. Example Rep Date : 14/12/2026 14:35\n\nDEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\n\nCode Investigation Result Flag Units Biological Ref. Interval Method\nHBOO1 Haemoglobin 38 Ho gd 13.0-17.0 Photometry\nHMO14 Total Leucocyte Count 4087 Jeumm 4000 - 11000 Impedance\nHMO20 Platelet Count 11 L lakicumm 15-41 Impedance\nBCO31 Serum Creatinine 208 H mgd 0.70-1.30 Jaffe\n\nBCO33  eGFR >60 mUmin/1.73m2  >60 CKD-EPI\nM210 CRP <05 mg/L 0-5 Turbidimetry\nBCO45 Vitamin D (25-OH) 290 ng/mL 30-100 cua\n\nBCOSO  HbALC 33 Lo% 40-56 HPLC\n\n+++ End of Report +++\nDr. Q. Example, MD (Pathology) Consultant Pathologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 deen - review\n",
+   87
+  ],
+  [
+   "Patient Name : Sample Person Lab No  : SYN-26-55210\n\n",
+   66
+  ],
+  [
+   "Age/Sex  :52Y/Male Reg Date : 14/12/2026 08:10\n\n",
+   39
+  ],
+  [
+   "Ref. By Dr. P. Example Rep Date : 14/12/2026 14:35\n\n",
+   94
+  ],
+  [
+   "HBOO1 Haemoglobin 38 Ho gd 13.0-17.0 Photometry\n",
+   43
+  ],
+  [
+   "HMO14 Total Leucocyte Count 4087 Jeumm 4000 - 11000 Impedance\n",
+   85
+  ],
+  [
+   "HMO20 Platelet Count 11 L lakicumm 15-41 Impedance\n",
+   70
+  ],
+  [
+   "BCO31 Serum Creatinine 208 H mgd 0.70-1.30 Jaffe\n\n",
+   58
+  ],
+  [
+   "BCO33  eGFR >60 mUmin/1.73m2  >60 CKD-EPI\n",
+   22
+  ],
+  [
+   "M210 CRP <05 mg/L 0-5 Turbidimetry\n",
+   64
+  ],
+  [
+   "BCO45 Vitamin D (25-OH) 290 ng/mL 30-100 cua\n\n",
+   66
+  ],
+  [
+   "BCOSO  HbALC 33 Lo% 40-56 HPLC\n\n",
+   88
+  ]
+ ],
+ "numberWords": [
+  [
+   "Plot 12, Example Road, Hyderabad 500000 Ph: 040-0000-0000 deen - review\n",
+   [
+    [
+     "12,",
+     96
+    ],
+    [
+     "500000",
+     96
+    ],
+    [
+     "040-0000-0000",
+     87
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Lab No  : SYN-26-55210\n\n",
+   [
+    [
+     "SYN-26-55210",
+     66
+    ]
+   ]
+  ],
+  [
+   "Age/Sex  :52Y/Male Reg Date : 14/12/2026 08:10\n\n",
+   [
+    [
+     " :52Y/Male",
+     39
+    ],
+    [
+     "14/12/2026",
+     93
+    ],
+    [
+     "08:10",
+     93
+    ]
+   ]
+  ],
+  [
+   "Ref. By Dr. P. Example Rep Date : 14/12/2026 14:35\n\n",
+   [
+    [
+     "14/12/2026",
+     94
+    ],
+    [
+     "14:35",
+     96
+    ]
+   ]
+  ],
+  [
+   "HBOO1 Haemoglobin 38 Ho gd 13.0-17.0 Photometry\n",
+   [
+    [
+     "HBOO1",
+     43
+    ],
+    [
+     "38",
+     70
+    ],
+    [
+     "13.0-17.0",
+     88
+    ]
+   ]
+  ],
+  [
+   "HMO14 Total Leucocyte Count 4087 Jeumm 4000 - 11000 Impedance\n",
+   [
+    [
+     "HMO14",
+     85
+    ],
+    [
+     "4087",
+     95
+    ],
+    [
+     "4000",
+     85
+    ],
+    [
+     "11000",
+     91
+    ]
+   ]
+  ],
+  [
+   "HMO20 Platelet Count 11 L lakicumm 15-41 Impedance\n",
+   [
+    [
+     "HMO20",
+     70
+    ],
+    [
+     "11",
+     95
+    ],
+    [
+     "15-41",
+     73
+    ]
+   ]
+  ],
+  [
+   "BCO31 Serum Creatinine 208 H mgd 0.70-1.30 Jaffe\n\n",
+   [
+    [
+     "BCO31",
+     86
+    ],
+    [
+     "208",
+     58
+    ],
+    [
+     "0.70-1.30",
+     83
+    ]
+   ]
+  ],
+  [
+   "BCO33  eGFR >60 mUmin/1.73m2  >60 CKD-EPI\n",
+   [
+    [
+     "BCO33",
+     55
+    ],
+    [
+     ">60",
+     92
+    ],
+    [
+     "mUmin/1.73m2",
+     22
+    ],
+    [
+     " >60",
+     22
+    ]
+   ]
+  ],
+  [
+   "M210 CRP <05 mg/L 0-5 Turbidimetry\n",
+   [
+    [
+     "M210",
+     64
+    ],
+    [
+     "<05",
+     88
+    ],
+    [
+     "0-5",
+     95
+    ]
+   ]
+  ],
+  [
+   "BCO45 Vitamin D (25-OH) 290 ng/mL 30-100 cua\n\n",
+   [
+    [
+     "BCO45",
+     66
+    ],
+    [
+     "(25-OH)",
+     68
+    ],
+    [
+     "290",
+     94
+    ],
+    [
+     "30-100",
+     83
+    ]
+   ]
+  ],
+  [
+   "BCOSO  HbALC 33 Lo% 40-56 HPLC\n\n",
+   [
+    [
+     "33",
+     95
+    ],
+    [
+     "40-56",
+     88
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)\n",
+   94
+  ],
+  [
+   "DEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY\n\n",
+   96
+  ],
+  [
+   "Code Investigation Result Flag Units Biological Ref. Interval Method\n",
+   86
+  ],
+  [
+   "+++ End of Report +++\n",
+   84
+  ],
+  [
+   "Dr. Q. Example, MD (Pathology) Consultant Pathologist\n",
+   92
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
+ ]
+}

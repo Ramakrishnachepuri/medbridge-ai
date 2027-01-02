@@ -1,0 +1,280 @@
+{
+ "image": "fi-pft-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 80,
+ "text": "O 24x7 Helpline 1800-000-0000 | www.example.invalid\nPulmonary Function Test Report Lge Giobibons\nPatient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\nHeight: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\nSPIROMETRY Pre-BD Post-BD\nMeas Pred  %Pred LLN Z-score Meas  %Pred  %Chg\n\nFVC (L) 3.95 410 9% 320 -040 4.02 98 2\nFEVI (1) 310 335 93 260  -0.60 318 95 3\nFEVL/FVC (%) 78 81 9% 70 050 79 98 1\nPEF (UUs) 810 860 94 650 -030 830 97 2\nTest quality: FEV1 grade A, FVC grade A\nInterpretation: Normal spirometry. No significant bronchodilator response.\nElectronically signed by: Sample Physician, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nAA\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   87
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\n",
+   46
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   63
+  ],
+  [
+   "FVC (L) 3.95 410 9% 320 -040 4.02 98 2\n",
+   55
+  ],
+  [
+   "FEVI (1) 310 335 93 260  -0.60 318 95 3\n",
+   56
+  ],
+  [
+   "FEVL/FVC (%) 78 81 9% 70 050 79 98 1\n",
+   69
+  ],
+  [
+   "PEF (UUs) 810 860 94 650 -030 830 97 2\n",
+   70
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   81
+  ]
+ ],
+ "numberWords": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     89
+    ],
+    [
+     "1800-000-0000",
+     87
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\n",
+   [
+    [
+     "000123",
+     93
+    ],
+    [
+     "01/02/1970",
+     46
+    ],
+    [
+     "56",
+     88
+    ]
+   ]
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   [
+    [
+     "162",
+     63
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "GLI-2012",
+     76
+    ]
+   ]
+  ],
+  [
+   "FVC (L) 3.95 410 9% 320 -040 4.02 98 2\n",
+   [
+    [
+     "3.95",
+     85
+    ],
+    [
+     "410",
+     84
+    ],
+    [
+     "9%",
+     80
+    ],
+    [
+     "320",
+     75
+    ],
+    [
+     "-040",
+     75
+    ],
+    [
+     "4.02",
+     55
+    ],
+    [
+     "98",
+     83
+    ],
+    [
+     "2",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEVI (1) 310 335 93 260  -0.60 318 95 3\n",
+   [
+    [
+     "(1)",
+     69
+    ],
+    [
+     "310",
+     86
+    ],
+    [
+     "335",
+     85
+    ],
+    [
+     "93",
+     85
+    ],
+    [
+     "260",
+     56
+    ],
+    [
+     " -0.60",
+     56
+    ],
+    [
+     "318",
+     72
+    ],
+    [
+     "95",
+     67
+    ],
+    [
+     "3",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEVL/FVC (%) 78 81 9% 70 050 79 98 1\n",
+   [
+    [
+     "78",
+     96
+    ],
+    [
+     "81",
+     96
+    ],
+    [
+     "9%",
+     83
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "050",
+     81
+    ],
+    [
+     "79",
+     69
+    ],
+    [
+     "98",
+     95
+    ],
+    [
+     "1",
+     95
+    ]
+   ]
+  ],
+  [
+   "PEF (UUs) 810 860 94 650 -030 830 97 2\n",
+   [
+    [
+     "810",
+     94
+    ],
+    [
+     "860",
+     92
+    ],
+    [
+     "94",
+     89
+    ],
+    [
+     "650",
+     89
+    ],
+    [
+     "-030",
+     70
+    ],
+    [
+     "830",
+     80
+    ],
+    [
+     "97",
+     87
+    ],
+    [
+     "2",
+     96
+    ]
+   ]
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   [
+    [
+     "FEV1",
+     81
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Pulmonary Function Test Report Lge Giobibons\n",
+   59
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-BD\n",
+   85
+  ],
+  [
+   "Meas Pred  %Pred LLN Z-score Meas  %Pred  %Chg\n\n",
+   63
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response.\n",
+   91
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   94
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\n",
+   94
+  ],
+  [
+   "AA\n",
+   20
+  ]
+ ]
+}

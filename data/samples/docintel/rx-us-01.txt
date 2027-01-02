@@ -1,0 +1,12 @@
+SAMPLE FAMILY MEDICINE (SYNTHETIC)   Prescriber: Sample Doctor, MD   NPI 0000000000
+Patient: DOE, SAMPLE   DOB 01/01/1980   Date 12/05/2026
+
+Amoxicillin 500 mg capsule
+Sig: Take 1 capsule by mouth three times daily for 10 days
+Disp: 30 capsules   Refills: 0
+
+Lisinopril 10 mg tablet
+Sig: Take 1 tablet by mouth once daily
+Disp: 90 tablets   Refills: 3
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

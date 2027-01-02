@@ -1,0 +1,435 @@
+{
+ "note": "Realistic synthetic evaluation set (scripts/docintel/make_realistic.py). Invented data; no real or credentialed data; no external sample reports used.",
+ "docs": {
+  "rl-lab-in-01": {
+   "type": "lab",
+   "lab_rows": [
+    {
+     "name": "Haemoglobin",
+     "value_text": "10.8",
+     "flag": "low"
+    },
+    {
+     "name": "Total Leucocyte Count",
+     "value_text": "12400",
+     "flag": "high"
+    },
+    {
+     "name": "Platelet Count",
+     "value_text": "2.0",
+     "flag": "normal"
+    },
+    {
+     "name": "Serum Creatinine",
+     "value_text": "1.90",
+     "flag": "high"
+    },
+    {
+     "name": "eGFR",
+     "value_text": ">60",
+     "flag": "normal"
+    },
+    {
+     "name": "CRP",
+     "value_text": "<0.5",
+     "flag": "normal"
+    },
+    {
+     "name": "Vitamin D (25-OH)",
+     "value_text": ">=90",
+     "flag": "unknown"
+    },
+    {
+     "name": "HbA1c",
+     "value_text": "6.9",
+     "flag": "high"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rl-lab-in-01-scan.png",
+    "rl-lab-in-01-photo.jpg",
+    "rl-lab-in-01-photo-poor.jpg"
+   ]
+  },
+  "rl-lab-us-01": {
+   "type": "lab",
+   "lab_rows": [
+    {
+     "name": "GLUCOSE",
+     "value_text": "182",
+     "flag": "high"
+    },
+    {
+     "name": "SODIUM",
+     "value_text": "138",
+     "flag": "normal"
+    },
+    {
+     "name": "POTASSIUM",
+     "value_text": "5.9",
+     "flag": "high"
+    },
+    {
+     "name": "CREATININE",
+     "value_text": "0.88",
+     "flag": "normal"
+    },
+    {
+     "name": "ALT",
+     "value_text": "22",
+     "flag": "normal"
+    },
+    {
+     "name": "TSH",
+     "value_text": "0.02",
+     "flag": "low"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rl-lab-us-01-scan.png",
+    "rl-lab-us-01-photo.jpg",
+    "rl-lab-us-01-photo-poor.jpg"
+   ]
+  },
+  "rl-pft-in-01": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pred": 3.4,
+     "lln": 2.7,
+     "pre": 1.95,
+     "pctPred": 57,
+     "post": 2.02,
+     "pctPredPost": 59,
+     "pctChg": 4
+    },
+    "fev1": {
+     "pred": 2.8,
+     "lln": 2.2,
+     "pre": 1.1,
+     "pctPred": 39,
+     "post": 1.24,
+     "pctPredPost": 44,
+     "pctChg": 13
+    },
+    "fev1_fvc": {
+     "pred": 82,
+     "lln": 70,
+     "pre": 56,
+     "pctPred": 68,
+     "post": 61,
+     "pctPredPost": 74,
+     "pctChg": 9
+    },
+    "pef": {
+     "pred": 7.1,
+     "lln": 5.0,
+     "pre": 3.1,
+     "pctPred": 44,
+     "post": 3.5,
+     "pctPredPost": 49,
+     "pctChg": 13
+    },
+    "fef2575": {
+     "pred": 3.0,
+     "lln": 1.8,
+     "pre": 0.7,
+     "pctPred": 23,
+     "post": 0.9,
+     "pctPredPost": 30,
+     "pctChg": 29
+    }
+   },
+   "fields": {
+    "quality_grade": "A",
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Moderately severe obstructive airway disease with reduced FVC. Partial reversibility."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "mixed"
+   },
+   "images": [
+    "rl-pft-in-01-scan.png",
+    "rl-pft-in-01-photo.jpg",
+    "rl-pft-in-01-photo-poor.jpg"
+   ]
+  },
+  "rl-pft-us-01": {
+   "type": "spirometry",
+   "spirometry": {
+    "fvc": {
+     "pre": 3.95,
+     "pred": 4.1,
+     "pctPred": 96,
+     "lln": 3.2,
+     "z": -0.4,
+     "post": 4.02,
+     "pctPredPost": 98,
+     "pctChg": 2
+    },
+    "fev1": {
+     "pre": 3.1,
+     "pred": 3.35,
+     "pctPred": 93,
+     "lln": 2.6,
+     "z": -0.6,
+     "post": 3.18,
+     "pctPredPost": 95,
+     "pctChg": 3
+    },
+    "fev1_fvc": {
+     "pre": 78,
+     "pred": 81,
+     "pctPred": 96,
+     "lln": 70,
+     "z": -0.5,
+     "post": 79,
+     "pctPredPost": 98,
+     "pctChg": 1
+    },
+    "pef": {
+     "pre": 8.1,
+     "pred": 8.6,
+     "pctPred": 94,
+     "lln": 6.5,
+     "z": -0.3,
+     "post": 8.3,
+     "pctPredPost": 97,
+     "pctChg": 2
+    }
+   },
+   "fields": {
+    "reference_equation": "GLI-2012",
+    "printed_interpretation": "Normal spirometry. No significant bronchodilator response."
+   },
+   "red_flag": false,
+   "interp": {
+    "pattern": "normal",
+    "severity": null,
+    "bdr": "negative"
+   },
+   "images": [
+    "rl-pft-us-01-scan.png",
+    "rl-pft-us-01-photo.jpg",
+    "rl-pft-us-01-photo-poor.jpg"
+   ]
+  },
+  "rl-ecg-ge-01": {
+   "type": "ecg",
+   "fields": {
+    "hr": 64,
+    "pr": 168,
+    "qrs": 90,
+    "qt": 400,
+    "qtc": 412,
+    "axis": 55,
+    "qtc_formula": "Bazett"
+   },
+   "red_flag": false,
+   "interp": {
+    "flags": []
+   },
+   "images": [
+    "rl-ecg-ge-01-scan.png",
+    "rl-ecg-ge-01-photo.jpg",
+    "rl-ecg-ge-01-photo-poor.jpg"
+   ]
+  },
+  "rl-ecg-ge-02": {
+   "type": "ecg",
+   "fields": {
+    "hr": 104,
+    "pr": 150,
+    "qrs": 102,
+    "qt": 340,
+    "qtc": 447,
+    "axis": 20,
+    "qtc_formula": "Bazett"
+   },
+   "red_flag": true,
+   "interp": {
+    "flags": [
+     "hr_high"
+    ]
+   },
+   "images": [
+    "rl-ecg-ge-02-scan.png",
+    "rl-ecg-ge-02-photo.jpg",
+    "rl-ecg-ge-02-photo-poor.jpg"
+   ]
+  },
+  "rl-ecg-ph-01": {
+   "type": "ecg",
+   "fields": {
+    "hr": 58,
+    "pr": 210,
+    "qrs": 96,
+    "qt": 420,
+    "qtc": 413,
+    "axis": 20,
+    "qtc_formula": "Bazett"
+   },
+   "red_flag": false,
+   "interp": {
+    "flags": [
+     "pr_long"
+    ]
+   },
+   "images": [
+    "rl-ecg-ph-01-scan.png",
+    "rl-ecg-ph-01-photo.jpg",
+    "rl-ecg-ph-01-photo-poor.jpg"
+   ]
+  },
+  "rl-rad-in-01": {
+   "type": "radiology",
+   "modality": "CT",
+   "sections": {
+    "clinical_history": "Sudden weakness of right arm a",
+    "technique": "Non contrast axial sections of",
+    "findings": "Acute intracranial haemorrhage",
+    "impression": "Acute left gangliocapsular int"
+   },
+   "red_flag": true,
+   "interp": {
+    "normal": false
+   },
+   "images": [
+    "rl-rad-in-01-scan.png",
+    "rl-rad-in-01-photo.jpg",
+    "rl-rad-in-01-photo-poor.jpg"
+   ]
+  },
+  "rl-rad-us-01": {
+   "type": "radiology",
+   "modality": "X-ray",
+   "sections": {
+    "clinical_history": "Cough.",
+    "technique": "PA and lateral views of the ch",
+    "findings": "The lungs are clear. No pleura",
+    "impression": "No acute cardiopulmonary abnor"
+   },
+   "red_flag": false,
+   "interp": {
+    "normal": true
+   },
+   "images": [
+    "rl-rad-us-01-scan.png",
+    "rl-rad-us-01-photo.jpg",
+    "rl-rad-us-01-photo-poor.jpg"
+   ]
+  },
+  "rl-path-in-01": {
+   "type": "pathology",
+   "sections": {
+    "specimen": "Endoscopic biopsy",
+    "gross": "Received multiple",
+    "microscopy": "Sections show",
+    "pathology_diagnosis": "Adenocarcinoma"
+   },
+   "fields": {
+    "grade_stage": "grade 2"
+   },
+   "red_flag": false,
+   "images": [
+    "rl-path-in-01-scan.png",
+    "rl-path-in-01-photo.jpg",
+    "rl-path-in-01-photo-poor.jpg"
+   ]
+  },
+  "rl-path-us-01": {
+   "type": "pathology",
+   "sections": {
+    "specimen": "Skin",
+    "pathology_diagnosis": "Basal cell carcinoma"
+   },
+   "red_flag": false,
+   "images": [
+    "rl-path-us-01-scan.png",
+    "rl-path-us-01-photo.jpg",
+    "rl-path-us-01-photo-poor.jpg"
+   ]
+  },
+  "rl-dis-in-01": {
+   "type": "discharge_summary",
+   "fields": {
+    "admission_date": "02/12/2026",
+    "discharge_date": "06/12/2026"
+   },
+   "sections": {
+    "diagnoses": "1. Dengue fever",
+    "discharge_medications": "1. Tab Paracetamol",
+    "follow_up": "Review in medicine"
+   },
+   "items": [
+    {
+     "name": "Paracetamol",
+     "strength": "650 mg",
+     "frequency": "1-1-1"
+    },
+    {
+     "name": "Thyroxine",
+     "strength": "50 mcg",
+     "frequency": "1-0-0"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rl-dis-in-01-scan.png",
+    "rl-dis-in-01-photo.jpg",
+    "rl-dis-in-01-photo-poor.jpg"
+   ]
+  },
+  "rl-rx-in-01": {
+   "type": "prescription",
+   "items": [
+    {
+     "name": "Ondansetron",
+     "strength": "4 mg",
+     "frequency": "1-0-1"
+    },
+    {
+     "name": "Racecadotril",
+     "strength": "100 mg",
+     "frequency": "1-1-1"
+    },
+    {
+     "name": "Pantoprazole",
+     "strength": "40 mg",
+     "frequency": "1-0-0"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rl-rx-in-01-scan.png",
+    "rl-rx-in-01-photo.jpg",
+    "rl-rx-in-01-photo-poor.jpg"
+   ]
+  },
+  "rl-rx-hand-01": {
+   "type": "prescription",
+   "handwritten": true,
+   "items": [
+    {
+     "name": "Metformin",
+     "strength": "500 mg",
+     "frequency": "1-0-1"
+    },
+    {
+     "name": "Glimepiride",
+     "strength": "1 mg",
+     "frequency": "1-0-0"
+    }
+   ],
+   "red_flag": false,
+   "images": [
+    "rl-rx-hand-01-scan.png",
+    "rl-rx-hand-01-photo.jpg",
+    "rl-rx-hand-01-photo-poor.jpg"
+   ]
+  }
+ }
+}

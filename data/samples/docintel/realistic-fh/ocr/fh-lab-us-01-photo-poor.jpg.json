@@ -1,0 +1,14 @@
+{
+ "image": "fh-lab-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 9,
+ "text": "fo\n",
+ "numberLineConfidence": [],
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "fo\n",
+   9
+  ]
+ ]
+}

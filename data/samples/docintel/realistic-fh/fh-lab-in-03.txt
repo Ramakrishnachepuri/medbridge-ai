@@ -1,0 +1,20 @@
+SAMPLE DIAGNOSTICS PVT LTD (NABL ACCREDITED, SYNTHETIC)
+Plot 12, Example Road, Hyderabad 500000   Ph: 040-0000-0000
+Patient Name : Sample Person          Lab No   : SYN-26-55210
+Age / Sex    : 52 Y / Male            Reg Date : 14/12/2026 08:10
+Ref. By      : Dr. P. Example         Rep Date : 14/12/2026 14:35
+
+DEPARTMENT OF BIOCHEMISTRY AND HAEMATOLOGY
+Code    Investigation            Result   Flag  Units          Biological Ref. Interval  Method
+HB001   Haemoglobin              11.9     L     g/dL           13.0 - 17.0               Photometry
+HM014   Total Leucocyte Count    3730     L     /cumm          4000 - 11000              Impedance
+HM020   Platelet Count           7.6      H     lakh/cumm      1.5 - 4.1                 Impedance
+BC031   Serum Creatinine         0.75           mg/dL          0.70 - 1.30               Jaffe
+BC033   eGFR                     >60            mL/min/1.73m2  >60                       CKD-EPI
+IM210   CRP                      <0.5           mg/L           0 - 5                     Turbidimetry
+BC045   Vitamin D (25-OH)        ≥ 90           ng/mL          30 - 100                  CLIA
+BC050   HbA1c                    4.5            %              4.0 - 5.6                 HPLC
+
+*** End of Report ***
+Dr. Q. Example, MD (Pathology)   Consultant Pathologist
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

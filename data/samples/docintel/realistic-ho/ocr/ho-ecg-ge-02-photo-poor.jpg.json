@@ -1,0 +1,117 @@
+{
+ "image": "ho-ecg-ge-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 34,
+ "text": "—\n() GE ACTOS REST (NG 32 LEAD £CG ee\"\nW,\n00000 es ed pf, disc\nwoot. 15° an\naimee! yo\npot os\nquass aoa ™\npant w®™\npo\nSo\nTor\nano £0\npL 0 ee neat\npe om oe\n== et\n",
+ "numberLineConfidence": [
+  [
+   "() GE ACTOS REST (NG 32 LEAD £CG ee\"\n",
+   43
+  ],
+  [
+   "00000 es ed pf, disc\n",
+   41
+  ],
+  [
+   "woot. 15° an\n",
+   22
+  ],
+  [
+   "ano £0\n",
+   15
+  ],
+  [
+   "pL 0 ee neat\n",
+   50
+  ]
+ ],
+ "numberWords": [
+  [
+   "() GE ACTOS REST (NG 32 LEAD £CG ee\"\n",
+   [
+    [
+     "32",
+     43
+    ]
+   ]
+  ],
+  [
+   "00000 es ed pf, disc\n",
+   [
+    [
+     "00000",
+     41
+    ]
+   ]
+  ],
+  [
+   "woot. 15° an\n",
+   [
+    [
+     "15°",
+     22
+    ]
+   ]
+  ],
+  [
+   "ano £0\n",
+   [
+    [
+     "£0",
+     15
+    ]
+   ]
+  ],
+  [
+   "pL 0 ee neat\n",
+   [
+    [
+     "0",
+     50
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "W,\n",
+   60
+  ],
+  [
+   "aimee! yo\n",
+   33
+  ],
+  [
+   "pot os\n",
+   23
+  ],
+  [
+   "quass aoa ™\n",
+   0
+  ],
+  [
+   "pant w®™\n",
+   4
+  ],
+  [
+   "po\n",
+   25
+  ],
+  [
+   "So\n",
+   30
+  ],
+  [
+   "Tor\n",
+   36
+  ],
+  [
+   "pe om oe\n",
+   32
+  ],
+  [
+   "== et\n",
+   54
+  ]
+ ]
+}

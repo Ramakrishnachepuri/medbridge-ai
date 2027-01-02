@@ -42,6 +42,9 @@ export interface ReportReading {
   answers_note?: string | null;
   confirmed_at?: string | null;
   credits?: Credit;
+  /** WS6: the structured reading (spirometry, ECG, scan, discharge, pathology, other) and its explanation layers */
+  docintel?: import("./medical/types").MedDoc | null;
+  docintel_explain?: import("./medical/explain").Explanation | null;
 }
 export interface MedicineReading {
   id: string;

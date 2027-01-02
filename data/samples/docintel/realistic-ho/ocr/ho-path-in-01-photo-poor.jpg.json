@@ -1,0 +1,83 @@
+{
+ "image": "ho-path-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 38,
+ "text": "a\nfa\n| PLE 4\nSUNG o wr ISTOPATY N\n7 mins. CENTRE (pf\na 1B)\nwe SYNTH\nOS br Pe meaty ]\nS/n rpg\nNAN\nZEN\n",
+ "numberLineConfidence": [
+  [
+   "| PLE 4\n",
+   65
+  ],
+  [
+   "7 mins. CENTRE (pf\n",
+   23
+  ],
+  [
+   "a 1B)\n",
+   51
+  ]
+ ],
+ "numberWords": [
+  [
+   "| PLE 4\n",
+   [
+    [
+     "4",
+     65
+    ]
+   ]
+  ],
+  [
+   "7 mins. CENTRE (pf\n",
+   [
+    [
+     "7",
+     23
+    ]
+   ]
+  ],
+  [
+   "a 1B)\n",
+   [
+    [
+     "1B)",
+     51
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "a\n",
+   0
+  ],
+  [
+   "fa\n",
+   39
+  ],
+  [
+   "SUNG o wr ISTOPATY N\n",
+   29
+  ],
+  [
+   "we SYNTH\n",
+   49
+  ],
+  [
+   "OS br Pe meaty ]\n",
+   34
+  ],
+  [
+   "S/n rpg\n",
+   20
+  ],
+  [
+   "NAN\n",
+   37
+  ],
+  [
+   "ZEN\n",
+   26
+  ]
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "image": "fh-rad-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 27,
+ "text": "ie Se —\nos — a ere Bupa Np = ay 5\nd @) pT rn,\nz, SEY US 5 EB a b a I\nji = 800.900.000 i Bb\npS L365 Sg] eal ne a\not\nttre gape remit og\nTai py\nCUAL pr\na -\nTECHMgyg\na\nones\nPere tr\nNPRES Son.\nev Th90% Wh mi ne shin\nrer treat\nOH rang, 0 Madey,\nCor ge\nSIE Tome ta, nee a \"4 pation:\n",
+ "numberLineConfidence": [
+  [
+   "os — a ere Bupa Np = ay 5\n",
+   9
+  ],
+  [
+   "z, SEY US 5 EB a b a I\n",
+   0
+  ],
+  [
+   "ji = 800.900.000 i Bb\n",
+   0
+  ],
+  [
+   "pS L365 Sg] eal ne a\n",
+   51
+  ],
+  [
+   "ev Th90% Wh mi ne shin\n",
+   0
+  ],
+  [
+   "OH rang, 0 Madey,\n",
+   34
+  ],
+  [
+   "SIE Tome ta, nee a \"4 pation:\n",
+   20
+  ]
+ ],
+ "numberWords": [
+  [
+   "os — a ere Bupa Np = ay 5\n",
+   [
+    [
+     "5",
+     9
+    ]
+   ]
+  ],
+  [
+   "z, SEY US 5 EB a b a I\n",
+   [
+    [
+     "5",
+     0
+    ]
+   ]
+  ],
+  [
+   "ji = 800.900.000 i Bb\n",
+   [
+    [
+     "800.900.000",
+     0
+    ]
+   ]
+  ],
+  [
+   "pS L365 Sg] eal ne a\n",
+   [
+    [
+     "L365",
+     51
+    ]
+   ]
+  ],
+  [
+   "ev Th90% Wh mi ne shin\n",
+   [
+    [
+     "Th90%",
+     0
+    ]
+   ]
+  ],
+  [
+   "OH rang, 0 Madey,\n",
+   [
+    [
+     "0",
+     34
+    ]
+   ]
+  ],
+  [
+   "SIE Tome ta, nee a \"4 pation:\n",
+   [
+    [
+     "\"4",
+     20
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "ie Se —\n",
+   10
+  ],
+  [
+   "d @) pT rn,\n",
+   36
+  ],
+  [
+   "ot\n",
+   39
+  ],
+  [
+   "ttre gape remit og\n",
+   35
+  ],
+  [
+   "Tai py\n",
+   35
+  ],
+  [
+   "CUAL pr\n",
+   55
+  ],
+  [
+   "a -\n",
+   32
+  ],
+  [
+   "TECHMgyg\n",
+   0
+  ],
+  [
+   "a\n",
+   30
+  ],
+  [
+   "ones\n",
+   60
+  ],
+  [
+   "Pere tr\n",
+   25
+  ],
+  [
+   "NPRES Son.\n",
+   22
+  ],
+  [
+   "rer treat\n",
+   27
+  ],
+  [
+   "Cor ge\n",
+   35
+  ]
+ ]
+}

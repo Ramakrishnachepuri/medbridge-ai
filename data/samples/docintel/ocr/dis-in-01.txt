@@ -1,0 +1,43 @@
+SAMPLE SUPER SPECIALITY HOSPITAL (NABH, SYNTHETIC)
+
+DISCHARGE SUMMARY
+
+Name: Sample Person Age/Sex: 64/M IP No: 2026/12345 Ward: Cardiology
+Date of Admission: 20/11/2026 Date of Discharge: 25/11/2026
+Consultant: Dr. I. Example, DM (Cardiology)
+
+Final Diagnosis:
+
+1. Acute inferior wall myocardial infarction (treated)
+
+2. Type 2 diabetes mellitus
+
+3. Hypertension
+
+Procedures Done:
+
+Coronary angiography and PTCA with stent to RCA on 20/11/2026
+
+Course in Hospital:
+
+Patient was taken up for primary PCI. Post procedure course was uneventful.
+Condition at Discharge: Stable, ambulant.
+
+Medications on Discharge:
+
+1. Tab Aspirin 75 mg 0-1-0 after food
+
+2. Tab Clopidogrel 75 mg 0-1-0 after food
+
+3. Tab Atorvastatin 40 mg 0-0-1
+
+4. Tab Metoprolol 25 mg 1-0-1
+
+5. Tab Metformin 500 mg 1-0-1 after food
+
+Follow Up:
+
+Review in cardiology OPD after 1 week with reports. Return to emergency if chest pain recurs.
+Dr. I. Example
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

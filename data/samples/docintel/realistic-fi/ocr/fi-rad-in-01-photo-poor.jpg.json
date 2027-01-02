@@ -1,0 +1,74 @@
+{
+ "image": "fi-rad-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 28,
+ "text": " anosTICS eres mse eo\nO SAMPLE oiaGNOST'CE § IMAC no CENTRE (upBH A CREDITED\"\n: AMPLY ovo p00 | apes - NE :\n00 S— J Se\neZ A =\nmm\nOH roe” —\nSOTHETC respons! nd J patient ~~.\naval \\\neR ©\" o\\ \\\n.\ni\n",
+ "numberLineConfidence": [
+  [
+   ": AMPLY ovo p00 | apes - NE :\n",
+   51
+  ],
+  [
+   "00 S— J Se\n",
+   13
+  ]
+ ],
+ "numberWords": [
+  [
+   ": AMPLY ovo p00 | apes - NE :\n",
+   [
+    [
+     "p00",
+     51
+    ]
+   ]
+  ],
+  [
+   "00 S— J Se\n",
+   [
+    [
+     "00",
+     13
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   " anosTICS eres mse eo\n",
+   0
+  ],
+  [
+   "O SAMPLE oiaGNOST'CE § IMAC no CENTRE (upBH A CREDITED\"\n",
+   40
+  ],
+  [
+   "eZ A =\n",
+   33
+  ],
+  [
+   "mm\n",
+   12
+  ],
+  [
+   "OH roe” —\n",
+   4
+  ],
+  [
+   "SOTHETC respons! nd J patient ~~.\n",
+   22
+  ],
+  [
+   "aval \\\n",
+   39
+  ],
+  [
+   "eR ©\" o\\ \\\n",
+   34
+  ],
+  [
+   "i\n",
+   29
+  ]
+ ]
+}

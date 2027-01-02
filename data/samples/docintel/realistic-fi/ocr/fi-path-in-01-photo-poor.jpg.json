@@ -1,0 +1,74 @@
+{
+ "image": "fi-path-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 25,
+ "text": "O SAMPLE sToPTHOLoS] CENTRE (NABL: SyNTHETO)\n2a? Heiphin® 1800:0000%° ww pa wall N py\ngr” as om re\nJ JE\ncro DRI\nar ten 7 JRC\non\nBo\nor EXP wo pana”\nEe ares? atid\n",
+ "numberLineConfidence": [
+  [
+   "2a? Heiphin® 1800:0000%° ww pa wall N py\n",
+   0
+  ],
+  [
+   "ar ten 7 JRC\n",
+   60
+  ]
+ ],
+ "numberWords": [
+  [
+   "2a? Heiphin® 1800:0000%° ww pa wall N py\n",
+   [
+    [
+     "2a?",
+     23
+    ],
+    [
+     "1800:0000%°",
+     0
+    ]
+   ]
+  ],
+  [
+   "ar ten 7 JRC\n",
+   [
+    [
+     "7",
+     60
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMPLE sToPTHOLoS] CENTRE (NABL: SyNTHETO)\n",
+   42
+  ],
+  [
+   "gr” as om re\n",
+   16
+  ],
+  [
+   "J JE\n",
+   39
+  ],
+  [
+   "cro DRI\n",
+   37
+  ],
+  [
+   "on\n",
+   35
+  ],
+  [
+   "Bo\n",
+   0
+  ],
+  [
+   "or EXP wo pana”\n",
+   21
+  ],
+  [
+   "Ee ares? atid\n",
+   0
+  ]
+ ]
+}

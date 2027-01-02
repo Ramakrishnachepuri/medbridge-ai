@@ -81,6 +81,43 @@ const S = {
     "మీ రిపోర్ట్ ఈ విలువను ఎక్కువ లేదా తక్కువ అని చూపిస్తోంది, కానీ చదివిన పరిధితో MedBridge దాన్ని నిర్ధారించలేకపోయింది. విలువను, పరిధిని రిపోర్ట్‌తో సరిచూడండి.",
     "आपकी रिपोर्ट इस मान को ज़्यादा या कम बताती है, पर पढ़ी गई सीमा से MedBridge इसकी पुष्टि नहीं कर पाया। मान और सीमा को रिपोर्ट से मिलाकर देखें।",
   ],
+  // WS6 part 2: a value a consistency check asks about, the printed line as read, the critical-value lines and the
+  // poor-photo safety line (Telugu and Hindi are AI-written drafts awaiting native review)
+  checkRead: [
+    "This number may have been misread from the picture (for example a missing digit, an extra digit, or a sign such as \u2265 read as a number). Check on paper. The line as it was read:",
+    "ఈ సంఖ్యను చిత్రం నుంచి తప్పుగా చదివి ఉండవచ్చు (ఉదాహరణకు ఒక అంకె తప్పిపోవడం, అదనపు అంకె, లేదా \u2265 వంటి గుర్తును సంఖ్యగా చదవడం). కాగితంపై సరిచూడండి. చదివిన లైన్:",
+    "यह संख्या तस्वीर से गलत पढ़ी गई हो सकती है (जैसे कोई अंक छूट गया, एक अंक ज़्यादा आ गया, या \u2265 जैसा चिह्न अंक पढ़ा गया)। काग़ज़ पर जाँचें। पढ़ी गई पंक्ति:",
+  ],
+  checkName: [
+    "The test name on this line was hard to read, so MedBridge matched it to the closest test name. Please check the name and the value on paper. The line as it was read:",
+    "ఈ లైన్‌లో టెస్ట్ పేరు చదవడం కష్టంగా ఉంది, అందుకే MedBridge దగ్గరి టెస్ట్ పేరుతో సరిపోల్చింది. పేరు, విలువను కాగితంపై సరిచూడండి. చదివిన లైన్:",
+    "इस पंक्ति में टेस्ट का नाम पढ़ना मुश्किल था, इसलिए MedBridge ने सबसे मिलते-जुलते टेस्ट नाम से मिलाया। नाम और मान काग़ज़ पर जाँचें। पढ़ी गई पंक्ति:",
+  ],
+  critEmergency: [
+    "A result on this report is at a level that can be dangerous. Please get medical help now: contact your doctor or go to the nearest emergency department.",
+    "ఈ రిపోర్ట్‌లో ఒక ఫలితం ప్రమాదకరమైన స్థాయిలో ఉంది. వెంటనే వైద్య సహాయం తీసుకోండి: మీ డాక్టర్‌ను సంప్రదించండి లేదా దగ్గరి అత్యవసర విభాగానికి వెళ్ళండి.",
+    "इस रिपोर्ट में एक नतीजा ख़तरनाक स्तर पर है। अभी डॉक्टरी मदद लें: अपने डॉक्टर से संपर्क करें या नज़दीकी इमरजेंसी विभाग जाएँ।",
+  ],
+  critToday: [
+    "A result on this report is at a level that needs a doctor soon. Please talk to a doctor today, within 24 hours.",
+    "ఈ రిపోర్ట్‌లో ఒక ఫలితం త్వరగా డాక్టర్‌కు చూపించాల్సిన స్థాయిలో ఉంది. ఈరోజే, 24 గంటల్లోపు డాక్టర్‌తో మాట్లాడండి.",
+    "इस रिपोर्ट में एक नतीजा ऐसे स्तर पर है जिसके लिए जल्दी डॉक्टर को दिखाना ज़रूरी है। आज ही, 24 घंटे के अंदर डॉक्टर से बात करें।",
+  ],
+  critCheck: [
+    "A result may be at a dangerous level, but it may also have been misread from the picture. Check it on the paper today, within 24 hours. If the paper shows the same number, contact a doctor today. If you feel very unwell, get medical help now.",
+    "ఒక ఫలితం ప్రమాదకర స్థాయిలో ఉండవచ్చు, కానీ చిత్రం నుంచి తప్పుగా చదివి ఉండవచ్చు కూడా. ఈరోజే, 24 గంటల్లోపు కాగితంపై సరిచూడండి. కాగితంపై అదే సంఖ్య ఉంటే ఈరోజే డాక్టర్‌ను సంప్రదించండి. మీకు చాలా అస్వస్థతగా ఉంటే వెంటనే వైద్య సహాయం తీసుకోండి.",
+    "एक नतीजा ख़तरनाक स्तर पर हो सकता है, पर यह तस्वीर से गलत भी पढ़ा गया हो सकता है। आज ही, 24 घंटे के अंदर इसे काग़ज़ पर जाँचें। अगर काग़ज़ पर वही संख्या है तो आज ही डॉक्टर से संपर्क करें। अगर आप बहुत अस्वस्थ महसूस कर रहे हैं तो अभी डॉक्टरी मदद लें।",
+  ],
+  poorPhoto: [
+    "This picture was hard to read, so some numbers may be wrong or missing. Do not rely on this reading alone: check every value on the paper.",
+    "ఈ చిత్రం చదవడం కష్టంగా ఉంది, అందుకే కొన్ని సంఖ్యలు తప్పుగా ఉండవచ్చు లేదా తప్పిపోయి ఉండవచ్చు. ఈ చదువుపై మాత్రమే ఆధారపడకండి: ప్రతి విలువను కాగితంపై సరిచూడండి.",
+    "यह तस्वीर पढ़ना मुश्किल था, इसलिए कुछ संख्याएँ गलत या छूटी हो सकती हैं। सिर्फ़ इस पढ़ाई पर भरोसा न करें: हर मान काग़ज़ पर जाँचें।",
+  ],
+  retakeTip: [
+    "For a better reading, take a new photo: lay the report flat in good light with no shadow, hold the phone straight above it, and fill the frame with the results.",
+    "మెరుగైన చదువు కోసం కొత్త ఫోటో తీయండి: రిపోర్ట్‌ను నీడ లేకుండా మంచి వెలుతురులో సమంగా పెట్టి, ఫోన్‌ను దానిపై నేరుగా పట్టుకుని, ఫలితాలు ఫ్రేమ్ నిండేలా తీయండి.",
+    "बेहतर पढ़ाई के लिए नई फ़ोटो लें: रिपोर्ट को बिना छाया के अच्छी रोशनी में सीधा रखें, फ़ोन को ठीक उसके ऊपर पकड़ें और नतीजे पूरे फ़्रेम में लें।",
+  ],
   noValuesHelp: [
     "No blood test results could be read from this file. MedBridge reads blood test reports (such as blood count, sugar, kidney, liver and cholesterol tests). Lung function (spirometry), scan, X-ray and ECG reports are not read yet. You can type the values yourself instead.",
     "ఈ ఫైల్ నుంచి రక్త పరీక్ష ఫలితాలు చదవలేకపోయాను. MedBridge రక్త పరీక్ష రిపోర్ట్‌లను (రక్త కణాలు, షుగర్, కిడ్నీ, లివర్, కొలెస్ట్రాల్ వంటివి) చదువుతుంది. ఊపిరితిత్తుల పనితీరు (స్పైరోమెట్రీ), స్కాన్, ఎక్స్‌రే, ECG రిపోర్ట్‌లను ఇంకా చదవదు. బదులుగా మీరే విలువలు టైప్ చేయవచ్చు.",

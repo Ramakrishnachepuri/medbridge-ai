@@ -1,0 +1,43 @@
+{
+  "version": "ws6.interp.radiology.v2-draft",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "area": "RADIOLOGY",
+  "citations": [
+    "American College of Radiology. ACR Practice Parameter for Communication of Diagnostic Imaging Findings (Resolution 11, revised 2020).",
+    "Royal College of Radiologists. Standards for the communication of radiological reports and fail-safe alert notification (2016)."
+  ],
+  "rules": {
+    "urgency_floor": "A printed red-flag finding (redflags.json) sets the urgency to emergency and the next step to the urgent message: the interpretive urgency and next step are never lower than the red-flag line (owner approved 2027-01-01; for clinician review).",
+    "normal_words": ["normal study", "no (significant |acute )?abnormality( detected| seen)?", "within normal limits", "unremarkable", "no acute (cardiopulmonary|intracranial) (abnormality|process|finding)", "normal (chest|study|scan)"],
+    "specialist_by_body_part": [
+      {"words": ["chest", "lung", "thorax", "hrct"], "specialist": "pulmonology"},
+      {"words": ["brain", "head", "spine", "cervical", "lumbar", "dorsal"], "specialist": "neurology"},
+      {"words": ["abdomen", "liver", "gall", "pancrea", "bowel"], "specialist": "gastroenterology"},
+      {"words": ["kub", "kidney", "renal", "bladder", "prostate"], "specialist": "urology"},
+      {"words": ["knee", "shoulder", "hip", "ankle", "wrist", "bone", "joint"], "specialist": "orthopaedics"},
+      {"words": ["pelvis", "uterus", "ovar", "obstetric", "breast", "mammo"], "specialist": "gynaecology"},
+      {"words": ["thyroid", "neck"], "specialist": "endocrinology"}
+    ],
+    "note": "The impression is summarised by quoting its own sentences. The specialist comes from the body part named in the title. Urgency is never lowered below what the printed words say."
+  },
+  "text": {
+    "impression_intro": {"en": "In short, the radiologist's impression says:", "te": "సంక్షిప్తంగా, రేడియాలజిస్ట్ ఇంప్రెషన్ ఇలా చెబుతోంది:", "hi": "संक्षेप में, रेडियोलॉजिस्ट का इम्प्रेशन कहता है:"},
+    "normal": {"en": "The impression describes a normal study.", "te": "ఇంప్రెషన్ సాధారణ స్కాన్‌ను వివరిస్తోంది.", "hi": "इम्प्रेशन सामान्य जाँच बताता है।"},
+    "abnormal": {"en": "The impression mentions one or more findings for your doctor to review.", "te": "ఇంప్రెషన్‌లో మీ డాక్టర్ చూడవలసిన ఒకటి లేదా ఎక్కువ ఫైండింగ్స్ ఉన్నాయి.", "hi": "इम्प्रेशन में एक या ज़्यादा फ़ाइंडिंग्स हैं जिन्हें डॉक्टर को देखना चाहिए।"},
+    "no_impression": {"en": "No impression or conclusion section was found, so no summary is given. The findings are shown as written.", "te": "ఇంప్రెషన్ లేదా ముగింపు భాగం కనిపించలేదు, కాబట్టి సారాంశం ఇవ్వడం లేదు. ఫైండింగ్స్ రాసినట్లే చూపిస్తున్నాము.", "hi": "इम्प्रेशन या निष्कर्ष वाला हिस्सा नहीं मिला, इसलिए सारांश नहीं दिया गया। फ़ाइंडिंग्स जैसी लिखी हैं वैसी दिखाई गई हैं।"},
+    "specialist_pulmonology": {"en": "Specialist: a lung specialist (pulmonologist), or your general physician first.", "te": "నిపుణుడు: ఊపిరితిత్తుల నిపుణుడు (పల్మొనాలజిస్ట్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: फेफड़ों के विशेषज्ञ (पल्मोनोलॉजिस्ट), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_neurology": {"en": "Specialist: a brain and nerve specialist (neurologist), or your general physician first.", "te": "నిపుణుడు: మెదడు, నరాల నిపుణుడు (న్యూరాలజిస్ట్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: दिमाग़ और नसों के विशेषज्ञ (न्यूरोलॉजिस्ट), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_gastroenterology": {"en": "Specialist: a stomach and liver specialist (gastroenterologist), or your general physician first.", "te": "నిపుణుడు: జీర్ణాశయం, కాలేయ నిపుణుడు (గ్యాస్ట్రోఎంటరాలజిస్ట్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: पेट और लीवर के विशेषज्ञ (गैस्ट्रोएंटेरोलॉजिस्ट), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_urology": {"en": "Specialist: a kidney and urinary specialist (urologist or nephrologist), or your general physician first.", "te": "నిపుణుడు: మూత్రపిండాలు, మూత్రనాళ నిపుణుడు (యూరాలజిస్ట్ లేదా నెఫ్రాలజిస్ట్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: गुर्दे और मूत्र के विशेषज्ञ (यूरोलॉजिस्ट या नेफ्रोलॉजिस्ट), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_orthopaedics": {"en": "Specialist: a bone and joint specialist (orthopaedic surgeon), or your general physician first.", "te": "నిపుణుడు: ఎముకలు, కీళ్ల నిపుణుడు (ఆర్థోపెడిక్ సర్జన్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: हड्डी और जोड़ों के विशेषज्ञ (ऑर्थोपेडिक सर्जन), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_gynaecology": {"en": "Specialist: a women's health specialist (gynaecologist), or your general physician first.", "te": "నిపుణుడు: మహిళా ఆరోగ్య నిపుణుడు (గైనకాలజిస్ట్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: महिला स्वास्थ्य विशेषज्ञ (गायनेकोलॉजिस्ट), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_endocrinology": {"en": "Specialist: a gland and hormone specialist (endocrinologist), or your general physician first.", "te": "నిపుణుడు: గ్రంథులు, హార్మోన్ల నిపుణుడు (ఎండోక్రినాలజిస్ట్), లేదా ముందుగా జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: ग्रंथि और हार्मोन विशेषज्ञ (एंडोक्रिनोलॉजिस्ट), या पहले जनरल फ़िज़िशियन।"},
+    "specialist_general": {"en": "Specialist: your general physician, who asked for the scan, first.", "te": "నిపుణుడు: స్కాన్ అడిగిన మీ జనరల్ ఫిజిషియన్ ముందుగా.", "hi": "विशेषज्ञ: पहले आपके जनरल फ़िज़िशियन, जिन्होंने स्कैन कराया।"},
+    "next_routine": {"en": "Next step: show this report to the doctor who asked for the scan.", "te": "తదుపరి అడుగు: స్కాన్ అడిగిన డాక్టర్‌కు ఈ రిపోర్ట్ చూపించండి.", "hi": "अगला कदम: यह रिपोर्ट उस डॉक्टर को दिखाएँ जिन्होंने स्कैन कराया।"},
+    "next_soon": {"en": "Next step: book a visit within one to two weeks with the doctor who asked for the scan.", "te": "తదుపరి అడుగు: స్కాన్ అడిగిన డాక్టర్‌తో ఒకటి రెండు వారాల్లో అపాయింట్‌మెంట్ తీసుకోండి.", "hi": "अगला कदम: स्कैन कराने वाले डॉक्टर से एक से दो हफ़्ते में मुलाक़ात तय करें।"},
+    "urgency_routine": {"en": "Urgency: routine", "te": "అత్యవసరత: సాధారణం", "hi": "तात्कालिकता: सामान्य"},
+    "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"},
+    "urgency_emergency": {"en": "Urgency: emergency words are printed (see the urgent message)", "te": "అత్యవసరత: అత్యవసర పదాలు ముద్రించబడ్డాయి (అత్యవసర సందేశం చూడండి)", "hi": "तात्कालिकता: आपातकालीन शब्द छपे हैं (आपात संदेश देखें)"},
+    "next_emergency": {"en": "Next step: follow the urgent message above now. Do not wait for a routine visit.", "te": "తదుపరి అడుగు: పై అత్యవసర సందేశాన్ని ఇప్పుడే పాటించండి. సాధారణ అపాయింట్‌మెంట్ కోసం వేచి ఉండకండి.", "hi": "अगला कदम: ऊपर दिए आपात संदेश का अभी पालन करें। सामान्य मुलाक़ात का इंतज़ार न करें।"}
+  }
+}

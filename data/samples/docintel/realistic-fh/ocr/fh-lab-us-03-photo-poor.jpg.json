@@ -1,0 +1,63 @@
+{
+ "image": "fh-lab-us-03-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 29,
+ "text": "i) sameLe er eREN ce 1280 RATORIES pn cup 000°\nNo Ba ve 2 mas “\nQO pr ; a sen ER\n0 ok. fu\nbr ok SN /\n{\n",
+ "numberLineConfidence": [
+  [
+   "i) sameLe er eREN ce 1280 RATORIES pn cup 000°\n",
+   17
+  ],
+  [
+   "No Ba ve 2 mas “\n",
+   26
+  ],
+  [
+   "0 ok. fu\n",
+   46
+  ]
+ ],
+ "numberWords": [
+  [
+   "i) sameLe er eREN ce 1280 RATORIES pn cup 000°\n",
+   [
+    [
+     "1280",
+     17
+    ],
+    [
+     "000°",
+     33
+    ]
+   ]
+  ],
+  [
+   "No Ba ve 2 mas “\n",
+   [
+    [
+     "2",
+     26
+    ]
+   ]
+  ],
+  [
+   "0 ok. fu\n",
+   [
+    [
+     "0",
+     46
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "QO pr ; a sen ER\n",
+   13
+  ],
+  [
+   "br ok SN /\n",
+   43
+  ]
+ ]
+}

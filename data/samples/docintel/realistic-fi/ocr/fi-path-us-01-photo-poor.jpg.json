@@ -1,0 +1,74 @@
+{
+ "image": "fi-path-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "O SAMPpLg MEDIch CENTER PATHOLoGy (SYNTHET(,\n. HY. diseyqy\nPME DOE, Shp Accommon: $20 07en\nScien; sy, rma, ng tops\nFoe Diag\nC0 arc, Ody tree. Portier marge, volveq\nCTD rp\na\nene Se uo\nSen TEST DOCUMg; “vented ta, noe oat Pation\n",
+ "numberLineConfidence": [
+  [
+   "PME DOE, Shp Accommon: $20 07en\n",
+   0
+  ],
+  [
+   "C0 arc, Ody tree. Portier marge, volveq\n",
+   33
+  ]
+ ],
+ "numberWords": [
+  [
+   "PME DOE, Shp Accommon: $20 07en\n",
+   [
+    [
+     "$20",
+     36
+    ],
+    [
+     "07en",
+     0
+    ]
+   ]
+  ],
+  [
+   "C0 arc, Ody tree. Portier marge, volveq\n",
+   [
+    [
+     "C0",
+     33
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMPpLg MEDIch CENTER PATHOLoGy (SYNTHET(,\n",
+   37
+  ],
+  [
+   ". HY. diseyqy\n",
+   12
+  ],
+  [
+   "Scien; sy, rma, ng tops\n",
+   19
+  ],
+  [
+   "Foe Diag\n",
+   40
+  ],
+  [
+   "CTD rp\n",
+   37
+  ],
+  [
+   "a\n",
+   37
+  ],
+  [
+   "ene Se uo\n",
+   38
+  ],
+  [
+   "Sen TEST DOCUMg; “vented ta, noe oat Pation\n",
+   39
+  ]
+ ]
+}

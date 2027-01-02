@@ -1,0 +1,124 @@
+{
+ "image": "ho-rad-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "O SAMpy REGION, MEDIC, CENTER, CEPARTMEN OF Magy,\nDing Rie alg\nhy 5 .\nAlert py Soe rar, canis TY M0 - Sv000,\nRoy og Exam 0212200\neT 2 ver\nHANG\nCoun,\nEO\nPo tar the rg\nWom\nA a, Be Poth\nHt nip\nRES\nyo oley\nPH rae dag\nStay po at\nWhee er TT pater\n",
+ "numberLineConfidence": [
+  [
+   "hy 5 .\n",
+   53
+  ],
+  [
+   "Alert py Soe rar, canis TY M0 - Sv000,\n",
+   15
+  ],
+  [
+   "Roy og Exam 0212200\n",
+   35
+  ],
+  [
+   "eT 2 ver\n",
+   65
+  ]
+ ],
+ "numberWords": [
+  [
+   "hy 5 .\n",
+   [
+    [
+     "5",
+     53
+    ]
+   ]
+  ],
+  [
+   "Alert py Soe rar, canis TY M0 - Sv000,\n",
+   [
+    [
+     "M0",
+     61
+    ],
+    [
+     "Sv000,",
+     15
+    ]
+   ]
+  ],
+  [
+   "Roy og Exam 0212200\n",
+   [
+    [
+     "0212200",
+     35
+    ]
+   ]
+  ],
+  [
+   "eT 2 ver\n",
+   [
+    [
+     "2",
+     65
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMpy REGION, MEDIC, CENTER, CEPARTMEN OF Magy,\n",
+   37
+  ],
+  [
+   "Ding Rie alg\n",
+   33
+  ],
+  [
+   "HANG\n",
+   0
+  ],
+  [
+   "Coun,\n",
+   30
+  ],
+  [
+   "EO\n",
+   15
+  ],
+  [
+   "Po tar the rg\n",
+   45
+  ],
+  [
+   "Wom\n",
+   64
+  ],
+  [
+   "A a, Be Poth\n",
+   19
+  ],
+  [
+   "Ht nip\n",
+   25
+  ],
+  [
+   "RES\n",
+   40
+  ],
+  [
+   "yo oley\n",
+   7
+  ],
+  [
+   "PH rae dag\n",
+   38
+  ],
+  [
+   "Stay po at\n",
+   48
+  ],
+  [
+   "Whee er TT pater\n",
+   14
+  ]
+ ]
+}

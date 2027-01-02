@@ -1,0 +1,289 @@
+{
+ "image": "fh-pft-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 80,
+ "text": "O 24x7 Helpline 1800-000-0000 | www.example. invalid\nPL. discuss\nPulmonary Function Test Report Enso\nPatient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\nHeight: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\nSPIROMETRY Pre-BD Post-8D\nMeas Pred  %Pred LLN Zscore Meas  %Pred %Chg\n\nFVC (L) 3.95 410 9 320  -0.40 4.02 98 2\nFEVI (L) 3.10 335 93 260  -0.60 318 95 3\nFEVI/FVC (%) 78 81 9% 70 -0.50 79 98 1\nPEF (L/s) 810 860 94 6.50  -0.30 830 97 2\nTest quality: FEV1 grade A, FVC grade A\nInterpretation: Normal spirometry. No significant bronchodilator response\nElectronically signed by: Sample Physician, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\nONT NS\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example. invalid\n",
+   91
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\n",
+   36
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   88
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-8D\n",
+   89
+  ],
+  [
+   "FVC (L) 3.95 410 9 320  -0.40 4.02 98 2\n",
+   48
+  ],
+  [
+   "FEVI (L) 3.10 335 93 260  -0.60 318 95 3\n",
+   53
+  ],
+  [
+   "FEVI/FVC (%) 78 81 9% 70 -0.50 79 98 1\n",
+   69
+  ],
+  [
+   "PEF (L/s) 810 860 94 6.50  -0.30 830 97 2\n",
+   60
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   81
+  ]
+ ],
+ "numberWords": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example. invalid\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970  Sex:F Age: 56\n",
+   [
+    [
+     "000123",
+     90
+    ],
+    [
+     "01/02/1970",
+     36
+    ],
+    [
+     "56",
+     95
+    ]
+   ]
+  ],
+  [
+   "Height: 162 cm Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   [
+    [
+     "162",
+     88
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "GLI-2012",
+     91
+    ]
+   ]
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-8D\n",
+   [
+    [
+     "Post-8D",
+     89
+    ]
+   ]
+  ],
+  [
+   "FVC (L) 3.95 410 9 320  -0.40 4.02 98 2\n",
+   [
+    [
+     "3.95",
+     79
+    ],
+    [
+     "410",
+     75
+    ],
+    [
+     "9",
+     69
+    ],
+    [
+     "320",
+     48
+    ],
+    [
+     " -0.40",
+     48
+    ],
+    [
+     "4.02",
+     80
+    ],
+    [
+     "98",
+     85
+    ],
+    [
+     "2",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEVI (L) 3.10 335 93 260  -0.60 318 95 3\n",
+   [
+    [
+     "3.10",
+     95
+    ],
+    [
+     "335",
+     69
+    ],
+    [
+     "93",
+     69
+    ],
+    [
+     "260",
+     53
+    ],
+    [
+     " -0.60",
+     53
+    ],
+    [
+     "318",
+     72
+    ],
+    [
+     "95",
+     65
+    ],
+    [
+     "3",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEVI/FVC (%) 78 81 9% 70 -0.50 79 98 1\n",
+   [
+    [
+     "78",
+     96
+    ],
+    [
+     "81",
+     95
+    ],
+    [
+     "9%",
+     85
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "-0.50",
+     69
+    ],
+    [
+     "79",
+     95
+    ],
+    [
+     "98",
+     96
+    ],
+    [
+     "1",
+     96
+    ]
+   ]
+  ],
+  [
+   "PEF (L/s) 810 860 94 6.50  -0.30 830 97 2\n",
+   [
+    [
+     "810",
+     92
+    ],
+    [
+     "860",
+     92
+    ],
+    [
+     "94",
+     87
+    ],
+    [
+     "6.50",
+     60
+    ],
+    [
+     " -0.30",
+     60
+    ],
+    [
+     "830",
+     93
+    ],
+    [
+     "97",
+     82
+    ],
+    [
+     "2",
+     96
+    ]
+   ]
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   [
+    [
+     "FEV1",
+     81
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "PL. discuss\n",
+   84
+  ],
+  [
+   "Pulmonary Function Test Report Enso\n",
+   77
+  ],
+  [
+   "Meas Pred  %Pred LLN Zscore Meas  %Pred %Chg\n\n",
+   58
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response\n",
+   95
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\n",
+   95
+  ],
+  [
+   "ONT NS\n",
+   24
+  ]
+ ]
+}

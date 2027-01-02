@@ -1,0 +1,305 @@
+{
+ "image": "ho-pft-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 88,
+ "text": "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDepartment of Pulmonology - Pulmonary Function Test PL. discuss\nSPIROMETRY REPORT\n\nName : Test Patient 01 Age :46Y Sex : Male\n\nHeight: 168 cm Weight: 72kg ~~ RefDr: Dr. A. Example\n\nPredicted : GLI-2012 (Global Lung Initiative)\n\nParameter Pred LLN M.Pre %Pred Post %Pred ~~ %Chg\n\nFvC (L) 03.40 02.70 01.95 057 02.02 059 004\n\nFEV1 (L) 02.80 02.20 01.10 039 01.24 044 013\n\nFEV1/FVC (%) 082 070 056 068 061 074 009\n\nPEFR (L/s) 07.10 05.00 03.10 044 03.50 049 013\n\nFEF25-75 (Ls) 03.00 01.80 00.70 023 00.90 030 029\n\nSession quality grade : A\n\nInterpretation :\n\nModerately severe obstructive airway disease with reduced FVC. Partial reversibility.\n\nTechnician: J. Sample Dr. B. Example, MD (Pulm)\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   84
+  ],
+  [
+   "Name : Test Patient 01 Age :46Y Sex : Male\n\n",
+   55
+  ],
+  [
+   "Height: 168 cm Weight: 72kg ~~ RefDr: Dr. A. Example\n\n",
+   84
+  ],
+  [
+   "Predicted : GLI-2012 (Global Lung Initiative)\n\n",
+   79
+  ],
+  [
+   "FvC (L) 03.40 02.70 01.95 057 02.02 059 004\n\n",
+   92
+  ],
+  [
+   "FEV1 (L) 02.80 02.20 01.10 039 01.24 044 013\n\n",
+   89
+  ],
+  [
+   "FEV1/FVC (%) 082 070 056 068 061 074 009\n\n",
+   90
+  ],
+  [
+   "PEFR (L/s) 07.10 05.00 03.10 044 03.50 049 013\n\n",
+   90
+  ],
+  [
+   "FEF25-75 (Ls) 03.00 01.80 00.70 023 00.90 030 029\n\n",
+   90
+  ]
+ ],
+ "numberWords": [
+  [
+   "O 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     84
+    ],
+    [
+     "1800-000-0000",
+     90
+    ]
+   ]
+  ],
+  [
+   "Name : Test Patient 01 Age :46Y Sex : Male\n\n",
+   [
+    [
+     "01",
+     96
+    ],
+    [
+     ":46Y",
+     55
+    ]
+   ]
+  ],
+  [
+   "Height: 168 cm Weight: 72kg ~~ RefDr: Dr. A. Example\n\n",
+   [
+    [
+     "168",
+     84
+    ],
+    [
+     "72kg",
+     85
+    ]
+   ]
+  ],
+  [
+   "Predicted : GLI-2012 (Global Lung Initiative)\n\n",
+   [
+    [
+     "GLI-2012",
+     79
+    ]
+   ]
+  ],
+  [
+   "FvC (L) 03.40 02.70 01.95 057 02.02 059 004\n\n",
+   [
+    [
+     "03.40",
+     96
+    ],
+    [
+     "02.70",
+     96
+    ],
+    [
+     "01.95",
+     96
+    ],
+    [
+     "057",
+     94
+    ],
+    [
+     "02.02",
+     96
+    ],
+    [
+     "059",
+     96
+    ],
+    [
+     "004",
+     92
+    ]
+   ]
+  ],
+  [
+   "FEV1 (L) 02.80 02.20 01.10 039 01.24 044 013\n\n",
+   [
+    [
+     "FEV1",
+     89
+    ],
+    [
+     "02.80",
+     96
+    ],
+    [
+     "02.20",
+     95
+    ],
+    [
+     "01.10",
+     96
+    ],
+    [
+     "039",
+     94
+    ],
+    [
+     "01.24",
+     96
+    ],
+    [
+     "044",
+     96
+    ],
+    [
+     "013",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEV1/FVC (%) 082 070 056 068 061 074 009\n\n",
+   [
+    [
+     "FEV1/FVC",
+     90
+    ],
+    [
+     "082",
+     96
+    ],
+    [
+     "070",
+     96
+    ],
+    [
+     "056",
+     96
+    ],
+    [
+     "068",
+     90
+    ],
+    [
+     "061",
+     96
+    ],
+    [
+     "074",
+     95
+    ],
+    [
+     "009",
+     95
+    ]
+   ]
+  ],
+  [
+   "PEFR (L/s) 07.10 05.00 03.10 044 03.50 049 013\n\n",
+   [
+    [
+     "07.10",
+     96
+    ],
+    [
+     "05.00",
+     95
+    ],
+    [
+     "03.10",
+     96
+    ],
+    [
+     "044",
+     90
+    ],
+    [
+     "03.50",
+     96
+    ],
+    [
+     "049",
+     96
+    ],
+    [
+     "013",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEF25-75 (Ls) 03.00 01.80 00.70 023 00.90 030 029\n\n",
+   [
+    [
+     "FEF25-75",
+     90
+    ],
+    [
+     "03.00",
+     95
+    ],
+    [
+     "01.80",
+     96
+    ],
+    [
+     "00.70",
+     96
+    ],
+    [
+     "023",
+     96
+    ],
+    [
+     "00.90",
+     96
+    ],
+    [
+     "030",
+     96
+    ],
+    [
+     "029",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Department of Pulmonology - Pulmonary Function Test PL. discuss\n",
+   92
+  ],
+  [
+   "SPIROMETRY REPORT\n\n",
+   93
+  ],
+  [
+   "Parameter Pred LLN M.Pre %Pred Post %Pred ~~ %Chg\n\n",
+   76
+  ],
+  [
+   "Session quality grade : A\n\n",
+   92
+  ],
+  [
+   "Interpretation :\n\n",
+   91
+  ],
+  [
+   "Moderately severe obstructive airway disease with reduced FVC. Partial reversibility.\n\n",
+   94
+  ],
+  [
+   "Technician: J. Sample Dr. B. Example, MD (Pulm)\n\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

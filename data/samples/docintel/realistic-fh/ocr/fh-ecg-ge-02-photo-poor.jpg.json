@@ -1,0 +1,29 @@
+{
+ "image": "fh-ecg-ge-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "@) GE wrcSTE qesTNC 1218R° €CG eee\ntg pote Wr\n",
+ "numberLineConfidence": [
+  [
+   "@) GE wrcSTE qesTNC 1218R° €CG eee\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "@) GE wrcSTE qesTNC 1218R° €CG eee\n",
+   [
+    [
+     "1218R°",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "tg pote Wr\n",
+   30
+  ]
+ ]
+}

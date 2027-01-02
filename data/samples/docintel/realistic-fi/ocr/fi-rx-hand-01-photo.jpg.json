@@ -1,0 +1,105 @@
+{
+ "image": "fi-rx-hand-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 82,
+ "text": "7) Dr. V. Example (SYNTHETIC)\n4 / 24x7 Helpline 1800-000-0000 | www.example.invalid\nSeen - review\nRx\nTab Metformin 500 mg 1-0-1\nTab Glspiridid 1 mg 1-0-0\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "7) Dr. V. Example (SYNTHETIC)\n",
+   0
+  ],
+  [
+   "4 / 24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   23
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   95
+  ],
+  [
+   "Tab Glspiridid 1 mg 1-0-0\n",
+   93
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "7) Dr. V. Example (SYNTHETIC)\n",
+   [
+    [
+     "7)",
+     0
+    ]
+   ]
+  ],
+  [
+   "4 / 24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "4",
+     23
+    ],
+    [
+     "24x7",
+     58
+    ],
+    [
+     "1800-000-0000",
+     89
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     95
+    ]
+   ]
+  ],
+  [
+   "Tab Glspiridid 1 mg 1-0-0\n",
+   [
+    [
+     "1",
+     95
+    ],
+    [
+     "1-0-0",
+     93
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Seen - review\n",
+   93
+  ],
+  [
+   "Rx\n",
+   94
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
+ ]
+}

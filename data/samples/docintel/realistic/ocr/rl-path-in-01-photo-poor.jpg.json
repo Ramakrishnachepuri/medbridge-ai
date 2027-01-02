@@ -1,0 +1,54 @@
+{
+ "image": "rl-path-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 30,
+ "text": "8 ms “NTRE (npg, ~pey i=\n‘ Haga — Sal\n=  —\n4 REA 7 —-\ny\nki\n",
+ "numberLineConfidence": [
+  [
+   "8 ms “NTRE (npg, ~pey i=\n",
+   63
+  ],
+  [
+   "4 REA 7 —-\n",
+   22
+  ]
+ ],
+ "numberWords": [
+  [
+   "8 ms “NTRE (npg, ~pey i=\n",
+   [
+    [
+     "8",
+     63
+    ]
+   ]
+  ],
+  [
+   "4 REA 7 —-\n",
+   [
+    [
+     "4",
+     56
+    ],
+    [
+     "7",
+     22
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "‘ Haga — Sal\n",
+   34
+  ],
+  [
+   "y\n",
+   62
+  ],
+  [
+   "ki\n",
+   9
+  ]
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "image": "ho-ecg-ph-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 75,
+ "text": "O PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n1k £ \"\nPatient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B GN Jt\nRate58 PR210 QRSD96 QT 420 QT 413\n~AXIS- P55 QRS20 T40\nSinus rhythm\nFirst degree AV block\nBorderline ECG\nQTc calculated with Bazett formula\nTechnician: S. Example Requested by: Dr. E. Example\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nWANTON\n",
+ "numberLineConfidence": [
+  [
+   "O PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   91
+  ],
+  [
+   "1k £ \"\n",
+   30
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B GN Jt\n",
+   69
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT 420 QT 413\n",
+   0
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   14
+  ]
+ ],
+ "numberWords": [
+  [
+   "O PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   [
+    [
+     "12-LEAD",
+     91
+    ]
+   ]
+  ],
+  [
+   "1k £ \"\n",
+   [
+    [
+     "1k",
+     30
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B GN Jt\n",
+   [
+    [
+     "67",
+     69
+    ],
+    [
+     "4B",
+     92
+    ]
+   ]
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT 420 QT 413\n",
+   [
+    [
+     "Rate58",
+     81
+    ],
+    [
+     "PR210",
+     76
+    ],
+    [
+     "QRSD96",
+     51
+    ],
+    [
+     "420",
+     0
+    ],
+    [
+     "413",
+     34
+    ]
+   ]
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   [
+    [
+     "P55",
+     51
+    ],
+    [
+     "QRS20",
+     75
+    ],
+    [
+     "T40",
+     14
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Sinus rhythm\n",
+   91
+  ],
+  [
+   "First degree AV block\n",
+   96
+  ],
+  [
+   "Borderline ECG\n",
+   96
+  ],
+  [
+   "QTc calculated with Bazett formula\n",
+   84
+  ],
+  [
+   "Technician: S. Example Requested by: Dr. E. Example\n",
+   92
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ],
+  [
+   "WANTON\n",
+   9
+  ]
+ ]
+}

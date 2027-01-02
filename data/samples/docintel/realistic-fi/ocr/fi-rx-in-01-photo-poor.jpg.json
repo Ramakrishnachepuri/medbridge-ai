@@ -1,0 +1,50 @@
+{
+ "image": "fi-rx-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 41,
+ "text": "Or. y, Exampyq, Msgs, MD pg - No, 00009 (SYNTHER,\nO pa ee, 5 0\nIi\nff\n— ~~ _\n",
+ "numberLineConfidence": [
+  [
+   "Or. y, Exampyq, Msgs, MD pg - No, 00009 (SYNTHER,\n",
+   52
+  ],
+  [
+   "O pa ee, 5 0\n",
+   10
+  ]
+ ],
+ "numberWords": [
+  [
+   "Or. y, Exampyq, Msgs, MD pg - No, 00009 (SYNTHER,\n",
+   [
+    [
+     "00009",
+     52
+    ]
+   ]
+  ],
+  [
+   "O pa ee, 5 0\n",
+   [
+    [
+     "5",
+     10
+    ],
+    [
+     "0",
+     36
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Ii\n",
+   48
+  ],
+  [
+   "ff\n",
+   42
+  ]
+ ]
+}

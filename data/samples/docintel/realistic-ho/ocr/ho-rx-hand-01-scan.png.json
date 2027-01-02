@@ -1,0 +1,92 @@
+{
+ "image": "ho-rx-hand-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 88,
+ "text": "Dr. V. Example (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPl. discuss\nRx\nTab Metformin 500 mg 1-0-1\nTob-Glimepirtde/T mg 1-0-0\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n\\FIED\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   92
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   96
+  ],
+  [
+   "Tob-Glimepirtde/T mg 1-0-0\n",
+   96
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "Tob-Glimepirtde/T mg 1-0-0\n",
+   [
+    [
+     "1-0-0",
+     96
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Dr. V. Example (SYNTHETIC)\n",
+   93
+  ],
+  [
+   "Pl. discuss\n",
+   83
+  ],
+  [
+   "Rx\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ],
+  [
+   "\\FIED\n",
+   57
+  ]
+ ]
+}

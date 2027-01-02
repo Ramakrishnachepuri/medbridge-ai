@@ -1,0 +1,26 @@
+GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)
+
+ID: 000002 Name: SAMPLE PERSON 71 yrs Female
+Vent. rate 88 BPM
+
+PR interval 220 ms
+
+QRS duration 128 ms
+
+QT/QTcF 447/508 ms
+
+P-R-T axes 60 -45 70
+
+Sinus rhythm with 1st degree A-V block
+
+Left bundle branch block
+
+Left axis deviation
+
+Abnormal ECG
+
+Referred by: Dr. D. Example Unconfirmed
+
+25 mm/s 10 mm/mV 150 Hz
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

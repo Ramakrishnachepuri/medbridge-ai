@@ -1,0 +1,62 @@
+{
+ "image": "fh-lab-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 29,
+ "text": "— Rr a -\n4 L ANOS pcs oa\n’ She up) he\ns — a (NABL ace, Teo, gyn .\n2 hin - —— i -\nNn .\na\n/ be, \\\n\\ ;\n",
+ "numberLineConfidence": [
+  [
+   "4 L ANOS pcs oa\n",
+   2
+  ],
+  [
+   "2 hin - —— i -\n",
+   32
+  ]
+ ],
+ "numberWords": [
+  [
+   "4 L ANOS pcs oa\n",
+   [
+    [
+     "4",
+     2
+    ]
+   ]
+  ],
+  [
+   "2 hin - —— i -\n",
+   [
+    [
+     "2",
+     32
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "— Rr a -\n",
+   0
+  ],
+  [
+   "’ She up) he\n",
+   11
+  ],
+  [
+   "s — a (NABL ace, Teo, gyn .\n",
+   11
+  ],
+  [
+   "Nn .\n",
+   13
+  ],
+  [
+   "a\n",
+   71
+  ],
+  [
+   "/ be, \\\n",
+   83
+  ]
+ ]
+}

@@ -1,0 +1,12 @@
+SAMPLE NEUROLOGY CLINIC (SYNTHETIC)
+REFERRAL LETTER
+
+To: Dr. N. Example, Physiotherapy
+Re: Sample Person, 47 years
+
+Thank you for seeing this person who has had lower back pain for six weeks after lifting.
+Neurological examination is normal. Kindly advise exercises and posture correction.
+
+Regards,
+Dr. O. Example
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

@@ -1,0 +1,19 @@
+CITY CHEST CLINIC (SYNTHETIC)
+
+Lung Function Test - Computerised Spirometry
+
+Name: Sample Person Age/Sex: 38 Y / F_ Date: 12/11/2026
+Test Pred Best %Pred
+
+FVC L 3.40 2.90 85
+
+FEV1 L 2.85 2.10 74
+
+FEV1/FVC % 82 72 88
+
+PEF L/s 6.50 5.10 78
+
+Impression: Mild obstructive defect. Correlate clinically.
+Dr. C. Example (Chest Physician)
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

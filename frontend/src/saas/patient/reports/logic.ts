@@ -1,8 +1,9 @@
 // M9 reports (UAT-03): the v1 report helpers (src/app/lib extract.ts, labs.ts, explain.ts) applied to
 // the SaaS records. Pure functions, unit tested in logic.test.ts. Nothing here talks to a server or an AI.
-import { matchTest, parseLine } from "../../../demo/parse";
+import { catalog, computeFlag, matchTest, normUnit, parseLine, unitKnown, valueOperator } from "../../../demo/parse";
 import type { LabResult } from "../../../app/data/model";
 import { emptyRow, type Draft, type DraftRow } from "../../../app/lib/extract";
+import { consistencyCheck } from "../../../app/lib/ocrChecks";
 import { buildTrends, flagFor, type Trend } from "../../../app/lib/labs";
 import { tr, type Key } from "../../../app/i18n/strings";
 import type { Lang, Report, ReportIn, ReportValue, ValueFix } from "../types";
@@ -77,10 +78,15 @@ export function trendSentences(t: Trend, lang: Lang): string[] {
 /** One line of the review table: the reader's row plus what the person typed. */
 export type EditRow = DraftRow & { valueInput: string; lowInput: string; highInput: string; markUnreadable: boolean; edited: boolean };
 
+// WS6 (owner 2027-01-01): a value typed or read with an inequality ("<0.5", "> 60", "<=5", "≥ 90", "less than 1.0")
+// is a valid value: its number is the bound and its operator is kept. Before, "<=5", "≥ 90" and "less than 1.0" were
+// refused ("enter a number"), so a row read from the report could not be saved as printed.
+const OP_PREFIX = /^(?:<=|>=|≤|≥|<|>|less than|more than|greater than)\s*/i;
 export const parseNum = (s: string): number | null => {
   const x = s.trim().replace(",", ".");
-  if (!/^[<>]?\s*-?\d+(\.\d+)?$/.test(x)) return null;
-  return parseFloat(x.replace(/^[<>]\s*/, ""));
+  const n = x.replace(OP_PREFIX, "");
+  if (!/^-?\d+(\.\d+)?$/.test(n)) return null;
+  return parseFloat(n);
 };
 
 export const toEdit = (r: DraftRow): EditRow => ({
@@ -102,8 +108,10 @@ export function applyEdit(r: EditRow, patch: Partial<EditRow>): EditRow {
   const lo = parseNum(n.lowInput), hi = parseNum(n.highInput);
   const rangeChanged = lo !== r.refLow || hi !== r.refHigh;
   const refText = lo === null && hi === null ? null : rangeChanged ? null : n.refText;
-  const out = { ...n, value: v, valueText: v === null ? "" : n.valueInput.trim(), comparator: (/^\s*</.test(n.valueInput) ? "<" : /^\s*>/.test(n.valueInput) ? ">" : null) as EditRow["comparator"], refLow: lo, refHigh: hi, refText };
-  return { ...out, flag: flagFor({ ...out, unreadable: v === null }) };
+  const op = valueOperator(n.valueInput);
+  const out = { ...n, value: v, valueText: v === null ? "" : n.valueInput.trim(), comparator: (op ? op[0] : null) as EditRow["comparator"], refLow: lo, refHigh: hi, refText };
+  // the operator with its inclusive sign ("<=5" is not "<5"): the same status rule as the readers (computeFlag)
+  return { ...out, flag: v === null || (lo === null && hi === null) ? flagFor({ ...out, unreadable: v === null }) : computeFlag(v, { low: lo, high: hi, low_inclusive: true, high_inclusive: true, text: refText ?? "" }, op) };
 }
 
 export type RowErrors = Record<string, Key>;
@@ -197,7 +205,37 @@ export function explainSpeech(name: string, ex: { what: string | null; meaning: 
  * "could not read" row next to the real one, so the same test showed twice. An empty row is dropped when a row with a
  * value has the same test or starts with the same printed name. Two rows with values for the same test (a blood WBC and
  * a urine WBC, or a test printed twice) both stay and are marked to be checked, never merged or chosen between. */
-export function tidyDraftRows(rows: DraftRow[]): DraftRow[] {
+/** WS6 realistic photo set (owner C, 2027-01-01): a photo can lose a result's decimal point ("<0.5" read "<05",
+ * "2.0" read "20") with high confidence. The value stays as read and in view; the person is asked to check it when
+ * (a) it starts with a zero followed by another digit, which no printed result does, or (b) it has no decimal point
+ * while both printed range bounds have one, and the same digits with the point put back one or two places lie near
+ * the range. Never a correction, never a hidden value. */
+export function decimalMaybeLost(r: Pick<DraftRow, "value" | "valueText" | "refLow" | "refHigh" | "refText">): boolean {
+  if (r.value === null) return false;
+  const num = (r.valueText.match(/\d[\d.]*/) ?? [""])[0];
+  if (/^0\d/.test(num)) return true;
+  if (num.includes(".") || r.refLow === null || r.refHigh === null || !r.refText) return false;
+  const bounds = r.refText.match(/\d+(?:\.\d+)?/g) ?? [];
+  if (bounds.length < 2 || !bounds.every((b) => b.includes("."))) return false;
+  if (r.value <= r.refHigh * 1.5) return false;
+  return [10, 100].some((d) => r.value! / d >= r.refLow! / 1.5 && r.value! / d <= r.refHigh! * 1.5);
+}
+
+/** WS6 part 2: tidyDraftRows plus the consistency checks for rows read from a picture (ocrChecks.consistencyCheck).
+ * ctx.reportDate: the report's date as YYYY-MM-DD when known (a count equal to its day is asked about); ctx.picture:
+ * the rows were read from a photo or scanned page (otherwise a row is checked when it carries an OCR confidence). */
+export function tidyDraftRows(rows: DraftRow[], ctx: { reportDate?: string | null; picture?: boolean } = {}): DraftRow[] {
+  return tidyRows(rows).map((r) => {
+    if (r.needsCheck || r.value === null || (!ctx.picture && r.ocrConfidence === null)) return r;
+    // the adult population's typical low end (lab catalogue typical_low), in the catalogue's first unit only
+    const test = r.testId ? (catalog()[r.testId] as { units: string[]; typical_low?: number } | undefined) : undefined;
+    const typicalLow = test?.typical_low && (!r.unit || (!!test.units[0] && normUnit(r.unit) === normUnit(test.units[0]))) ? test.typical_low : null;
+    const c = consistencyCheck({ ...r, printedFlag: r.line ? (parseLine(r.line)?.printed_flag ?? null) : null, typicalLow }, ctx.reportDate ?? null);
+    return c ? { ...r, needsCheck: c } : r;
+  });
+}
+
+function tidyRows(rows: DraftRow[]): DraftRow[] {
   const withValue = rows.filter((r) => r.value !== null);
   const norm = (x: string) => x.replace(/\s+/g, " ").trim().toLowerCase();
   const kept = rows.filter((r) => {
@@ -215,6 +253,11 @@ export function tidyDraftRows(rows: DraftRow[]): DraftRow[] {
     const printed = r.line ? parseLine(r.line)?.printed_flag : null;
     const expected = printed === "H" ? "high" : printed === "L" ? "low" : null;
     if (expected && r.flag !== expected) return { ...r, needsCheck: "check_flag" };
+    if (decimalMaybeLost(r)) return { ...r, needsCheck: "check_implausible" };
+    // a photo whose unit came out as letters that are no unit of this test ("Makhcumen" for lakh/cumm) was read
+    // poorly on that line, and its digits may be wrong too (a whole line read "2.0 ... 1.5 - 4.1" as "20 ... 15 - 41")
+    const test = r.testId ? catalog()[r.testId] : undefined;
+    if (r.ocrConfidence !== null && r.unit && (test ? !unitKnown(test, r.unit) : !Object.values(catalog()).some((t) => unitKnown(t, r.unit)))) return { ...r, needsCheck: "check_implausible" };
     return r;
   });
 }

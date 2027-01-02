@@ -1,0 +1,66 @@
+{
+ "image": "fh-rx-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 35,
+ "text": "= ~- i BO pe)\nole, MB eg No 00 0 (SYNTHENT\nPES og\nDr Ua _— = J sa\na pent averted gata. od POU /\n~ (vere |\n\\\nING /\n0\n| —\n",
+ "numberLineConfidence": [
+  [
+   "ole, MB eg No 00 0 (SYNTHENT\n",
+   28
+  ],
+  [
+   "0\n",
+   22
+  ]
+ ],
+ "numberWords": [
+  [
+   "ole, MB eg No 00 0 (SYNTHENT\n",
+   [
+    [
+     "00",
+     28
+    ],
+    [
+     "0",
+     76
+    ]
+   ]
+  ],
+  [
+   "0\n",
+   [
+    [
+     "0",
+     22
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "= ~- i BO pe)\n",
+   0
+  ],
+  [
+   "PES og\n",
+   9
+  ],
+  [
+   "Dr Ua _— = J sa\n",
+   25
+  ],
+  [
+   "a pent averted gata. od POU /\n",
+   41
+  ],
+  [
+   "~ (vere |\n",
+   59
+  ],
+  [
+   "ING /\n",
+   65
+  ]
+ ]
+}

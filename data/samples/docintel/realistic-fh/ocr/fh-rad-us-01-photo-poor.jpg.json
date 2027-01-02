@@ -1,0 +1,151 @@
+{
+ "image": "fh-rad-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 32,
+ "text": "vere l\nO SAMPLg REGION, MEDjCa; CENTER, Le\n[ . Seer - re >\nrp 4 dL TOW M0 Synace,\nen LT Youd Date 9211272024\nART 2 views\nao:\nTECHMague\nes\noon\nTe Kgs ary cin, M0 peggy “Mosion or Poeumothorm,y\nHor nt ry\nMARES SIO,\nNo acye, mere Srermaigy,\nOt, 0 ty\nCoit pg 2\nSDE Tesy DOCUsgy Tivented gag, 00 & ry Pationy\nANN\n",
+ "numberLineConfidence": [
+  [
+   "rp 4 dL TOW M0 Synace,\n",
+   8
+  ],
+  [
+   "en LT Youd Date 9211272024\n",
+   48
+  ],
+  [
+   "ART 2 views\n",
+   63
+  ],
+  [
+   "Te Kgs ary cin, M0 peggy “Mosion or Poeumothorm,y\n",
+   55
+  ],
+  [
+   "Ot, 0 ty\n",
+   52
+  ],
+  [
+   "Coit pg 2\n",
+   34
+  ],
+  [
+   "SDE Tesy DOCUsgy Tivented gag, 00 & ry Pationy\n",
+   3
+  ]
+ ],
+ "numberWords": [
+  [
+   "rp 4 dL TOW M0 Synace,\n",
+   [
+    [
+     "4",
+     8
+    ],
+    [
+     "M0",
+     42
+    ]
+   ]
+  ],
+  [
+   "en LT Youd Date 9211272024\n",
+   [
+    [
+     "9211272024",
+     48
+    ]
+   ]
+  ],
+  [
+   "ART 2 views\n",
+   [
+    [
+     "2",
+     63
+    ]
+   ]
+  ],
+  [
+   "Te Kgs ary cin, M0 peggy “Mosion or Poeumothorm,y\n",
+   [
+    [
+     "M0",
+     55
+    ]
+   ]
+  ],
+  [
+   "Ot, 0 ty\n",
+   [
+    [
+     "0",
+     52
+    ]
+   ]
+  ],
+  [
+   "Coit pg 2\n",
+   [
+    [
+     "2",
+     34
+    ]
+   ]
+  ],
+  [
+   "SDE Tesy DOCUsgy Tivented gag, 00 & ry Pationy\n",
+   [
+    [
+     "00",
+     3
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "vere l\n",
+   35
+  ],
+  [
+   "O SAMPLg REGION, MEDjCa; CENTER, Le\n",
+   30
+  ],
+  [
+   "[ . Seer - re >\n",
+   41
+  ],
+  [
+   "ao:\n",
+   25
+  ],
+  [
+   "TECHMague\n",
+   0
+  ],
+  [
+   "es\n",
+   26
+  ],
+  [
+   "oon\n",
+   26
+  ],
+  [
+   "Hor nt ry\n",
+   37
+  ],
+  [
+   "MARES SIO,\n",
+   0
+  ],
+  [
+   "No acye, mere Srermaigy,\n",
+   19
+  ],
+  [
+   "ANN\n",
+   36
+  ]
+ ]
+}

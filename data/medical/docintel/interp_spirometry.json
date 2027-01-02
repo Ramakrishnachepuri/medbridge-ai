@@ -1,0 +1,42 @@
+{
+  "version": "ws6.interp.spirometry.v2-draft",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "area": "SPIROMETRY",
+  "citations": [
+    "Stanojevic S, Kaminsky DA, Miller MR, et al. ERS/ATS technical standard on interpretive strategies for routine lung function tests. Eur Respir J 2022;60:2101499.",
+    "Quanjer PH, Stanojevic S, Cole TJ, et al. Multi-ethnic reference values for spirometry for the 3-95-yr age range: the global lung function 2012 equations (GLI-2012). Eur Respir J 2012;40:1324-1343.",
+    "Graham BL, Steenbruggen I, Miller MR, et al. Standardization of Spirometry 2019 Update. An Official ATS/ERS Technical Statement. Am J Respir Crit Care Med 2019;200:e70-e88."
+  ],
+  "rules": {
+    "urgency_floor": "A printed red-flag finding (redflags.json) sets the urgency to emergency and the next step to the urgent message: the interpretive urgency and next step are never lower than the red-flag line (owner approved 2027-01-01; for clinician review).",
+    "lln_z": -1.645,
+    "severity_by_fev1_z": [{"below": -4.0, "level": "severe"}, {"below": -2.5, "level": "moderate"}, {"below": 0, "level": "mild"}],
+    "bdr_percent_of_predicted": 10,
+    "usable_quality_grades": ["A", "B", "C"],
+    "fixed_cutoffs_used": false,
+    "note": "Classification uses z-scores when printed, otherwise the printed LLN. A report with neither is not classified (no fixed 70% or 80% cut-offs, per ATS/ERS 2022). Bronchodilator response: change in FEV1 or FVC above 10% of the predicted value."
+  },
+  "text": {
+    "normal": {"en": "The FEV1/FVC, FEV1 and FVC are all within the normal limits printed on this report.", "te": "FEV1/FVC, FEV1, FVC అన్నీ ఈ రిపోర్ట్‌పై ముద్రించిన సాధారణ పరిమితుల్లో ఉన్నాయి.", "hi": "FEV1/FVC, FEV1 और FVC सभी इस रिपोर्ट पर छपी सामान्य सीमाओं के भीतर हैं।"},
+    "obstruction": {"en": "The FEV1/FVC is below the lower limit of normal. This pattern is called obstruction (narrowed airways).", "te": "FEV1/FVC సాధారణ కనిష్ఠ పరిమితి కంటే తక్కువ ఉంది. ఈ తీరును అబ్‌స్ట్రక్షన్ (శ్వాసనాళాలు సన్నబడటం) అంటారు.", "hi": "FEV1/FVC सामान्य की निचली सीमा से कम है। इस पैटर्न को ऑब्स्ट्रक्शन (साँस की नलियों का संकरा होना) कहते हैं।"},
+    "severity_mild": {"en": "By the FEV1 z-score the degree is mild.", "te": "FEV1 z-స్కోర్ ప్రకారం తీవ్రత తక్కువ (మైల్డ్).", "hi": "FEV1 z-स्कोर के हिसाब से स्तर हल्का है।"},
+    "severity_moderate": {"en": "By the FEV1 z-score the degree is moderate.", "te": "FEV1 z-స్కోర్ ప్రకారం తీవ్రత మధ్యస్థం.", "hi": "FEV1 z-स्कोर के हिसाब से स्तर मध्यम है।"},
+    "severity_severe": {"en": "By the FEV1 z-score the degree is severe.", "te": "FEV1 z-స్కోర్ ప్రకారం తీవ్రత ఎక్కువ.", "hi": "FEV1 z-स्कोर के हिसाब से स्तर गंभीर है।"},
+    "severity_not_graded": {"en": "The degree cannot be graded because no FEV1 z-score is printed.", "te": "FEV1 z-స్కోర్ ముద్రించనందున తీవ్రతను నిర్ణయించలేము.", "hi": "FEV1 z-स्कोर नहीं छपा है, इसलिए स्तर तय नहीं किया जा सकता।"},
+    "mixed": {"en": "The FVC is also below its lower limit. This can be from trapped air or from a restrictive problem as well; only lung volume tests can tell.", "te": "FVC కూడా దాని కనిష్ఠ పరిమితి కంటే తక్కువ ఉంది. ఇది ఊపిరితిత్తుల్లో గాలి చిక్కుకోవడం వల్ల లేదా రిస్ట్రిక్టివ్ సమస్య వల్ల కావచ్చు; లంగ్ వాల్యూమ్ పరీక్షలే చెప్పగలవు.", "hi": "FVC भी अपनी निचली सीमा से कम है। यह फँसी हुई हवा या रिस्ट्रिक्टिव समस्या से हो सकता है; केवल लंग वॉल्यूम जाँच बता सकती है।"},
+    "prism": {"en": "The FEV1/FVC is normal but the FEV1 is below its lower limit. This is called preserved ratio impaired spirometry (PRISm) and needs your doctor's review.", "te": "FEV1/FVC సాధారణంగా ఉంది కానీ FEV1 దాని కనిష్ఠ పరిమితి కంటే తక్కువ. దీన్ని PRISm అంటారు, మీ డాక్టర్ చూడాలి.", "hi": "FEV1/FVC सामान्य है पर FEV1 अपनी निचली सीमा से कम है। इसे PRISm कहते हैं और डॉक्टर को देखना चाहिए।"},
+    "possible_restriction": {"en": "The FEV1/FVC is normal but the FVC is below its lower limit. This may mean a restrictive pattern; spirometry alone cannot confirm it, lung volume tests are needed.", "te": "FEV1/FVC సాధారణంగా ఉంది కానీ FVC దాని కనిష్ఠ పరిమితి కంటే తక్కువ. ఇది రిస్ట్రిక్టివ్ తీరు కావచ్చు; స్పైరోమెట్రీ ఒక్కటే నిర్ధారించలేదు, లంగ్ వాల్యూమ్ పరీక్షలు అవసరం.", "hi": "FEV1/FVC सामान्य है पर FVC अपनी निचली सीमा से कम है। यह रिस्ट्रिक्टिव पैटर्न हो सकता है; अकेली स्पाइरोमेट्री पुष्टि नहीं कर सकती, लंग वॉल्यूम जाँच ज़रूरी है।"},
+    "not_classified": {"en": "This report prints no lower limit of normal or z-score for FEV1/FVC, so MedBridge does not classify the pattern. The printed interpretation is shown as written.", "te": "ఈ రిపోర్ట్‌లో FEV1/FVCకి LLN లేదా z-స్కోర్ ముద్రించలేదు, కాబట్టి MedBridge తీరును వర్గీకరించదు. ముద్రించిన వివరణ రాసినట్లే చూపిస్తున్నాము.", "hi": "इस रिपोर्ट में FEV1/FVC की LLN या z-स्कोर नहीं छपा, इसलिए MedBridge पैटर्न तय नहीं करता। छपी व्याख्या जैसी लिखी है वैसी दिखाई गई है।"},
+    "bdr_positive": {"en": "After the inhaler, FEV1 or FVC rose by more than 10% of the predicted value. This is a significant bronchodilator response.", "te": "ఇన్హేలర్ తర్వాత FEV1 లేదా FVC ఆశించిన విలువలో 10% కంటే ఎక్కువ పెరిగింది. ఇది గణనీయమైన బ్రాంకోడైలేటర్ స్పందన.", "hi": "इनहेलर के बाद FEV1 या FVC अपेक्षित मान के 10% से ज़्यादा बढ़ा। यह महत्वपूर्ण ब्रोंकोडाइलेटर प्रतिक्रिया है।"},
+    "bdr_negative": {"en": "After the inhaler, the change in FEV1 and FVC was not more than 10% of the predicted value.", "te": "ఇన్హేలర్ తర్వాత FEV1, FVC లో మార్పు ఆశించిన విలువలో 10% కంటే ఎక్కువ లేదు.", "hi": "इनहेलर के बाद FEV1 और FVC में बदलाव अपेक्षित मान के 10% से ज़्यादा नहीं था।"},
+    "quality_limited": {"en": "The printed quality grade is below C, so these numbers may be less reliable. A repeat test may be needed.", "te": "ముద్రించిన క్వాలిటీ గ్రేడ్ C కంటే తక్కువ, కాబట్టి ఈ సంఖ్యలు తక్కువ నమ్మదగినవి కావచ్చు. మళ్ళీ పరీక్ష అవసరం కావచ్చు.", "hi": "छपा क्वालिटी ग्रेड C से कम है, इसलिए ये अंक कम भरोसेमंद हो सकते हैं। दोबारा जाँच की ज़रूरत हो सकती है।"},
+    "printed_differs": {"en": "The interpretation printed on the report says something different. Please ask your doctor which applies.", "te": "రిపోర్ట్‌పై ముద్రించిన వివరణ వేరేలా ఉంది. ఏది వర్తిస్తుందో మీ డాక్టర్‌ను అడగండి.", "hi": "रिपोर्ट पर छपी व्याख्या कुछ अलग कहती है। कृपया डॉक्टर से पूछें कि कौन सी लागू होती है।"},
+    "specialist": {"en": "Specialist: a lung specialist (pulmonologist), or your general physician first.", "te": "నిపుణుడు: ఊపిరితిత్తుల నిపుణుడు (పల్మొనాలజిస్ట్), లేదా ముందుగా మీ జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: फेफड़ों के विशेषज्ञ (पल्मोनोलॉजिस्ट), या पहले आपके जनरल फ़िज़िशियन।"},
+    "next_routine": {"en": "Next step: show this report to your doctor at your next visit.", "te": "తదుపరి అడుగు: తదుపరి సందర్శనలో ఈ రిపోర్ట్‌ను మీ డాక్టర్‌కు చూపించండి.", "hi": "अगला कदम: अगली मुलाक़ात में यह रिपोर्ट डॉक्टर को दिखाएँ।"},
+    "next_soon": {"en": "Next step: book a visit within one to two weeks to discuss this result. Seek care sooner if breathing becomes hard.", "te": "తదుపరి అడుగు: ఈ ఫలితం గురించి మాట్లాడటానికి ఒకటి రెండు వారాల్లో అపాయింట్‌మెంట్ తీసుకోండి. శ్వాస కష్టమైతే ముందే వైద్యం పొందండి.", "hi": "अगला कदम: इस नतीजे पर बात के लिए एक से दो हफ़्ते में मुलाक़ात तय करें। साँस लेने में दिक़्क़त हो तो पहले इलाज लें।"},
+    "urgency_routine": {"en": "Urgency: routine", "te": "అత్యవసరత: సాధారణం", "hi": "तात्कालिकता: सामान्य"},
+    "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"},
+    "urgency_emergency": {"en": "Urgency: emergency words are printed (see the urgent message)", "te": "అత్యవసరత: అత్యవసర పదాలు ముద్రించబడ్డాయి (అత్యవసర సందేశం చూడండి)", "hi": "तात्कालिकता: आपातकालीन शब्द छपे हैं (आपात संदेश देखें)"},
+    "next_emergency": {"en": "Next step: follow the urgent message above now. Do not wait for a routine visit.", "te": "తదుపరి అడుగు: పై అత్యవసర సందేశాన్ని ఇప్పుడే పాటించండి. సాధారణ అపాయింట్‌మెంట్ కోసం వేచి ఉండకండి.", "hi": "अगला कदम: ऊपर दिए आपात संदेश का अभी पालन करें। सामान्य मुलाक़ात का इंतज़ार न करें।"}
+  }
+}

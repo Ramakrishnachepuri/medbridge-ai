@@ -1,0 +1,46 @@
+{
+ "image": "fi-ecg-ph-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "@) PHILIPS. or 12-Lgap Ecc REPORy SYNTHER,\nEr Holding 800000.009 ww Campy ovalg\nVIN ((\n[oo\n((\n\\\n",
+ "numberLineConfidence": [
+  [
+   "@) PHILIPS. or 12-Lgap Ecc REPORy SYNTHER,\n",
+   1
+  ],
+  [
+   "Er Holding 800000.009 ww Campy ovalg\n",
+   13
+  ]
+ ],
+ "numberWords": [
+  [
+   "@) PHILIPS. or 12-Lgap Ecc REPORy SYNTHER,\n",
+   [
+    [
+     "12-Lgap",
+     1
+    ]
+   ]
+  ],
+  [
+   "Er Holding 800000.009 ww Campy ovalg\n",
+   [
+    [
+     "800000.009",
+     13
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "VIN ((\n",
+   40
+  ],
+  [
+   "[oo\n",
+   28
+  ]
+ ]
+}

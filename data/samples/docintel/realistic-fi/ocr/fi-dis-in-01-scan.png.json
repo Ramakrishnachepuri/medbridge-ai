@@ -1,0 +1,209 @@
+{
+ "image": "fi-dis-in-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 90,
+ "text": "SAMPLE MULTISPECIALITY HOSPITAL (NABH, SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nDISCHARGE SUMMARY Seen - review\nName: Sample Person ~~ Age/Sex: 58/F IP No: 2026/77120 Ward: Medicine\nDate of Admission: 02/12/2026 Date of Discharge: 06/12/2026\nConsultant: Dr. T. Example, MD (General Medicine)\nFinal Diagnosis:\n1. Dengue fever with thrombocytopenia (recovered)\n2. Hypothyroidism\nCourse in Hospital:\nManaged with IV fluids and monitoring. Platelets recovered.\nCondition at Discharge: Stable, afebrile.\nMedications on Discharge:\n1. Tab Paracetamol 650 mg 1-1-1 SOS\n2. Tab Thyroxine 50 mcg 1-0-0 before breakfast\nFollow Up:\nReview in medicine OPD after 5 days with CBC report.\nDr. T. Example\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\nNAVAS Rip\nSN, 1&p\nChe\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   90
+  ],
+  [
+   "Name: Sample Person ~~ Age/Sex: 58/F IP No: 2026/77120 Ward: Medicine\n",
+   91
+  ],
+  [
+   "Date of Admission: 02/12/2026 Date of Discharge: 06/12/2026\n",
+   95
+  ],
+  [
+   "1. Dengue fever with thrombocytopenia (recovered)\n",
+   96
+  ],
+  [
+   "2. Hypothyroidism\n",
+   96
+  ],
+  [
+   "1. Tab Paracetamol 650 mg 1-1-1 SOS\n",
+   95
+  ],
+  [
+   "2. Tab Thyroxine 50 mcg 1-0-0 before breakfast\n",
+   92
+  ],
+  [
+   "Review in medicine OPD after 5 days with CBC report.\n",
+   93
+  ],
+  [
+   "SN, 1&p\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Name: Sample Person ~~ Age/Sex: 58/F IP No: 2026/77120 Ward: Medicine\n",
+   [
+    [
+     "58/F",
+     92
+    ],
+    [
+     "2026/77120",
+     91
+    ]
+   ]
+  ],
+  [
+   "Date of Admission: 02/12/2026 Date of Discharge: 06/12/2026\n",
+   [
+    [
+     "02/12/2026",
+     96
+    ],
+    [
+     "06/12/2026",
+     95
+    ]
+   ]
+  ],
+  [
+   "1. Dengue fever with thrombocytopenia (recovered)\n",
+   [
+    [
+     "1.",
+     96
+    ]
+   ]
+  ],
+  [
+   "2. Hypothyroidism\n",
+   [
+    [
+     "2.",
+     96
+    ]
+   ]
+  ],
+  [
+   "1. Tab Paracetamol 650 mg 1-1-1 SOS\n",
+   [
+    [
+     "1.",
+     95
+    ],
+    [
+     "650",
+     96
+    ],
+    [
+     "1-1-1",
+     95
+    ]
+   ]
+  ],
+  [
+   "2. Tab Thyroxine 50 mcg 1-0-0 before breakfast\n",
+   [
+    [
+     "2.",
+     92
+    ],
+    [
+     "50",
+     96
+    ],
+    [
+     "1-0-0",
+     96
+    ]
+   ]
+  ],
+  [
+   "Review in medicine OPD after 5 days with CBC report.\n",
+   [
+    [
+     "5",
+     93
+    ]
+   ]
+  ],
+  [
+   "SN, 1&p\n",
+   [
+    [
+     "1&p",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE MULTISPECIALITY HOSPITAL (NABH, SYNTHETIC)\n",
+   94
+  ],
+  [
+   "DISCHARGE SUMMARY Seen - review\n",
+   92
+  ],
+  [
+   "Consultant: Dr. T. Example, MD (General Medicine)\n",
+   95
+  ],
+  [
+   "Final Diagnosis:\n",
+   95
+  ],
+  [
+   "Course in Hospital:\n",
+   96
+  ],
+  [
+   "Managed with IV fluids and monitoring. Platelets recovered.\n",
+   96
+  ],
+  [
+   "Condition at Discharge: Stable, afebrile.\n",
+   96
+  ],
+  [
+   "Medications on Discharge:\n",
+   94
+  ],
+  [
+   "Follow Up:\n",
+   96
+  ],
+  [
+   "Dr. T. Example\n",
+   92
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ],
+  [
+   "NAVAS Rip\n",
+   19
+  ],
+  [
+   "Che\n",
+   75
+  ]
+ ]
+}

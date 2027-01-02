@@ -1,0 +1,14 @@
+SAMPLE REFERENCE LABORATORIES (SYNTHETIC)   CLIA 00D0000000
+Patient: DOE, SAMPLE       DOB: 01/01/1975      Collected: 12/09/2026
+Ordering Physician: Sample Doctor, MD          Reported: 12/10/2026
+
+Test Name              In Range   Out Of Range   Reference Range      Lab
+GLUCOSE                           55 L           65-99 mg/dL          01
+SODIUM                            84 L           135-146 mmol/L       01
+POTASSIUM                         2.1 L          3.5-5.3 mmol/L       01
+CREATININE             1.10                      0.60-1.29 mg/dL      01
+ALT                               8 L            9-46 U/L             01
+TSH                               0.37 L         0.40-4.50 mIU/L      EN
+
+Performing Laboratory 01: Sample Reference Lab, 123 Example Way
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

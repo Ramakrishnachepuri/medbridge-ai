@@ -1,0 +1,18 @@
+{
+ "image": "rl-ecg-ge-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 55,
+ "text": "-\nN\\A\ni\n|\n",
+ "numberLineConfidence": [],
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "N\\A\n",
+   30
+  ],
+  [
+   "i\n",
+   54
+  ]
+ ]
+}

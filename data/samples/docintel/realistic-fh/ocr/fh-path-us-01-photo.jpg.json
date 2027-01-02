@@ -1,0 +1,94 @@
+{
+ "image": "fh-path-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 67,
+ "text": "— —— SE — — = et\nCC /™\\ cAMDI E MEDICAL CENTER PATHOLOGY (SYNTHETIC)\nbo SAMPLE MEDICAL CENTER PATH OLOGY (SYNTHETIC)\nA RS I Bp So or\nEN / 247 Helpline 1800-000-0000 | www.example. invalid\nfom CASEIN = oy ) coe | Ses = ne\nSURGICAL PATHOLOGY REPORT Ju\nPatient: DOE, SAMPLE Accession: $26-0788\nSpecimen: Skin, left forearm, shave biopsy\nFinal Diagnosis:\nBasal cell carcinoma, nodular type, peripheral margin involved.\nMicroscopic Description\nNests of basaloid cells with peripheral palisading\nElectronically signed by Sample Pathologist, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "EN / 247 Helpline 1800-000-0000 | www.example. invalid\n",
+   60
+  ],
+  [
+   "Patient: DOE, SAMPLE Accession: $26-0788\n",
+   56
+  ]
+ ],
+ "numberWords": [
+  [
+   "EN / 247 Helpline 1800-000-0000 | www.example. invalid\n",
+   [
+    [
+     "247",
+     60
+    ],
+    [
+     "1800-000-0000",
+     88
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE Accession: $26-0788\n",
+   [
+    [
+     "$26-0788",
+     56
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "— —— SE — — = et\n",
+   11
+  ],
+  [
+   "CC /™\\ cAMDI E MEDICAL CENTER PATHOLOGY (SYNTHETIC)\n",
+   48
+  ],
+  [
+   "bo SAMPLE MEDICAL CENTER PATH OLOGY (SYNTHETIC)\n",
+   70
+  ],
+  [
+   "A RS I Bp So or\n",
+   20
+  ],
+  [
+   "fom CASEIN = oy ) coe | Ses = ne\n",
+   9
+  ],
+  [
+   "SURGICAL PATHOLOGY REPORT Ju\n",
+   84
+  ],
+  [
+   "Specimen: Skin, left forearm, shave biopsy\n",
+   94
+  ],
+  [
+   "Final Diagnosis:\n",
+   92
+  ],
+  [
+   "Basal cell carcinoma, nodular type, peripheral margin involved.\n",
+   95
+  ],
+  [
+   "Microscopic Description\n",
+   95
+  ],
+  [
+   "Nests of basaloid cells with peripheral palisading\n",
+   92
+  ],
+  [
+   "Electronically signed by Sample Pathologist, MD\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

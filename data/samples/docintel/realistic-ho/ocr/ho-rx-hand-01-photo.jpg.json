@@ -1,0 +1,71 @@
+{
+ "image": "ho-rx-hand-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 72,
+ "text": "O) mvc era\nLNA si masioss |\n\nRx\n\nTab Metformin 500 mg 1-0-1\n\nTob-Glimepirde/T my 1-0-0\n\nReview 3 months\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "Tab Metformin 500 mg 1-0-1\n\n",
+   96
+  ],
+  [
+   "Tob-Glimepirde/T my 1-0-0\n\n",
+   96
+  ],
+  [
+   "Review 3 months\n\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "Tab Metformin 500 mg 1-0-1\n\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "Tob-Glimepirde/T my 1-0-0\n\n",
+   [
+    [
+     "1-0-0",
+     96
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O) mvc era\n",
+   26
+  ],
+  [
+   "LNA si masioss |\n\n",
+   25
+  ],
+  [
+   "Rx\n\n",
+   89
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   94
+  ]
+ ]
+}

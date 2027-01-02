@@ -1,0 +1,71 @@
+{
+ "image": "ho-rx-hand-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 85,
+ "text": "ero.\nRx.\nTab Metformin 500 mg 1-0-1\nT06-Glimepirvte/l mg 1-0-0\nReview 3 months\nSONTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   96
+  ],
+  [
+   "T06-Glimepirvte/l mg 1-0-0\n",
+   0
+  ],
+  [
+   "Review 3 months\n",
+   95
+  ]
+ ],
+ "numberWords": [
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "T06-Glimepirvte/l mg 1-0-0\n",
+   [
+    [
+     "T06-Glimepirvte/l",
+     0
+    ],
+    [
+     "1-0-0",
+     92
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     95
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "ero.\n",
+   40
+  ],
+  [
+   "Rx.\n",
+   75
+  ],
+  [
+   "SONTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   91
+  ]
+ ]
+}

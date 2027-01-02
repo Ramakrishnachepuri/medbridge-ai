@@ -1,0 +1,14 @@
+GE MAC-STYLE RESTING 12 LEap ECG (SYNTHETIC)
+ID: 900002 Name: SAMPLE PERSON 71 yrs Female
+Vent, rate 88 Bpy
+PR interval 220 ms
+QRS duration 128 ms
+QT/OQTcr 447/508 ms
+P-R-T axes 60 -45 70
+Sinus rhythm With Ist degree A-v block
+Left bundle branch block
+Left axis deviation
+Abnormat EcG
+Referreg by: Dr. D. Example Unconfirmeg
+25 mm/s 10 mm/mv 150 yz
+SYNTHETIC TEST DOCUMENT - inventeg data, not a real Patient

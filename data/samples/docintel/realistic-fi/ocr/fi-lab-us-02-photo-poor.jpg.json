@@ -1,0 +1,30 @@
+{
+ "image": "fi-lab-us-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "< LABOR (ORIE?\n» _cgRENCE AB\n(O) Se\ngy : |\nii vay\n",
+ "numberLineConfidence": [],
+ "numberWords": [],
+ "textLineConfidence": [
+  [
+   "< LABOR (ORIE?\n",
+   15
+  ],
+  [
+   "» _cgRENCE AB\n",
+   8
+  ],
+  [
+   "(O) Se\n",
+   20
+  ],
+  [
+   "gy : |\n",
+   59
+  ],
+  [
+   "ii vay\n",
+   49
+  ]
+ ]
+}

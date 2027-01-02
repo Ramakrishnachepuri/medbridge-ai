@@ -1,0 +1,110 @@
+{
+ "image": "rl-rx-hand-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 28,
+ "text": "O OV. Exampre (SYNTHER,\n\n1 PL. Biscrsy\ned\nZab Metformp, S00 mg 1-0.;\nZat(;, ITE] mg 1.0.9\nFhmdp, 4\n\nRede) 3 Monts\n\nONZstp77, \"TES 20CU psy * Nventyy dat, 0t @ rpg Patiey,\n",
+ "numberLineConfidence": [
+  [
+   "1 PL. Biscrsy\n",
+   53
+  ],
+  [
+   "Zab Metformp, S00 mg 1-0.;\n",
+   17
+  ],
+  [
+   "Zat(;, ITE] mg 1.0.9\n",
+   57
+  ],
+  [
+   "Fhmdp, 4\n\n",
+   37
+  ],
+  [
+   "Rede) 3 Monts\n\n",
+   64
+  ],
+  [
+   "ONZstp77, \"TES 20CU psy * Nventyy dat, 0t @ rpg Patiey,\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "1 PL. Biscrsy\n",
+   [
+    [
+     "1",
+     53
+    ]
+   ]
+  ],
+  [
+   "Zab Metformp, S00 mg 1-0.;\n",
+   [
+    [
+     "S00",
+     60
+    ],
+    [
+     "1-0.;",
+     17
+    ]
+   ]
+  ],
+  [
+   "Zat(;, ITE] mg 1.0.9\n",
+   [
+    [
+     "1.0.9",
+     57
+    ]
+   ]
+  ],
+  [
+   "Fhmdp, 4\n\n",
+   [
+    [
+     "4",
+     37
+    ]
+   ]
+  ],
+  [
+   "Rede) 3 Monts\n\n",
+   [
+    [
+     "3",
+     64
+    ]
+   ]
+  ],
+  [
+   "ONZstp77, \"TES 20CU psy * Nventyy dat, 0t @ rpg Patiey,\n",
+   [
+    [
+     "ONZstp77,",
+     0
+    ],
+    [
+     "20CU",
+     10
+    ],
+    [
+     "0t",
+     38
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O OV. Exampre (SYNTHER,\n\n",
+   15
+  ],
+  [
+   "ed\n",
+   10
+  ]
+ ]
+}

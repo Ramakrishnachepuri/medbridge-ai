@@ -1,0 +1,308 @@
+{
+ "image": "ho-pft-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 74,
+ "text": "= cps pan gro ——— . - a\nEN i ERC ITY REDICAL ¢ ENTE R PULMONA UNCTION BORAT(\n/ \\ UNIVE! RSITY MEDICAL ENT i _MONARY FUNCTION LABORA\n( ) NEVERST + = “adie < &\n\\ avail\n\\_/ 247 Helpline 1800-000-0000 | www.example.invalid\nfg » oe Me PON LT TSN _ ) ey .\nSeen - ret lew\nPulmonary Function Test Report .\nPatient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\nHeight: 162 cm ~~ Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\nSPIROMETRY Pre-BD Post-BD\nMeas Pred %Pred LLN Z-score Meas %Pred %Chg\nFVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\nFEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\nFEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\nPEF (Us) 8.10 8.60 94 6.50 -0.30 8.30 97 2\nTest quality: FEV1 grade A, FVC grade A\nInterpretation: Normal spirometry. No significant bronchodilator response.\nElectronically signed by: Sample Physician, MD\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "\\_/ 247 Helpline 1800-000-0000 | www.example.invalid\n",
+   0
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\n",
+   90
+  ],
+  [
+   "Height: 162 cm ~~ Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   85
+  ],
+  [
+   "FVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\n",
+   83
+  ],
+  [
+   "FEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\n",
+   69
+  ],
+  [
+   "FEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\n",
+   66
+  ],
+  [
+   "PEF (Us) 8.10 8.60 94 6.50 -0.30 8.30 97 2\n",
+   81
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   89
+  ]
+ ],
+ "numberWords": [
+  [
+   "\\_/ 247 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "247",
+     0
+    ],
+    [
+     "1800-000-0000",
+     79
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE MRN: 000123 DOB: 01/02/1970 Sex: F Age: 56\n",
+   [
+    [
+     "000123",
+     90
+    ],
+    [
+     "01/02/1970",
+     96
+    ],
+    [
+     "56",
+     96
+    ]
+   ]
+  ],
+  [
+   "Height: 162 cm ~~ Weight: 70 kg Race/ethnicity: Other Reference: GLI-2012\n",
+   [
+    [
+     "162",
+     85
+    ],
+    [
+     "70",
+     95
+    ],
+    [
+     "GLI-2012",
+     89
+    ]
+   ]
+  ],
+  [
+   "FVC (L) 3.95 4.10 96 3.20 -0.40 4.02 98 2\n",
+   [
+    [
+     "3.95",
+     96
+    ],
+    [
+     "4.10",
+     93
+    ],
+    [
+     "96",
+     94
+    ],
+    [
+     "3.20",
+     94
+    ],
+    [
+     "-0.40",
+     83
+    ],
+    [
+     "4.02",
+     96
+    ],
+    [
+     "98",
+     95
+    ],
+    [
+     "2",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEV1 (L) 3.10 3.35 93 2.60 -0.60 3.18 95 3\n",
+   [
+    [
+     "FEV1",
+     69
+    ],
+    [
+     "3.10",
+     95
+    ],
+    [
+     "3.35",
+     96
+    ],
+    [
+     "93",
+     94
+    ],
+    [
+     "2.60",
+     96
+    ],
+    [
+     "-0.60",
+     88
+    ],
+    [
+     "3.18",
+     92
+    ],
+    [
+     "95",
+     96
+    ],
+    [
+     "3",
+     96
+    ]
+   ]
+  ],
+  [
+   "FEV1/FVC (%) 78 81 96 70 -0.50 79 98 1\n",
+   [
+    [
+     "FEV1/FVC",
+     70
+    ],
+    [
+     "78",
+     91
+    ],
+    [
+     "81",
+     95
+    ],
+    [
+     "96",
+     93
+    ],
+    [
+     "70",
+     96
+    ],
+    [
+     "-0.50",
+     66
+    ],
+    [
+     "79",
+     96
+    ],
+    [
+     "98",
+     94
+    ],
+    [
+     "1",
+     95
+    ]
+   ]
+  ],
+  [
+   "PEF (Us) 8.10 8.60 94 6.50 -0.30 8.30 97 2\n",
+   [
+    [
+     "8.10",
+     96
+    ],
+    [
+     "8.60",
+     96
+    ],
+    [
+     "94",
+     82
+    ],
+    [
+     "6.50",
+     96
+    ],
+    [
+     "-0.30",
+     81
+    ],
+    [
+     "8.30",
+     96
+    ],
+    [
+     "97",
+     95
+    ],
+    [
+     "2",
+     96
+    ]
+   ]
+  ],
+  [
+   "Test quality: FEV1 grade A, FVC grade A\n",
+   [
+    [
+     "FEV1",
+     89
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "= cps pan gro ——— . - a\n",
+   30
+  ],
+  [
+   "EN i ERC ITY REDICAL ¢ ENTE R PULMONA UNCTION BORAT(\n",
+   30
+  ],
+  [
+   "/ \\ UNIVE! RSITY MEDICAL ENT i _MONARY FUNCTION LABORA\n",
+   75
+  ],
+  [
+   "( ) NEVERST + = “adie < &\n",
+   42
+  ],
+  [
+   "\\ avail\n",
+   51
+  ],
+  [
+   "fg » oe Me PON LT TSN _ ) ey .\n",
+   0
+  ],
+  [
+   "Seen - ret lew\n",
+   77
+  ],
+  [
+   "Pulmonary Function Test Report .\n",
+   82
+  ],
+  [
+   "SPIROMETRY Pre-BD Post-BD\n",
+   90
+  ],
+  [
+   "Meas Pred %Pred LLN Z-score Meas %Pred %Chg\n",
+   84
+  ],
+  [
+   "Interpretation: Normal spirometry. No significant bronchodilator response.\n",
+   93
+  ],
+  [
+   "Electronically signed by: Sample Physician, MD\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

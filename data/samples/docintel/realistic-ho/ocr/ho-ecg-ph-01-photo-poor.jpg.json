@@ -1,0 +1,127 @@
+{
+ "image": "ho-ecg-ph-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 30,
+ "text": "O Jae 12 LE AD gCO rE pORT (GYNTHE T\\C\npatient gone we canon pe ok/f*\nate 5 ne per at 4° ae\nas sa ol Se\npet\nSo 5\nsee £5\npr anos? — _—\nfA pt! eueed eee 7 ~~\nSET ot go a 17 ~\\\n~ eRe )\n1)\n",
+ "numberLineConfidence": [
+  [
+   "O Jae 12 LE AD gCO rE pORT (GYNTHE T\\C\n",
+   94
+  ],
+  [
+   "ate 5 ne per at 4° ae\n",
+   24
+  ],
+  [
+   "So 5\n",
+   20
+  ],
+  [
+   "see £5\n",
+   22
+  ],
+  [
+   "fA pt! eueed eee 7 ~~\n",
+   0
+  ],
+  [
+   "SET ot go a 17 ~\\\n",
+   25
+  ],
+  [
+   "1)\n",
+   1
+  ]
+ ],
+ "numberWords": [
+  [
+   "O Jae 12 LE AD gCO rE pORT (GYNTHE T\\C\n",
+   [
+    [
+     "12",
+     94
+    ]
+   ]
+  ],
+  [
+   "ate 5 ne per at 4° ae\n",
+   [
+    [
+     "5",
+     39
+    ],
+    [
+     "4°",
+     24
+    ]
+   ]
+  ],
+  [
+   "So 5\n",
+   [
+    [
+     "5",
+     20
+    ]
+   ]
+  ],
+  [
+   "see £5\n",
+   [
+    [
+     "£5",
+     22
+    ]
+   ]
+  ],
+  [
+   "fA pt! eueed eee 7 ~~\n",
+   [
+    [
+     "7",
+     0
+    ]
+   ]
+  ],
+  [
+   "SET ot go a 17 ~\\\n",
+   [
+    [
+     "17",
+     25
+    ]
+   ]
+  ],
+  [
+   "1)\n",
+   [
+    [
+     "1)",
+     1
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "patient gone we canon pe ok/f*\n",
+   3
+  ],
+  [
+   "as sa ol Se\n",
+   26
+  ],
+  [
+   "pet\n",
+   13
+  ],
+  [
+   "pr anos? — _—\n",
+   41
+  ],
+  [
+   "~ eRe )\n",
+   5
+  ]
+ ]
+}

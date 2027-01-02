@@ -5,6 +5,7 @@
 // compares with earlier stored results, and for a prescription or a medicine photo lists the medicines to check and
 // add. Uncertain readings are never shown as confirmed, and the urgency is shown as given (never lowered).
 // Earlier readings of the same record are listed so they can be opened again (11.2).
+import { DocResult } from "./medical/DocResult";
 import { useEffect, useState } from "react";
 import { Button, Checkbox, LoadingState, Note, SectionHeader, Tag, TextField } from "../ds";
 import type { Lang } from "../shell/i18n";
@@ -12,7 +13,7 @@ import { canAdd, fieldText, initialAnswer, type ItemAnswer, reasonKey, refusedKe
 import { mrt, type MrtKey } from "../patient/medReadText";
 import type { DocIntelApi, MedicineReading, ReadRow, Reading, ReportReading, Served } from "./api";
 import { changeText, confidencePct, errorKey, reportSpeech, isHandwritten, isUnclear, offerFor, sourceText, statusKey, urgencyKey, urgencyOf, valueText } from "./logic";
-import { dit } from "./text";
+import { dit, docTypeName } from "./text";
 import { SpeakButton } from "../voice/voice";
 
 export interface DocReadsProps {
@@ -137,13 +138,16 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
       {uk === "emergency" ? <div role="alert"><Note alert icon="shield" testId="dr-emergency">{dit(lang, "emergency")}</Note></div> : null}
       {r.type ? (
         <p className="m-0 text-[15px]" data-testid="dr-type">
-          <span className="font-semibold">{dit(lang, "typeFound")}:</span> {r.type.label} <span className="text-[#5f6166]">({dit(lang, "sure")} {confidencePct(r.type.confidence)})</span>
+          <span className="font-semibold">{dit(lang, "typeFound")}:</span> {docTypeName(r.type.type, r.type.label, lang)} <span className="text-[#5f6166]">({dit(lang, "sure")} {confidencePct(r.type.confidence)})</span>
           {r.type.type === "other" ? <span className="block text-[14px] text-[#5f6166]" data-testid="dr-type-other">{dit(lang, "typeOther")}</span> : null}
+          {r.type.type === "other" || r.type.confidence < 0.6 ? <span className="mt-1 block rounded-[10px] bg-[#fff4d6] p-2 text-[14.5px] text-[#6b4e00]" data-testid="dr-type-unsure">{dit(lang, "typeUnsureLine")}</span> : null}
         </p>
       ) : null}
       {uk && uk !== "emergency" ? <p className="m-0 text-[15px] font-semibold" data-testid="dr-urgency">{dit(lang, uk)}</p> : null}
       {/* 8.5: read the result aloud (on-device voice only, the existing SpeakButton) */}
       <div><SpeakButton text={reportSpeech(lang, r)} lang={lang} testId="dr-speak" /></div>
+      {/* WS6: a document that is not a lab report shows its structured reading (the same card as the upload screen) */}
+      {r.docintel && r.docintel.type !== "lab" && r.docintel_explain ? <DocResult doc={r.docintel} exp={r.docintel_explain} lang={lang} where="library" /> : null}
       <div>
         <h3 className="m-0 mb-1 text-[15px] font-semibold">{dit(lang, "values")}</h3>
         <ul className="m-0 grid list-none gap-1.5 p-0" data-testid="dr-values">

@@ -1,0 +1,241 @@
+{
+ "image": "fi-ecg-ge-02-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 69,
+ "text": "~~ ETL 3 SE I. po }\nGE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC) i\nA / i 24x7 Helpline 1800-000-0000 | www.example.invalid . nN i\nR : _ _ _ EE -\nID: 000002 Name: SAMPLE PERSON 62yrs Male oeen - review\nVent. rate 104 BPM\nPR interval 150 ms\nQRS duration 102 ms\nQT/Q%eB 340/447 ms\nPRT axes 6020 70\nSinus tachycardia\nST elevation consider inferior injury or acute infarct\n444% 44 49% ACUTE MI / STEMI + +4 ++ ++ ++\nAbnormal ECG\nReferred by: Dr. D. Example Unconfirmed\n25 mm/s 10 mm/mV 150 Hz\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient a\n/ \\\n<0\nWEAN Lp )\n% 4\n",
+ "numberLineConfidence": [
+  [
+   "~~ ETL 3 SE I. po }\n",
+   46
+  ],
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC) i\n",
+   96
+  ],
+  [
+   "A / i 24x7 Helpline 1800-000-0000 | www.example.invalid . nN i\n",
+   35
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male oeen - review\n",
+   86
+  ],
+  [
+   "Vent. rate 104 BPM\n",
+   95
+  ],
+  [
+   "PR interval 150 ms\n",
+   96
+  ],
+  [
+   "QRS duration 102 ms\n",
+   93
+  ],
+  [
+   "QT/Q%eB 340/447 ms\n",
+   95
+  ],
+  [
+   "PRT axes 6020 70\n",
+   75
+  ],
+  [
+   "444% 44 49% ACUTE MI / STEMI + +4 ++ ++ ++\n",
+   28
+  ],
+  [
+   "25 mm/s 10 mm/mV 150 Hz\n",
+   49
+  ],
+  [
+   "<0\n",
+   47
+  ],
+  [
+   "% 4\n",
+   78
+  ]
+ ],
+ "numberWords": [
+  [
+   "~~ ETL 3 SE I. po }\n",
+   [
+    [
+     "3",
+     46
+    ]
+   ]
+  ],
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC) i\n",
+   [
+    [
+     "12",
+     96
+    ]
+   ]
+  ],
+  [
+   "A / i 24x7 Helpline 1800-000-0000 | www.example.invalid . nN i\n",
+   [
+    [
+     "24x7",
+     35
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "ID: 000002 Name: SAMPLE PERSON 62yrs Male oeen - review\n",
+   [
+    [
+     "000002",
+     92
+    ],
+    [
+     "62yrs",
+     86
+    ]
+   ]
+  ],
+  [
+   "Vent. rate 104 BPM\n",
+   [
+    [
+     "104",
+     95
+    ]
+   ]
+  ],
+  [
+   "PR interval 150 ms\n",
+   [
+    [
+     "150",
+     96
+    ]
+   ]
+  ],
+  [
+   "QRS duration 102 ms\n",
+   [
+    [
+     "102",
+     93
+    ]
+   ]
+  ],
+  [
+   "QT/Q%eB 340/447 ms\n",
+   [
+    [
+     "340/447",
+     95
+    ]
+   ]
+  ],
+  [
+   "PRT axes 6020 70\n",
+   [
+    [
+     "6020",
+     75
+    ],
+    [
+     "70",
+     75
+    ]
+   ]
+  ],
+  [
+   "444% 44 49% ACUTE MI / STEMI + +4 ++ ++ ++\n",
+   [
+    [
+     "444%",
+     28
+    ],
+    [
+     "44",
+     58
+    ],
+    [
+     "49%",
+     46
+    ],
+    [
+     "+4",
+     54
+    ]
+   ]
+  ],
+  [
+   "25 mm/s 10 mm/mV 150 Hz\n",
+   [
+    [
+     "25",
+     49
+    ],
+    [
+     "10",
+     64
+    ],
+    [
+     "150",
+     96
+    ]
+   ]
+  ],
+  [
+   "<0\n",
+   [
+    [
+     "<0",
+     47
+    ]
+   ]
+  ],
+  [
+   "% 4\n",
+   [
+    [
+     "4",
+     78
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "R : _ _ _ EE -\n",
+   0
+  ],
+  [
+   "Sinus tachycardia\n",
+   90
+  ],
+  [
+   "ST elevation consider inferior injury or acute infarct\n",
+   95
+  ],
+  [
+   "Abnormal ECG\n",
+   92
+  ],
+  [
+   "Referred by: Dr. D. Example Unconfirmed\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient a\n",
+   86
+  ],
+  [
+   "WEAN Lp )\n",
+   34
+  ]
+ ]
+}

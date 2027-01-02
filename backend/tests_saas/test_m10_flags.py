@@ -73,6 +73,17 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "medicine_reads": False,  # P5.4 Upload Prescription and Scan Medicine (SAAS_FLAG_MEDICINE_READS, off, pinned off)
         "document_analysis": False,  # wire-docs document analysis (SAAS_FLAG_DOCUMENT_ANALYSIS, off, pinned off)
         "credits": False,  # P5.C credits, plans and payments (SAAS_FLAG_CREDITS)
+        # CA-1 (WS6): auth/options carries every clinical area's approval; none is approved by default
+        "clinical_approval": {
+            "reports": False,
+            "which_doctor": False,
+            "voice": False,
+            "medicines": False,
+            "spirometry": False,
+            "ecg": False,
+            "radiology": False,
+            "narrative": False,
+        },
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

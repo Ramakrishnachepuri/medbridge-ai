@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import { expect, type Page, type Route, test } from "@playwright/test";
 import { fakeSpeaker, type Spoken } from "./fakes";
 import { pageOverflow } from "./inView";
+import { sharedPatientRoute } from "./mockApi";
 
 const WD = JSON.parse(readFileSync(new URL("./fixtures/p52-which-doctor.json", import.meta.url), "utf8"));
 const VA = JSON.parse(readFileSync(new URL("./fixtures/p5v-voice.json", import.meta.url), "utf8"));
@@ -95,6 +96,8 @@ async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "t
       S.lists.push(url.searchParams.get("folder") ?? "");
       return json(200, { items: [], total: 0, offset: 0, limit: 100 });
     }
+    const shared = sharedPatientRoute(m, path);
+    if (shared) return json(shared.status, shared.data);
     S.missing.push(`${m} ${path}`);
     return json(404, { error: "not_found", message: "not found" });
   });

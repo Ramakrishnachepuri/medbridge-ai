@@ -1,0 +1,24 @@
+SAMPLE MULTISPECIALITY HOSPITAL (NABH, SYNTHETIC)
+DISCHARGE SUMMARY
+Name: Sample Person   Age/Sex: 58/F   IP No: 2026/77120   Ward: Medicine
+Date of Admission: 02/12/2026      Date of Discharge: 06/12/2026
+Consultant: Dr. T. Example, MD (General Medicine)
+
+Final Diagnosis:
+1. Dengue fever with thrombocytopenia (recovered)
+2. Hypothyroidism
+
+Course in Hospital:
+Managed with IV fluids and monitoring. Platelets recovered.
+
+Condition at Discharge: Stable, afebrile.
+
+Medications on Discharge:
+1. Tab Paracetamol 650 mg 1-1-1 SOS
+2. Tab Thyroxine 50 mcg 1-0-0 before breakfast
+
+Follow Up:
+Review in medicine OPD after 5 days with CBC report.
+
+Dr. T. Example
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

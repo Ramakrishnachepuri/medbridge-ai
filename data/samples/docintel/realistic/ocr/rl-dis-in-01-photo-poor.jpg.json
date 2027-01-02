@@ -1,0 +1,79 @@
+{
+ "image": "rl-dis-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 23,
+ "text": "I\nSS\nL ) san 55, pg\noO MUTispec,y,\n\"000, SCIALITY, B\n: nl OSPITaL 3\n: . * Srey,\nCNA\n“V\\~- hong\noe —\n—_—\n",
+ "numberLineConfidence": [
+  [
+   "L ) san 55, pg\n",
+   37
+  ],
+  [
+   "\"000, SCIALITY, B\n",
+   21
+  ],
+  [
+   ": nl OSPITaL 3\n",
+   21
+  ]
+ ],
+ "numberWords": [
+  [
+   "L ) san 55, pg\n",
+   [
+    [
+     "55,",
+     37
+    ]
+   ]
+  ],
+  [
+   "\"000, SCIALITY, B\n",
+   [
+    [
+     "\"000,",
+     21
+    ]
+   ]
+  ],
+  [
+   ": nl OSPITaL 3\n",
+   [
+    [
+     "3",
+     21
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "I\n",
+   10
+  ],
+  [
+   "SS\n",
+   17
+  ],
+  [
+   "oO MUTispec,y,\n",
+   12
+  ],
+  [
+   ": . * Srey,\n",
+   14
+  ],
+  [
+   "CNA\n",
+   31
+  ],
+  [
+   "“V\\~- hong\n",
+   16
+  ],
+  [
+   "oe —\n",
+   17
+  ]
+ ]
+}

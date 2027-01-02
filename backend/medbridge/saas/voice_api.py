@@ -42,6 +42,7 @@ from . import emergency, fieldcrypt, replay, voice_providers
 from .admin import _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT
+from .clinical_gate import approved_on
 from .db import tx
 from .guidance_api import GPREFIX as GP
 from .guidance_api import Helpers, _age, _lang, directory_doctors
@@ -153,7 +154,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if who is None:
             raise Problem(404, "not_found", "No such person.")
         synth = synthetic_account(cur, c)
-        r = V.turn(state.model_dump(), utterance, lang, base_ctx(who, pregnant, synth), choice=choice.model_dump() if choice else None, synthetic=synth)
+        r = V.turn(
+            state.model_dump(), utterance, lang, base_ctx(who, pregnant, synth), choice=choice.model_dump() if choice else None, synthetic=synth or approved_on(app, "VOICE")
+        )
         if r["status"] == "emergency":
             em = emergency_block(country, who, lang)
             r["emergency"] = em | {"warning_signs": r.get("warning_signs") or []}
@@ -272,10 +275,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 (sid, pid, "voice", "voice", lang, json.dumps(meta), idem, "synthetic" if synth else "personal", None),
             )
         em = card["status"] == "emergency"
-        doctors, fallback = directory_doctors(S.env, card["book_specialty"], lang) if (synth or em) else ([], False)
+        shown = synth or approved_on(app, "VOICE")  # CA-1: the full card for a real account once VOICE is approved
+        doctors, fallback = directory_doctors(S.env, card["book_specialty"], lang) if (shown or em) else ([], False)
         public = (
             {k: v for k, v in card.items() if k not in ("duration_days",)}
-            if synth
+            if shown
             else {"status": card["status"], "red_flags": card["red_flags"], "urgency_floor": card["urgency_floor"]}
         )
         return public | {

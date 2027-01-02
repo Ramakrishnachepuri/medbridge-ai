@@ -1,0 +1,158 @@
+{
+ "image": "fh-rad-in-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 88,
+ "text": "C/N cAmMDIE RIACNACTICS © IMAGING CENTRE (NARH ACCREDITED.\n~ ( ) SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED,\n\nRN 24x7 Helpline 1800-000-0000 | www.example.invalid\n\nDepartment of Radiology 3\n\nPatient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n\nRef. By : Dr. G. Example Date : 02/12/2026\n\nCT BRAIN (PLAIN)\n\nCLINICAL HISTORY:\n\nSudden weakness of right arm and leg\n\nTECHNIQUE:\n\nNon contrast axial sections of the brain.\n\nFINDINGS:\n\nAcute intracranial haemorrhage in the left gangliocapsular region measuring 3.1 x 2.4 cm.\n\nMild perilesional oedema. Midline shift of 4 mm to the right\n\nIMPRESSION\n\nAcute left gangliocapsular intracranial haemorrhage with midline shift\n\nFindings communicated to the treating doctor.\nOr. H. Example, MD (Radiodiagnosis)\nConsultant Radiologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "RN 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   89
+  ],
+  [
+   "Department of Radiology 3\n\n",
+   18
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n\n",
+   36
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n\n",
+   96
+  ],
+  [
+   "Acute intracranial haemorrhage in the left gangliocapsular region measuring 3.1 x 2.4 cm.\n\n",
+   93
+  ],
+  [
+   "Mild perilesional oedema. Midline shift of 4 mm to the right\n\n",
+   95
+  ]
+ ],
+ "numberWords": [
+  [
+   "RN 24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     90
+    ],
+    [
+     "1800-000-0000",
+     89
+    ]
+   ]
+  ],
+  [
+   "Department of Radiology 3\n\n",
+   [
+    [
+     "3",
+     18
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n\n",
+   [
+    [
+     "51",
+     87
+    ],
+    [
+     "SYNOOO1",
+     36
+    ]
+   ]
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n\n",
+   [
+    [
+     "02/12/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "Acute intracranial haemorrhage in the left gangliocapsular region measuring 3.1 x 2.4 cm.\n\n",
+   [
+    [
+     "3.1",
+     93
+    ],
+    [
+     "2.4",
+     96
+    ]
+   ]
+  ],
+  [
+   "Mild perilesional oedema. Midline shift of 4 mm to the right\n\n",
+   [
+    [
+     "4",
+     95
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "C/N cAmMDIE RIACNACTICS © IMAGING CENTRE (NARH ACCREDITED.\n",
+   68
+  ],
+  [
+   "~ ( ) SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED,\n\n",
+   71
+  ],
+  [
+   "CT BRAIN (PLAIN)\n\n",
+   96
+  ],
+  [
+   "CLINICAL HISTORY:\n\n",
+   95
+  ],
+  [
+   "Sudden weakness of right arm and leg\n\n",
+   94
+  ],
+  [
+   "TECHNIQUE:\n\n",
+   96
+  ],
+  [
+   "Non contrast axial sections of the brain.\n\n",
+   94
+  ],
+  [
+   "FINDINGS:\n\n",
+   96
+  ],
+  [
+   "IMPRESSION\n\n",
+   95
+  ],
+  [
+   "Acute left gangliocapsular intracranial haemorrhage with midline shift\n\n",
+   93
+  ],
+  [
+   "Findings communicated to the treating doctor.\n",
+   96
+  ],
+  [
+   "Or. H. Example, MD (Radiodiagnosis)\n",
+   93
+  ],
+  [
+   "Consultant Radiologist\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   92
+  ]
+ ]
+}

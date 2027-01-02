@@ -1,0 +1,110 @@
+{
+ "image": "rl-rx-hand-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 63,
+ "text": "1 ai\n( ) Dr. V.Example (SYNTHETIC)\nNo ) Ee 0 | www.example.invalid i\nPGR Ge i... _ = 2 i\nRx\nTab Metformin 500 my 1-0-1\nTal Glbwlpirdé 1 mg 1-0-0\nReview 3 months\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "1 ai\n",
+   24
+  ],
+  [
+   "No ) Ee 0 | www.example.invalid i\n",
+   86
+  ],
+  [
+   "PGR Ge i... _ = 2 i\n",
+   42
+  ],
+  [
+   "Tab Metformin 500 my 1-0-1\n",
+   96
+  ],
+  [
+   "Tal Glbwlpirdé 1 mg 1-0-0\n",
+   96
+  ],
+  [
+   "Review 3 months\n",
+   95
+  ]
+ ],
+ "numberWords": [
+  [
+   "1 ai\n",
+   [
+    [
+     "1",
+     24
+    ]
+   ]
+  ],
+  [
+   "No ) Ee 0 | www.example.invalid i\n",
+   [
+    [
+     "0",
+     86
+    ]
+   ]
+  ],
+  [
+   "PGR Ge i... _ = 2 i\n",
+   [
+    [
+     "2",
+     42
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 my 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "Tal Glbwlpirdé 1 mg 1-0-0\n",
+   [
+    [
+     "1",
+     96
+    ],
+    [
+     "1-0-0",
+     96
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     95
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "( ) Dr. V.Example (SYNTHETIC)\n",
+   49
+  ],
+  [
+   "Rx\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
+ ]
+}

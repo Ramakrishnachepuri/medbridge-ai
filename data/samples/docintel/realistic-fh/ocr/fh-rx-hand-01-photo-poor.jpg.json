@@ -1,0 +1,143 @@
+{
+ "image": "fh-rx-hand-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 66,
+ "text": "Dr. V. Example (SYNTHETIC)\n24x7 Helpline 180-000-0000 | wuew example. invalis\nSeen - review\nRx\nTab Metformin 500 mg 1-0-1\nTHE Gowen 1 mg 1-0-0\nReview 3 months\nSONTHETIC TEST DOC UMENT - invented data, not a real patien,\nPom\n[7 \\\noo\neR\\v 1}\nVE |\n\\ \\ 4\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 180-000-0000 | wuew example. invalis\n",
+   0
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   93
+  ],
+  [
+   "THE Gowen 1 mg 1-0-0\n",
+   53
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ],
+  [
+   "[7 \\\n",
+   71
+  ],
+  [
+   "eR\\v 1}\n",
+   50
+  ],
+  [
+   "\\ \\ 4\n",
+   44
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 180-000-0000 | wuew example. invalis\n",
+   [
+    [
+     "24x7",
+     75
+    ],
+    [
+     "180-000-0000",
+     0
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     93
+    ]
+   ]
+  ],
+  [
+   "THE Gowen 1 mg 1-0-0\n",
+   [
+    [
+     "1",
+     53
+    ],
+    [
+     "1-0-0",
+     94
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ],
+  [
+   "[7 \\\n",
+   [
+    [
+     "[7",
+     71
+    ]
+   ]
+  ],
+  [
+   "eR\\v 1}\n",
+   [
+    [
+     "1}",
+     50
+    ]
+   ]
+  ],
+  [
+   "\\ \\ 4\n",
+   [
+    [
+     "4",
+     44
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Dr. V. Example (SYNTHETIC)\n",
+   93
+  ],
+  [
+   "Seen - review\n",
+   76
+  ],
+  [
+   "Rx\n",
+   86
+  ],
+  [
+   "SONTHETIC TEST DOC UMENT - invented data, not a real patien,\n",
+   75
+  ],
+  [
+   "Pom\n",
+   0
+  ],
+  [
+   "oo\n",
+   39
+  ],
+  [
+   "VE |\n",
+   66
+  ]
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "image": "fh-rad-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 88,
+ "text": "SAMPLE REGIONAL MEDICAL CENTER, DEPARTMENT OF IMAGING\n24x7 Helpline 1800-000-0000 | www.example. invalid i\n8 Seen - review\nDepartment of Radiology iS\nPatient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNO0O1\nRef. By : Dr. G. Example Date : 02/12/2026\nXR CHEST 2 VIEWS\nINDICATION:\nCough.\nTECHNIQUE:\nPA and lateral views of the chest.\nFINDINGS:\nThe lungs are clear. No pleural effusion or pneumothorax.\nHeart size is normal.\nIMPRESSION:\nNo acute cardiopulmonary abnormality.\nDr. H. Example, MD (Radiodiagnosis)\nConsultant Radiologist\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example. invalid i\n",
+   88
+  ],
+  [
+   "8 Seen - review\n",
+   61
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNO0O1\n",
+   56
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n",
+   96
+  ],
+  [
+   "XR CHEST 2 VIEWS\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example. invalid i\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     88
+    ]
+   ]
+  ],
+  [
+   "8 Seen - review\n",
+   [
+    [
+     "8",
+     61
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNO0O1\n",
+   [
+    [
+     "51",
+     60
+    ],
+    [
+     "SYNO0O1",
+     56
+    ]
+   ]
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n",
+   [
+    [
+     "02/12/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "XR CHEST 2 VIEWS\n",
+   [
+    [
+     "2",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE REGIONAL MEDICAL CENTER, DEPARTMENT OF IMAGING\n",
+   96
+  ],
+  [
+   "Department of Radiology iS\n",
+   84
+  ],
+  [
+   "INDICATION:\n",
+   95
+  ],
+  [
+   "Cough.\n",
+   96
+  ],
+  [
+   "TECHNIQUE:\n",
+   96
+  ],
+  [
+   "PA and lateral views of the chest.\n",
+   94
+  ],
+  [
+   "FINDINGS:\n",
+   96
+  ],
+  [
+   "The lungs are clear. No pleural effusion or pneumothorax.\n",
+   94
+  ],
+  [
+   "Heart size is normal.\n",
+   96
+  ],
+  [
+   "IMPRESSION:\n",
+   94
+  ],
+  [
+   "No acute cardiopulmonary abnormality.\n",
+   96
+  ],
+  [
+   "Dr. H. Example, MD (Radiodiagnosis)\n",
+   91
+  ],
+  [
+   "Consultant Radiologist\n",
+   93
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   93
+  ]
+ ]
+}
