@@ -87,8 +87,8 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
   const shown = visibleModules({ which_doctor: wd, voice: va, upload_prescription: prescription && !!onOpen, scan_medicine: scanMedicine && !!onOpen, messages: messaging && !!onOpen, credits: credits && !!onOpen });
   const tiles = (
     <>
-      <div className="mb-3">
-        <TextSizeControl lang={lang} testId="pa-text-size" />
+      <div className="mb-3 [@media(max-height:699px)_and_(min-width:360px)]:mb-2">
+        <TextSizeControl lang={lang} testId="pa-text-size" compactShort />
       </div>
       <Tiles testId="pa-tiles">
         {shown.map((m) => <Tile key={m.id} icon={m.icon} label={moduleLabel(m, lang)} onClick={go[m.id]} testId={m.testId} />)}

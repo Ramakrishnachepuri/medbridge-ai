@@ -133,11 +133,13 @@ export function Rows({ children, label, testId }: { children: React.ReactNode; l
   );
 }
 
-/** A Home tile (.tile): big icon on a tint, a short label. Six of them on patient Home (O1). */
+/** A Home tile (.tile): big icon on a tint, a short label. Six of them on patient Home (O1).
+ * rc2 (iPhone 13, 390x664): on a screen shorter than 700 px (and at least 360 px wide) the tile lies on its side (icon left, label right, two
+ * per row) so every Home module is on the first screen above the phone's bottom bar; taller screens are unchanged. */
 export function Tile({ icon, label, onClick, testId }: { icon: DsIconName; label: string; onClick: () => void; testId?: string }) {
   return (
-    <button type="button" onClick={onClick} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[14px] border border-[#e4dfe1] bg-white px-1.5 pb-3 pt-3.5 text-center text-[14px] font-semibold leading-tight text-[#1f1f22] hover:border-[#800020] xl:min-h-32 xl:text-[17px] ${FOCUS}`} data-testid={testId}>
-      <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020] xl:h-14 xl:w-14">
+    <button type="button" onClick={onClick} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[14px] border border-[#e4dfe1] bg-white px-1.5 pb-3 pt-3.5 text-center text-[14px] font-semibold leading-tight text-[#1f1f22] hover:border-[#800020] xl:min-h-32 xl:text-[17px] [@media(max-height:699px)_and_(min-width:360px)]:min-h-14 [@media(max-height:699px)_and_(min-width:360px)]:flex-row [@media(max-height:699px)_and_(min-width:360px)]:justify-start [@media(max-height:699px)_and_(min-width:360px)]:px-2.5 [@media(max-height:699px)_and_(min-width:360px)]:py-1.5 [@media(max-height:699px)_and_(min-width:360px)]:text-left ${FOCUS}`} data-testid={testId}>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020] xl:h-14 xl:w-14 [@media(max-height:699px)_and_(min-width:360px)]:h-10 [@media(max-height:699px)_and_(min-width:360px)]:w-10">
         <DsIcon name={icon} size={26} />
       </span>
       <span className="max-w-full break-words">{label}</span>
@@ -146,7 +148,7 @@ export function Tile({ icon, label, onClick, testId }: { icon: DsIconName; label
 }
 
 export function Tiles({ children, testId }: { children: React.ReactNode; testId?: string }) {
-  return <div className="grid grid-cols-3 gap-2.5 xl:grid-cols-2 xl:gap-3.5" data-testid={testId}>{children}</div>;
+  return <div className="grid grid-cols-3 gap-2.5 xl:grid-cols-2 xl:gap-3.5 [@media(max-height:699px)_and_(min-width:360px)]:grid-cols-2 [@media(max-height:699px)_and_(min-width:360px)]:gap-2" data-testid={testId}>{children}</div>;
 }
 
 /** A section heading with an optional link on the right ("View all"), as the mockups' h2 rows. */

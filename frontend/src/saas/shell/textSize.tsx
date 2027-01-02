@@ -41,7 +41,9 @@ export function TextSizeRoot() {
 }
 
 /** A-, A, A+: one radio group, each step a 44 px button with its full name for screen readers. */
-export function TextSizeControl({ lang, testId, showTitle = true }: { lang: Lang; testId: string; showTitle?: boolean }) {
+/** compactShort (patient Home, rc2 iPhone 13 390x664): on a screen shorter than 700 px (and at least 360 px wide) the title and the three steps share
+ * one row and the hint is read by screen readers only (still the group's description), so Home's modules fit the first screen. */
+export function TextSizeControl({ lang, testId, showTitle = true, compactShort = false }: { lang: Lang; testId: string; showTitle?: boolean; compactShort?: boolean }) {
   const size = useTextSize();
   const titleId = `${testId}-title`;
   const move = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -53,7 +55,7 @@ export function TextSizeControl({ lang, testId, showTitle = true }: { lang: Lang
     (e.currentTarget.querySelector(`[data-size="${TEXT_SIZES[next]}"]`) as HTMLElement | null)?.focus();
   };
   return (
-    <div className="grid gap-1.5" data-testid={testId} data-size={size}>
+    <div className={`grid gap-1.5 ${compactShort ? "[@media(max-height:699px)_and_(min-width:360px)]:flex [@media(max-height:699px)_and_(min-width:360px)]:flex-wrap [@media(max-height:699px)_and_(min-width:360px)]:items-center [@media(max-height:699px)_and_(min-width:360px)]:gap-x-3" : ""}`} data-testid={testId} data-size={size}>
       <span id={titleId} className={showTitle ? "text-[15px] font-semibold text-[#1f1f22]" : "sr-only"}>{pick(TEXT_SIZE.title, lang)}</span>
       <div role="radiogroup" aria-labelledby={titleId} aria-describedby={`${testId}-hint`} className="inline-flex w-max max-w-full flex-wrap gap-1.5" onKeyDown={move}>
         {TEXT_SIZES.map((s) => {
@@ -77,7 +79,7 @@ export function TextSizeControl({ lang, testId, showTitle = true }: { lang: Lang
           );
         })}
       </div>
-      <span id={`${testId}-hint`} className={showTitle ? "text-[14px] text-[#5f6166]" : "sr-only"}>{pick(TEXT_SIZE.hint, lang)}</span>
+      <span id={`${testId}-hint`} className={showTitle ? `text-[14px] text-[#5f6166] ${compactShort ? "[@media(max-height:699px)_and_(min-width:360px)]:sr-only" : ""}` : "sr-only"}>{pick(TEXT_SIZE.hint, lang)}</span>
     </div>
   );
 }
