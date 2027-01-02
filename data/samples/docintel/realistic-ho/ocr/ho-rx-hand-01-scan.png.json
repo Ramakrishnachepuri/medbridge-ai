@@ -20,5 +20,51 @@
    "Review 3 months\n",
    96
   ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Tab Metformin 500 mg 1-0-1\n",
+   [
+    [
+     "500",
+     96
+    ],
+    [
+     "1-0-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "Tob-Glimepirtde/T mg 1-0-0\n",
+   [
+    [
+     "1-0-0",
+     96
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
  ]
 }

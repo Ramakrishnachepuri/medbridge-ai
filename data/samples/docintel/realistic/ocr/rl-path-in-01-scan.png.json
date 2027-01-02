@@ -20,5 +20,51 @@
    "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n\n",
    96
   ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Name: Sample Person ~~ Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n\n",
+   [
+    [
+     "61/M",
+     90
+    ],
+    [
+     "HP-26-0420",
+     92
+    ]
+   ]
+  ],
+  [
+   "Received multiple grey white tissue bits, largest 0.4 cm.\n\n",
+   [
+    [
+     "0.4",
+     95
+    ]
+   ]
+  ],
+  [
+   "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n\n",
+   [
+    [
+     "2),",
+     96
+    ]
+   ]
+  ]
  ]
 }

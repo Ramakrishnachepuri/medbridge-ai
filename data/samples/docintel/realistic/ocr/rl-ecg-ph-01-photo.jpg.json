@@ -24,5 +24,84 @@
    "~AXIS- P55 QRS20 T40\n",
    47
   ]
+ ],
+ "numberWords": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   [
+    [
+     "12-LEAD",
+     91
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     82
+    ],
+    [
+     "1800-000-0000",
+     89
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\n",
+   [
+    [
+     "67",
+     34
+    ],
+    [
+     "4B",
+     95
+    ]
+   ]
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT420 QTc 413\n",
+   [
+    [
+     "Rate58",
+     85
+    ],
+    [
+     "PR210",
+     74
+    ],
+    [
+     "QRSD96",
+     74
+    ],
+    [
+     "QT420",
+     87
+    ],
+    [
+     "413",
+     62
+    ]
+   ]
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   [
+    [
+     "P55",
+     47
+    ],
+    [
+     "QRS20",
+     74
+    ],
+    [
+     "T40",
+     88
+    ]
+   ]
+  ]
  ]
 }

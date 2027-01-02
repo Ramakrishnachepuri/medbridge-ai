@@ -39,7 +39,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead, approvals = {} }: {
     setShown(null);
     try {
       const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)));
-      d.rows = tidyDraftRows(plausibility(d.rows, catalog()));
+      d.rows = tidyDraftRows(plausibility(d.rows, catalog()), { reportDate: d.date || null, picture: d.method === "ocr" || d.method === "pdf-ocr" });
       const mod = await import("../../docintel/medical/lazy");
       const r = mod.routeUpload(d.text, d.rows.length, { source: d.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: d.ocrConfidence, uncertainLines: d.uncertain });
       if (r.kind === "doc") setShown({ mod, doc: r.doc, lab: r.alsoLab ? d : null });

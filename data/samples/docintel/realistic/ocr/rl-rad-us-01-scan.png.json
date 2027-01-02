@@ -20,5 +20,51 @@
    "XR CHEST 2 VIEWS\n",
    96
   ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYNOOO1\n",
+   [
+    [
+     "51",
+     92
+    ],
+    [
+     "SYNOOO1",
+     81
+    ]
+   ]
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n",
+   [
+    [
+     "02/12/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "XR CHEST 2 VIEWS\n",
+   [
+    [
+     "2",
+     96
+    ]
+   ]
+  ]
  ]
 }

@@ -9,6 +9,7 @@ import type { LabResult } from "../data/model";
 import { newId } from "../data/model";
 import { isValidIsoDate } from "../data/validate";
 import { flagFor } from "./labs";
+import { criticalOf, tolerantLine } from "./ocrChecks";
 
 export type DraftRow = Omit<LabResult, "profileId" | "reportId"> & { needsCheck: string | null; ocrConfidence: number | null; line: string };
 export type Draft = {
@@ -154,18 +155,34 @@ export function draftFromText(text: string, opts: { source: Draft["source"]; fil
   const { meta } = parseText(text, opts.pages);
   const rows: DraftRow[] = [];
   const norm = normaliseText(text);
+  const fromPicture = opts.method === "ocr" || opts.method === "pdf-ocr";
   for (const ln of norm.split("\n")) {
-    const v = parseLine(ln);
+    let v = parseLine(ln);
+    // WS6 part 2: a line read from a picture whose test name (or range) the OCR misread with look-alike characters
+    // ("5odium", "Cclls", "4.0 - l1.0") or that starts with a lab code is read again with them put back; a put-back
+    // character marks the row "please check". Clean text (a PDF text layer) is never changed.
+    let look = false;
+    if (fromPicture && (!v || !v.test_id || !v.ref)) {
+      const t = tolerantLine(ln);
+      const v2 = t ? parseLine(t.line) : null;
+      if (t && v2 && v2.test_id && (!v || !v.test_id || (v2.ref && !v.ref))) {
+        v = v2;
+        look = t.lookalike;
+      }
+    }
     if (v) {
       const key = ln.replace(/\s+/g, " ").trim();
       let conf = opts.lineConfidence?.get(key) ?? null;
       const words = opts.wordConfidence?.get(key);
       const wc = words ? valueRangeConfidence(words, v.value_text, v.ref?.text ?? null) : null;
       if (wc && wc.value !== null) conf = wc.value;
-      const row = rowFrom(v, conf, conf !== null && conf < 60);
+      let row = rowFrom(v, conf, conf !== null && conf < 60);
+      // a critical value is never emptied: read with low confidence it stays in view, marked to check on paper, and
+      // the review raises "check it on the paper today"
+      if (row.unreadable && criticalOf({ ...row, value: v.value, unreadable: false })) row = { ...rowFrom(v, conf, false), needsCheck: "check_unsure_critical" };
       // a status worked out from a range the OCR was unsure of is not shown as sure: status unknown, asked
-      if (wc && wc.range !== null && wc.range < 60 && !row.unreadable && row.refText) rows.push({ ...row, flag: "unknown", needsCheck: "check_range" });
-      else rows.push(row);
+      if (wc && wc.range !== null && wc.range < 60 && !row.unreadable && row.refText && !row.needsCheck) rows.push({ ...row, flag: "unknown", needsCheck: "check_range" });
+      else rows.push(look && !row.needsCheck ? { ...row, needsCheck: "check_lookalike" } : row);
     } else {
       const u = unreadableRow(ln);
       if (u && !rows.some((r) => r.testId === u.testId)) rows.push(u);

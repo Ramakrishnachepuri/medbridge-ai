@@ -24,5 +24,80 @@
    "~AXIS- P55 QRS20 T40\n",
    14
   ]
+ ],
+ "numberWords": [
+  [
+   "O PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   [
+    [
+     "12-LEAD",
+     91
+    ]
+   ]
+  ],
+  [
+   "1k £ \"\n",
+   [
+    [
+     "1k",
+     30
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B GN Jt\n",
+   [
+    [
+     "67",
+     69
+    ],
+    [
+     "4B",
+     92
+    ]
+   ]
+  ],
+  [
+   "Rate58 PR210 QRSD96 QT 420 QT 413\n",
+   [
+    [
+     "Rate58",
+     81
+    ],
+    [
+     "PR210",
+     76
+    ],
+    [
+     "QRSD96",
+     51
+    ],
+    [
+     "420",
+     0
+    ],
+    [
+     "413",
+     34
+    ]
+   ]
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   [
+    [
+     "P55",
+     51
+    ],
+    [
+     "QRS20",
+     75
+    ],
+    [
+     "T40",
+     14
+    ]
+   ]
+  ]
  ]
 }

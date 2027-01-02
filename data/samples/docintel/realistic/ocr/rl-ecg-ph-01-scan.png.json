@@ -28,5 +28,93 @@
    "NAVAS 7\n",
    41
   ]
+ ],
+ "numberWords": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n\n",
+   [
+    [
+     "12-LEAD",
+     90
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     89
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male Room: 4B Seen - review\n",
+   [
+    [
+     "67",
+     18
+    ],
+    [
+     "4B",
+     93
+    ]
+   ]
+  ],
+  [
+   "Rate 58 PR210 QRSD96 QT 420 QTc 413\n",
+   [
+    [
+     "58",
+     47
+    ],
+    [
+     "PR210",
+     47
+    ],
+    [
+     "QRSD96",
+     86
+    ],
+    [
+     "420",
+     4
+    ],
+    [
+     "413",
+     61
+    ]
+   ]
+  ],
+  [
+   "AXIS P55 QRS20 T40\n",
+   [
+    [
+     "P55",
+     79
+    ],
+    [
+     "QRS20",
+     78
+    ],
+    [
+     "T40",
+     75
+    ]
+   ]
+  ],
+  [
+   "NAVAS 7\n",
+   [
+    [
+     "7",
+     41
+    ]
+   ]
+  ]
  ]
 }

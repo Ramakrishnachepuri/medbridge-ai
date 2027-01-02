@@ -24,5 +24,64 @@
    "Mild perilesional oedema. Midline shift of 4 mm to the right\n",
    95
   ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     92
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN00O1\n",
+   [
+    [
+     "51",
+     78
+    ],
+    [
+     "SYN00O1",
+     59
+    ]
+   ]
+  ],
+  [
+   "Ref. By : Dr. G. Example Date : 02/12/2026\n",
+   [
+    [
+     "02/12/2026",
+     94
+    ]
+   ]
+  ],
+  [
+   "Acute intracranial haemorrhage in the left gangliocapsular region measuring 3.1 x 2.4 cm\n",
+   [
+    [
+     "3.1",
+     93
+    ],
+    [
+     "2.4",
+     94
+    ]
+   ]
+  ],
+  [
+   "Mild perilesional oedema. Midline shift of 4 mm to the right\n",
+   [
+    [
+     "4",
+     95
+    ]
+   ]
+  ]
  ]
 }

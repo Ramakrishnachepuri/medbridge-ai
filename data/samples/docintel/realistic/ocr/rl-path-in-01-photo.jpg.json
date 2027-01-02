@@ -24,5 +24,60 @@
    "Dr. 5. Example, MD (Pathology)\n",
    61
   ]
+ ],
+ "numberWords": [
+  [
+   "A / 24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     18
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Name: Sample Person Age/Sex: 61/M Lab No: HP-26-0420 Ref: Dr. R. Example\n",
+   [
+    [
+     "61/M",
+     74
+    ],
+    [
+     "HP-26-0420",
+     92
+    ]
+   ]
+  ],
+  [
+   "Received multiple grey white tissue bits, largest 0.4 cm.\n",
+   [
+    [
+     "0.4",
+     96
+    ]
+   ]
+  ],
+  [
+   "Adenocarcinoma, intestinal type, moderately differentiated (grade 2), gastric antrum.\n",
+   [
+    [
+     "2),",
+     94
+    ]
+   ]
+  ],
+  [
+   "Dr. 5. Example, MD (Pathology)\n",
+   [
+    [
+     "5.",
+     61
+    ]
+   ]
+  ]
  ]
 }

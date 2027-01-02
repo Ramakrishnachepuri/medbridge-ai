@@ -3,5 +3,6 @@
  "engine": "tesseract.js eng rotateAuto",
  "confidence": 55,
  "text": "-\nN\\A\ni\n|\n",
- "numberLineConfidence": []
+ "numberLineConfidence": [],
+ "numberWords": []
 }

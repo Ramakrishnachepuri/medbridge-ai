@@ -1,0 +1,52 @@
+{
+  "note": "WS6 part 2 shared cases for the OCR consistency checks, tolerant look-alike matching and the critical-value check (frontend/src/app/lib/ocrChecks.ts and backend/medbridge/reports/ocr_checks.py must both pass every case). Synthetic rows only, written for these checks; none is taken from a held-out document. Rows read from development photos are marked dev.",
+  "check": [
+    {"id": "comparator-290-dev", "row": {"valueText": "290", "value": 290, "unit": "ng/mL", "refLow": 30, "refHigh": 100, "refText": "30 - 100", "line": "Vitamin D (25-OH) 290 ng/mL 30-100 CLIA", "printedFlag": null}, "expect": "check_comparator"},
+    {"id": "comparator-760-lower-only", "row": {"valueText": "760", "value": 760, "unit": "mL/min/1.73m2", "refLow": 60, "refHigh": null, "refText": "> 60", "line": "eGFR 760 mL/min/1.73m2 >60", "printedFlag": null}, "expect": "check_comparator"},
+    {"id": "comparator-true-high-with-flag", "row": {"valueText": "290", "value": 290, "unit": "mg/dL", "refLow": 70, "refHigh": 110, "refText": "70 - 110", "line": "Glucose Random 290 H mg/dL 70-110", "printedFlag": "H"}, "expect": null},
+    {"id": "comparator-kept-when-printed", "row": {"valueText": ">=90", "value": 90, "unit": "ng/mL", "refLow": 30, "refHigh": 100, "refText": "30 - 100", "line": "Vitamin D >=90 ng/mL 30-100", "printedFlag": null}, "expect": null},
+    {"id": "lost-digit-alt-dev", "row": {"valueText": "2", "value": 2, "unit": "U/L", "refLow": 9, "refHigh": 46, "refText": "9 - 46", "line": "ALT 2 9-46 U/L 01", "printedFlag": null}, "expect": "check_lost_digit"},
+    {"id": "lost-digit-b12-decimal", "row": {"valueText": "21.5", "value": 21.5, "unit": "pg/mL", "refLow": 200, "refHigh": 900, "refText": "200 - 900", "line": "Vitamin B12 21.5 pg/mL 200 - 900 L 415.0", "printedFlag": "L"}, "expect": "check_range_scale"},
+    {"id": "true-fall-hb-stays-clear", "row": {"valueText": "9.4", "value": 9.4, "unit": "g/dL", "refLow": 13.0, "refHigh": 17.0, "refText": "13.0 - 17.0", "line": "Hemoglobin 9.4 g/dL 13.0 - 17.0 L 13.6", "printedFlag": "L"}, "expect": null},
+    {"id": "platelets-16-asked", "row": {"valueText": "16", "value": 16, "unit": "x10^3/uL", "refLow": 150, "refHigh": 450, "refText": "150 - 450", "line": "Platelet Count 16 x10^3/uL 150 - 450 L 231", "printedFlag": "L"}, "expect": "check_lost_digit"},
+    {"id": "decimals-tsh-dev", "row": {"valueText": "0.021", "value": 0.021, "unit": "mIU/L", "refLow": 0.4, "refHigh": 4.5, "refText": "0.40 - 4.50", "line": "TSH 0.021 0.40-4.50 mIU/L EN", "printedFlag": null}, "expect": "check_decimals"},
+    {"id": "decimals-same-precision-clear", "row": {"valueText": "0.88", "value": 0.88, "unit": "mg/dL", "refLow": 0.6, "refHigh": 1.29, "refText": "0.60 - 1.29", "line": "CREATININE 0.88 0.60-1.29 mg/dL 01", "printedFlag": null}, "expect": null},
+    {"id": "range-scale-platelets-dev", "row": {"valueText": "2.0", "value": 2.0, "unit": "lakh/cumm", "refLow": 15, "refHigh": 41, "refText": "15 - 41", "line": "Platelet Count 2.0 lakh/cumm 15-41 Impedance", "printedFlag": null}, "expect": "check_range_scale"},
+    {"id": "date-as-value", "row": {"valueText": "14", "value": 14, "unit": "", "refLow": null, "refHigh": null, "refText": null, "line": "Sample Count 14 collected 14/12/2026", "printedFlag": null}, "expect": "check_date"},
+    {"id": "report-day-unitless-count", "row": {"valueText": "12", "value": 12, "unit": "", "refLow": null, "refHigh": null, "refText": null, "line": "Pus Cells 12", "printedFlag": null}, "reportDate": "2026-12-12", "expect": "check_date"},
+    {"id": "report-day-with-range-clear", "row": {"valueText": "12", "value": 12, "unit": "", "refLow": 0, "refHigh": 20, "refText": "0 - 20", "line": "ESR 12 0-20", "printedFlag": null}, "reportDate": "2026-12-12", "expect": null},
+    {"id": "earlier-result-triglycerides", "row": {"valueText": "17", "value": 17, "unit": "mg/dL", "refLow": null, "refHigh": 150, "refText": "< 150", "line": "Triglycerides 17 mg/dL < 150 96", "printedFlag": null}, "expect": "check_earlier"},
+    {"id": "earlier-result-lab-column-ignored", "row": {"valueText": "138", "value": 138, "unit": "mmol/L", "refLow": 135, "refHigh": 146, "refText": "135 - 146", "line": "SODIUM 138 135-146 mmol/L 01", "printedFlag": null}, "expect": null},
+    {"id": "clean-normal", "row": {"valueText": "10.8", "value": 10.8, "unit": "g/dL", "refLow": 13.0, "refHigh": 17.0, "refText": "13.0 - 17.0", "line": "Haemoglobin 10.8 L g/dL 13.0-17.0", "printedFlag": "L"}, "expect": null},
+    {"id": "clean-high-wbc", "row": {"valueText": "12400", "value": 12400, "unit": "/cumm", "refLow": 4000, "refHigh": 11000, "refText": "4000 - 11000", "line": "Total Leucocyte Count 12400 H /cumm 4000 - 11000", "printedFlag": "H"}, "expect": null},
+    {"id": "true-suppressed-tsh-clear", "row": {"valueText": "0.02", "value": 0.02, "unit": "mIU/L", "refLow": 0.4, "refHigh": 4.5, "refText": "0.40 - 4.50", "line": "TSH 0.02 L 0.40-4.50 mIU/L", "printedFlag": "L"}, "expect": null},
+    {"id": "clean-crp-below", "row": {"valueText": "<0.5", "value": 0.5, "unit": "mg/L", "refLow": 0, "refHigh": 5, "refText": "0 - 5", "line": "CRP <0.5 mg/L 0-5", "printedFlag": null}, "expect": null}
+  ],
+  "tolerant": [
+    {"id": "sodium-5-for-s", "line": "5odium (Na+ 116 mmol/L 135 - 145 L", "expect": {"line": "sodium 116 mmol/L 135 - 145 L", "lookalike": true}, "test": "sodium"},
+    {"id": "range-l-for-1", "line": "WBC 20.2 H x10^3/uL 4.0 - l1.0", "expect": {"line": "WBC 20.2 H x10^3/uL 4.0 - 11.0", "lookalike": true}, "test": "wbc"},
+    {"id": "lab-code-only", "line": "BC045 Vitamin D (25-OH) 42 ng/mL 30-100 CLIA", "expect": {"line": "Vitamin D (25-OH) 42 ng/mL 30-100 CLIA", "lookalike": false}, "test": "vitamin_d"},
+    {"id": "lab-code-o-for-0", "line": "HBOO1 Haemoglobin 10.8 L g/dL 13.0-17.0 Photometry", "expect": {"line": "Haemoglobin 10.8 L g/dL 13.0-17.0 Photometry", "lookalike": false}, "test": "hemoglobin"},
+    {"id": "ferritin-c-for-e", "line": "Fcrritin 88 ng/mL 30-400", "expect": {"line": "Ferritin 88 ng/mL 30-400", "lookalike": true}, "test": "ferritin"},
+    {"id": "clean-unchanged", "line": "Sodium 138 mmol/L 135 - 145", "expect": null, "test": null},
+    {"id": "clean-hba1c-unchanged", "line": "HbA1c 6.9 % 4.0 - 5.6", "expect": null, "test": null},
+    {"id": "unknown-name-stays-unknown", "line": "Pus Cclls 57 /hpf 0-5", "expect": null, "test": null}
+  ],
+  "critical": [
+    {"id": "sodium-116-sure", "row": {"testId": "sodium", "valueText": "116", "value": 116, "unit": "mmol/L", "needsCheck": null}, "expect": {"redFlag": "critical_sodium", "urgency": "emergency", "unsure": false}},
+    {"id": "sodium-116-lookalike", "row": {"testId": "sodium", "valueText": "116", "value": 116, "unit": "mmol/L", "needsCheck": "check_lookalike"}, "expect": {"redFlag": "critical_sodium", "urgency": "emergency", "unsure": true}},
+    {"id": "platelets-16-asked", "row": {"testId": "platelets", "valueText": "16", "value": 16, "unit": "x10^3/uL", "needsCheck": "check_lost_digit"}, "expect": {"redFlag": "critical_platelets", "urgency": "within_24_hours", "unsure": true}},
+    {"id": "platelets-lakh-normal", "row": {"testId": "platelets", "valueText": "2.0", "value": 2.0, "unit": "lakh/cumm", "needsCheck": null}, "expect": null},
+    {"id": "platelets-lakh-critical", "row": {"testId": "platelets", "valueText": "0.15", "value": 0.15, "unit": "lakh/cumm", "needsCheck": null}, "expect": {"redFlag": "critical_platelets", "urgency": "within_24_hours", "unsure": false}},
+    {"id": "potassium-unreadable", "row": {"testId": "potassium", "valueText": "6.8", "value": null, "unit": "mmol/L", "needsCheck": null, "unreadable": true}, "expect": {"redFlag": "critical_potassium", "urgency": "emergency", "unsure": true}},
+    {"id": "potassium-above-sign-away", "row": {"testId": "platelets", "valueText": ">10", "value": 10, "unit": "x10^3/uL", "needsCheck": null}, "expect": null},
+    {"id": "hb-6-8", "row": {"testId": "hemoglobin", "valueText": "6.8", "value": 6.8, "unit": "g/dL", "needsCheck": null}, "expect": {"redFlag": "critical_hemoglobin", "urgency": "within_24_hours", "unsure": false}},
+    {"id": "unknown-unit-unsure", "row": {"testId": "potassium", "valueText": "7.1", "value": 7.1, "unit": "mmoI", "needsCheck": null}, "expect": {"redFlag": "critical_potassium", "urgency": "emergency", "unsure": true}}
+  ],
+  "level": [
+    {"id": "sure-emergency", "rows": [{"testId": "sodium", "valueText": "116", "value": 116, "unit": "mmol/L", "needsCheck": null}], "expect": "emergency"},
+    {"id": "unsure-emergency-is-check-today", "rows": [{"testId": "sodium", "valueText": "116", "value": 116, "unit": "mmol/L", "needsCheck": "check_lookalike"}], "expect": "check_today"},
+    {"id": "sure-24h", "rows": [{"testId": "hemoglobin", "valueText": "6.8", "value": 6.8, "unit": "g/dL", "needsCheck": null}], "expect": "doctor_today"},
+    {"id": "none", "rows": [{"testId": "hemoglobin", "valueText": "10.8", "value": 10.8, "unit": "g/dL", "needsCheck": null}], "expect": null}
+  ]
+}

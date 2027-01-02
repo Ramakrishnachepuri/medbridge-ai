@@ -8,5 +8,16 @@
    "Patient: DOE, SAMPLE Accession: 526-0788\n\n",
    42
   ]
+ ],
+ "numberWords": [
+  [
+   "Patient: DOE, SAMPLE Accession: 526-0788\n\n",
+   [
+    [
+     "526-0788",
+     42
+    ]
+   ]
+  ]
  ]
 }

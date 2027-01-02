@@ -40,5 +40,108 @@
    "25mm/s 10 mm/mV 150 Hz\n",
    77
   ]
+ ],
+ "numberWords": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n",
+   [
+    [
+     "12",
+     95
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "ID: 000001 Name: SAMPLE PERSON 39yrs Female PL. discuss\n",
+   [
+    [
+     "000001",
+     91
+    ],
+    [
+     "39yrs",
+     80
+    ]
+   ]
+  ],
+  [
+   "Vent. rate 64 BPM\n",
+   [
+    [
+     "64",
+     90
+    ]
+   ]
+  ],
+  [
+   "PR interval 168 ms\n",
+   [
+    [
+     "168",
+     92
+    ]
+   ]
+  ],
+  [
+   "QRS duration 90 ms\n",
+   [
+    [
+     "90",
+     92
+    ]
+   ]
+  ],
+  [
+   "QT/QTcB 400/412 ms\n",
+   [
+    [
+     "400/412",
+     96
+    ]
+   ]
+  ],
+  [
+   "P-RT axes 4855 36\n",
+   [
+    [
+     "4855",
+     59
+    ],
+    [
+     "36",
+     96
+    ]
+   ]
+  ],
+  [
+   "25mm/s 10 mm/mV 150 Hz\n",
+   [
+    [
+     "25mm/s",
+     88
+    ],
+    [
+     "10",
+     77
+    ],
+    [
+     "150",
+     95
+    ]
+   ]
+  ]
  ]
 }

@@ -3,6 +3,7 @@
 import { catalog, computeFlag, matchTest, parseLine, unitKnown, valueOperator } from "../../../demo/parse";
 import type { LabResult } from "../../../app/data/model";
 import { emptyRow, type Draft, type DraftRow } from "../../../app/lib/extract";
+import { consistencyCheck } from "../../../app/lib/ocrChecks";
 import { buildTrends, flagFor, type Trend } from "../../../app/lib/labs";
 import { tr, type Key } from "../../../app/i18n/strings";
 import type { Lang, Report, ReportIn, ReportValue, ValueFix } from "../types";
@@ -220,7 +221,18 @@ export function decimalMaybeLost(r: Pick<DraftRow, "value" | "valueText" | "refL
   return [10, 100].some((d) => r.value! / d >= r.refLow! / 1.5 && r.value! / d <= r.refHigh! * 1.5);
 }
 
-export function tidyDraftRows(rows: DraftRow[]): DraftRow[] {
+/** WS6 part 2: tidyDraftRows plus the consistency checks for rows read from a picture (ocrChecks.consistencyCheck).
+ * ctx.reportDate: the report's date as YYYY-MM-DD when known (a count equal to its day is asked about); ctx.picture:
+ * the rows were read from a photo or scanned page (otherwise a row is checked when it carries an OCR confidence). */
+export function tidyDraftRows(rows: DraftRow[], ctx: { reportDate?: string | null; picture?: boolean } = {}): DraftRow[] {
+  return tidyRows(rows).map((r) => {
+    if (r.needsCheck || r.value === null || (!ctx.picture && r.ocrConfidence === null)) return r;
+    const c = consistencyCheck({ ...r, printedFlag: r.line ? (parseLine(r.line)?.printed_flag ?? null) : null }, ctx.reportDate ?? null);
+    return c ? { ...r, needsCheck: c } : r;
+  });
+}
+
+function tidyRows(rows: DraftRow[]): DraftRow[] {
   const withValue = rows.filter((r) => r.value !== null);
   const norm = (x: string) => x.replace(/\s+/g, " ").trim().toLowerCase();
   const kept = rows.filter((r) => {

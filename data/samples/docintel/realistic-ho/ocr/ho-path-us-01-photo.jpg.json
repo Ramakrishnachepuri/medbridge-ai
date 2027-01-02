@@ -12,5 +12,29 @@
    "patient: DOE SAMPLE Accession 526-0788\n",
    71
   ]
+ ],
+ "numberWords": [
+  [
+   "O 24x7 Helpline 1800-000-000° \\ \"aw exampleineld\n",
+   [
+    [
+     "24x7",
+     82
+    ],
+    [
+     "1800-000-000°",
+     33
+    ]
+   ]
+  ],
+  [
+   "patient: DOE SAMPLE Accession 526-0788\n",
+   [
+    [
+     "526-0788",
+     71
+    ]
+   ]
+  ]
  ]
 }

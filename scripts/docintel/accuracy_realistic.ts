@@ -7,8 +7,8 @@
 // and no decimal-point check on lab rows (plausibility and the printed H/L check were already there).
 //   cd frontend && npx jiti ../scripts/docintel/accuracy_realistic.ts [out.md] [--as-shipped] [--set=realistic-ho]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { draftFromText, plausibility } from "../../frontend/src/app/lib/extract.ts";
-import { catalog, normaliseText } from "../../frontend/src/demo/parse.ts";
+import { draftFromText, type OcrWord, plausibility } from "../../frontend/src/app/lib/extract.ts";
+import { catalog, matchTest, normaliseText } from "../../frontend/src/demo/parse.ts";
 import { decimalMaybeLost, tidyDraftRows } from "../../frontend/src/saas/patient/reports/logic.ts";
 import { routeUpload } from "../../frontend/src/saas/docintel/medical/route.ts";
 import { pr, scoreDoc, type Truth } from "../../frontend/src/saas/docintel/medical/score.ts";
@@ -25,7 +25,8 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9<>=.]+/g, " ").trim
 function scoreLab(rows: ReturnType<typeof draftFromText>["rows"], truth: LabTruth[], a: Acc, id: string) {
   for (const t of truth) {
     const key = norm(t.name).split(" ")[0];
-    const r = rows.find((x) => norm(x.name).includes(key) || norm(x.line).startsWith(key) || (x.testId && norm(x.testId).includes(key)));
+    const tid = matchTest(t.name)?.id ?? null;
+    const r = rows.find((x) => norm(x.name).includes(key) || norm(x.line).startsWith(key) || (x.testId && (norm(x.testId).includes(key) || x.testId === tid)));
     const sure = !!r && !r.unreadable && r.value !== null && !r.needsCheck;
     const ok = !!r && norm(r.valueText) === norm(t.value_text);
     if (sure && ok) a.tp++;
@@ -43,21 +44,24 @@ function scoreLab(rows: ReturnType<typeof draftFromText>["rows"], truth: LabTrut
 }
 
 for (const [id, t] of Object.entries(GT)) {
-  const inputs: [string, string, "pdf-text" | "ocr", number | null, Map<string, number> | null][] = [["pdf-text", readFileSync(`${DIR}/${id}.txt`, "utf8"), "pdf-text", null, null]];
+  const inputs: [string, string, "pdf-text" | "ocr", number | null, Map<string, number> | null, Map<string, OcrWord[]> | null][] = [["pdf-text", readFileSync(`${DIR}/${id}.txt`, "utf8"), "pdf-text", null, null, null]];
   for (const img of t.images ?? []) {
     const f = `${DIR}/ocr/${img}.json`;
     if (!existsSync(f)) continue;
-    const o = JSON.parse(readFileSync(f, "utf8")) as { confidence: number; text: string; numberLineConfidence: [string, number][] };
+    const o = JSON.parse(readFileSync(f, "utf8")) as { confidence: number; text: string; numberLineConfidence: [string, number][]; numberWords?: [string, [string, number][]][] };
     const lc = new Map<string, number>();
     for (const [ln, c] of o.numberLineConfidence) lc.set(normaliseText(ln).replace(/\s+/g, " ").trim(), c);
-    inputs.push([img.replace(/^.*?-(scan|photo-poor|photo)\.\w+$/, "$1"), o.text, "ocr", Math.round(o.confidence), lc]);
+    // each number word with its own confidence, as ocrImage passes wordConfidence to draftFromText
+    const wc = new Map<string, OcrWord[]>();
+    for (const [ln, ws] of o.numberWords ?? []) wc.set(normaliseText(ln).replace(/\s+/g, " ").trim(), ws.map(([text, confidence]) => ({ text: normaliseText(text), confidence })));
+    inputs.push([img.replace(/^.*?-(scan|photo-poor|photo)\.\w+$/, "$1"), o.text, "ocr", Math.round(o.confidence), lc, o.numberWords ? wc : null]);
   }
-  for (const [route, text, source, conf, lc] of inputs) {
+  for (const [route, text, source, conf, lc, wc] of inputs) {
     const a = ((table[t.type] ??= {})[route] ??= { docs: 0, typeOk: 0, tp: 0, fp: 0, fn: 0, redOk: 0, wrong: [] });
     a.docs++;
-    const draft = draftFromText(text, { source: source === "ocr" ? "image" : "pdf", fileName: id, method: source === "ocr" ? "ocr" : "pdf-text", lineConfidence: lc, ocrConfidence: conf });
+    const draft = draftFromText(text, { source: source === "ocr" ? "image" : "pdf", fileName: id, method: source === "ocr" ? "ocr" : "pdf-text", lineConfidence: lc, wordConfidence: wc, ocrConfidence: conf });
     const checked = plausibility(draft.rows, catalog());
-    draft.rows = tidyDraftRows(checked).map((r) => (AS_SHIPPED && r.needsCheck === "check_implausible" && decimalMaybeLost(r) && !checked.find((x) => x.id === r.id)?.needsCheck ? { ...r, needsCheck: null } : r));
+    draft.rows = tidyDraftRows(checked, AS_SHIPPED ? {} : { reportDate: draft.date || null, picture: source === "ocr" }).map((r) => (AS_SHIPPED && r.needsCheck === "check_implausible" && decimalMaybeLost(r) && !checked.find((x) => x.id === r.id)?.needsCheck ? { ...r, needsCheck: null } : r));
     const uncertain = AS_SHIPPED ? undefined : draft.uncertain;
     const r = routeUpload(text, draft.rows.length, { source, ocrConfidence: conf ?? undefined, uncertainLines: uncertain });
     if (t.type === "lab") {

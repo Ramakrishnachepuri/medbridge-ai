@@ -40,5 +40,116 @@
    "Review in medicine OPD after 5 days with CBC report.\n",
    96
   ]
+ ],
+ "numberWords": [
+  [
+   "/  24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     " 24x7",
+     55
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "c / 5\n",
+   [
+    [
+     "5",
+     70
+    ]
+   ]
+  ],
+  [
+   "Name: Sample Person ~~ Age/Sex: 58/F IP No: 2026/77120 Ward: Medicine\n",
+   [
+    [
+     "58/F",
+     90
+    ],
+    [
+     "2026/77120",
+     87
+    ]
+   ]
+  ],
+  [
+   "Date of Admission: 02/12/2026 Date of Discharge: 06/12/2026\n",
+   [
+    [
+     "02/12/2026",
+     96
+    ],
+    [
+     "06/12/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "1. Dengue fever with thrombocytopenia (recovered)\n",
+   [
+    [
+     "1.",
+     96
+    ]
+   ]
+  ],
+  [
+   "2. Hypothyroidism\n",
+   [
+    [
+     "2.",
+     96
+    ]
+   ]
+  ],
+  [
+   "1. Tab Paracetamol 650 mg 1-1-1 SOS\n",
+   [
+    [
+     "1.",
+     95
+    ],
+    [
+     "650",
+     96
+    ],
+    [
+     "1-1-1",
+     96
+    ]
+   ]
+  ],
+  [
+   "2. Tab Thyroxine 50 mcg 1-0-0 before breakfast\n",
+   [
+    [
+     "2.",
+     92
+    ],
+    [
+     "50",
+     95
+    ],
+    [
+     "1-0-0",
+     95
+    ]
+   ]
+  ],
+  [
+   "Review in medicine OPD after 5 days with CBC report.\n",
+   [
+    [
+     "5",
+     96
+    ]
+   ]
+  ]
  ]
 }
