@@ -1,7 +1,7 @@
 """saas-int integration support (synthetic schema only): a milestone's migration round-trip test was written when its
 migration was the newest. On saas-int, migrations of other milestones numbered after it are applied too (0060 P5.L,
 0061 P5.1, 0062 MaD, 0063 P5.2, 0064 to 0066 P5.C, 0067 P5.4, 0068 P5.S, 0069 P5.V,
-0070 GAPS). take_off() removes those, newest first, each with its own down
+0070 GAPS, 0071 named testers, 0072 message thread age on the India day). take_off() removes those, newest first, each with its own down
 script (db/rollback or db/down, the same scripts int/MIGRATION-CHAIN.md lists), so the round trip runs on the schema
 the test was written for, with every assertion unchanged; put_back() applies them again, oldest first, and records
 them the way migrate.py does."""
