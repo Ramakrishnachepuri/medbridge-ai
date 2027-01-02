@@ -9,7 +9,8 @@ const S = {
   tagline: { en: "Understand your reports and medicines in simple words.", te: "మీ రిపోర్టులు, మందుల గురించి సులభమైన మాటల్లో తెలుసుకోండి.", hi: "अपनी रिपोर्ट और दवाओं को आसान शब्दों में समझें।" },
   language: { en: "Language", te: "భాష", hi: "भाषा" },
   ai_translation_note: { en: "", te: "తెలుగు పాఠం AI సహాయంతో రాసింది, వైద్య అనువాదకులు ఇంకా సరిచూడలేదు.", hi: "हिन्दी पाठ AI की मदद से लिखा गया है, अभी किसी मेडिकल अनुवादक ने जाँचा नहीं है।" },
-  disclaimer_short: { en: "For learning only. Not medical advice. Always talk to your doctor.", te: "అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు. ఎప్పుడూ మీ డాక్టర్‌తో మాట్లాడండి.", hi: "सिर्फ़ समझने के लिए। यह डॉक्टरी सलाह नहीं है। हमेशा अपने डॉक्टर से बात करें।" },
+  // WS2 (owner decision D1, 2026-12-31): the one concise safety line, the same words as saas/safety/safetyText.ts
+  disclaimer_short: { en: "MedBridge explains health information and does not replace a doctor.", te: "MedBridge ఆరోగ్య సమాచారాన్ని వివరిస్తుంది, డాక్టర్‌కు బదులు కాదు.", hi: "MedBridge स्वास्थ्य जानकारी समझाता है, डॉक्टर की जगह नहीं लेता।" },
   skip_to_content: { en: "Skip to main content", te: "ముఖ్య విషయానికి వెళ్ళండి", hi: "मुख्य हिस्से पर जाएँ" },
   loading: { en: "Loading…", te: "లోడ్ అవుతోంది…", hi: "लोड हो रहा है…" },
   med_down_saved: { en: "The medicine websites are not answering right now, so this is a saved copy from {date}.", te: "మందుల వెబ్‌సైట్లు ఇప్పుడు స్పందించడం లేదు, అందుకే ఇది {date} నాటి సేవ్ చేసిన కాపీ.", hi: "दवाओं की वेबसाइटें अभी जवाब नहीं दे रहीं, इसलिए यह {date} की सहेजी गई कॉपी है।" },

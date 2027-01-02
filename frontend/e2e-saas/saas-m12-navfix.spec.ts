@@ -38,41 +38,39 @@ async function api(page: Page) {
   return { calls, google };
 }
 
-const desktopOf = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1280;
+const desktopOf = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024; // WS2: the desktop menu shows from 1024 px (lg)
 const y = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
 test.describe("M12 follow-up: the landing page, every visible control", () => {
-  test("hero (M13): the care story with initials only, no phone preview, no Pricing card, the trust section, no picture, no network", async ({ page }) => {
+  test("hero (WS2): how it works in three steps, the trust section, no Pricing card, pictures only from this site, no outside call", async ({ page }) => {
     const outside: string[] = [];
     page.on("request", (q) => !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(q.url()) && outside.push(q.url()));
     await api(page);
     await page.goto("./");
-    // owner 2026-12-23: the phone dashboard preview and the Pricing "Coming soon" card are removed
-    for (const gone of ["landing-preview", "landing-preview-frame", "landing-phone", "landing-pricing"]) await expect(page.getByTestId(gone), gone).toHaveCount(0);
+    // owner 2026-12-23: the phone dashboard preview and the Pricing "Coming soon" card are removed; WS2 (owner brief
+    // 2026-12-31 15:41 CST): the made-up care story became "How it works" in three steps beside real product screens
+    for (const gone of ["landing-preview", "landing-preview-frame", "landing-pricing", "landing-story"]) await expect(page.getByTestId(gone), gone).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/Coming soon|Pricing/);
-    const story = page.getByTestId("landing-story");
-    await expect(story).toBeVisible();
-    await expect(story.getByText("One report, three people, no running around", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("landing-story-step")).toHaveCount(3);
-    for (const name of ["Lakshmi Rao", "Ravi Rao", "Dr Meera Iyer"]) await expect(story.getByText(name, { exact: true }), name).toBeVisible();
-    await expect(page.getByTestId("landing-story-avatar")).toHaveText(["LR", "RR", "MI"]);
-    await expect(page.getByTestId("landing-story-note")).toHaveText("An example with made-up names.");
+    const how = page.getByTestId("landing-how");
+    await expect(how.getByRole("heading", { level: 2 })).toHaveText("How it works");
+    await expect(page.getByTestId("landing-step")).toHaveCount(3);
+    for (const title of ["Create your account", "Add your reports", "Share and book"]) await expect(how.getByText(title, { exact: true }), title).toBeVisible();
     // trust and safety in plain words, no compliance claims
     const safety = page.getByTestId("landing-safety");
     await expect(safety.getByRole("heading", { level: 2 })).toHaveText("How we look after your records");
     await expect(page.getByTestId("landing-safety-item")).toHaveCount(4);
     for (const title of ["A second check at sign in", "Doctors are checked first", "Your records stay private", "Important actions are written down"]) await expect(safety.getByText(title, { exact: true }), title).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/HIPAA|DPDP|ABDM|complian|certified|\u2013|\u2014/i);
-    // no picture anywhere, and the story is inside the window
-    await expect(page.locator("img, picture, image")).toHaveCount(0);
-    const box = await story.boundingBox();
+    // every picture is served by this site (self-hosted screens and photos), and the steps are inside the window
+    for (const src of await page.locator("img").evaluateAll((l) => l.map((i) => (i as HTMLImageElement).getAttribute("src")))) expect(src).toMatch(/^\/home\//);
+    const box = await how.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
-    await page.getByTestId("landing-lang").selectOption("hi");
-    await expect(story.getByText("एक रिपोर्ट, तीन लोग, कोई भाग-दौड़ नहीं", { exact: true })).toBeVisible();
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
+    await expect(how.getByRole("heading", { level: 2 })).toHaveText("यह कैसे काम करता है");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(safety.getByRole("heading", { level: 2 })).toHaveText("మీ రికార్డులను మేము ఎలా కాపాడతాం");
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     expect(outside).toEqual([]);
   });
 
@@ -89,7 +87,7 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
       const m = page.getByTestId("landing-menu");
       await m.locator("summary").click();
       await expect(m).toHaveAttribute("open", "");
-      await expect(m.getByRole("link", { name: "About", exact: true })).toBeVisible();
+      await expect(m.getByRole("link", { name: "For clinics", exact: true })).toBeVisible(); // WS2 menu
       await m.locator("summary").click();
       await expect(m).not.toHaveAttribute("open", "");
     } else await expect(page.getByTestId("landing-menu")).toBeHidden();
@@ -98,13 +96,13 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
   test("language: English, Telugu and Hindi change the page and are kept", async ({ page }) => {
     await api(page);
     await page.goto("./");
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("మీ ఆరోగ్యం, జీవితాంతం అనుసంధానంగా");
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
     await page.reload();
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
   });
 
@@ -135,7 +133,7 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
     }
   });
 
-  test("footer Terms of Use and Privacy Notice open their texts, and each text leads back home", async ({ page }) => {
+  test("footer Terms and Conditions and Privacy Policy open their texts, and each text leads back home", async ({ page }) => {
     await api(page);
     for (const doc of ["terms", "privacy"]) {
       await page.goto("./");

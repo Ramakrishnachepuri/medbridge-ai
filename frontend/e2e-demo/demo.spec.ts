@@ -120,24 +120,25 @@ async function fresh(browser: Browser) {
 
 test("01-04 landing and sign-in, desktop and phone", async ({ page, browser }) => {
   await page.goto("./");
-  await expect(page.getByTestId("landing-nav").getByRole("link")).toHaveText(["Home", "For Patients", "For Doctors", "For Clinics", "About"]);
-  await expect(page.getByTestId("landing-story")).toBeVisible(); // M13: the phone preview became the care story
-  await shot(page, "01-landing-desktop-nav-and-care-story");
+  // WS2 (owner UAT 2026-12-31): every menu item is a section of the page; "How it works" replaced the care story
+  await expect(page.getByTestId("landing-nav").getByRole("link")).toHaveText(["How it works", "For patients", "For doctors", "For clinics"]);
+  await expect(page.getByTestId("landing-how")).toBeVisible();
+  await shot(page, "01-landing-desktop-nav-and-how-it-works");
   const ph = await phone(browser);
   const p2 = await ph.newPage();
   await p2.goto(`${DEMO_ORIGIN}/`);
   await p2.getByTestId("landing-menu").locator("summary").click();
-  await expect(p2.getByTestId("landing-menu").getByRole("link")).toHaveText(["Home", "For Patients", "For Doctors", "For Clinics", "About"]);
+  await expect(p2.getByTestId("landing-menu").getByRole("link")).toHaveText(["How it works", "For patients", "For doctors", "For clinics"]);
   await shot(p2, "02-landing-mobile-menu-open");
   await p2.goto(`${DEMO_ORIGIN}/signin.html`);
   await expect(p2.getByTestId("auth-signin")).toBeVisible();
   await shot(p2, "04-signin-mobile");
   await ph.close();
-  await page.getByTestId("landing-nav").getByRole("link", { name: "For Patients" }).click();
+  await page.getByTestId("landing-signin").click(); // WS2: the one Sign in (the For patients menu item now moves to its section)
   await expect(page).toHaveURL(/\/signin\.html$/);
   await expect(page.getByTestId("auth-signin")).toBeVisible();
   await expect(page.getByTestId("auth-google")).toBeVisible();
-  await shot(page, "03-signin-desktop-from-for-patients");
+  await shot(page, "03-signin-desktop-from-sign-in");
 });
 
 test("05-07 patient: Create account, email code, patient dashboard", async ({ page }) => {
@@ -262,8 +263,7 @@ const DR = { email: "dr.demo.applicant@example.test", name: "Dr Kavya Demo" };
 const CL = { email: "clinic.demo.applicant@example.test", name: "Suresh Demo" };
 
 test("13-16 doctor Work with Us and clinic Partner with Us: filled, then pending", async ({ page }) => {
-  await page.goto("./");
-  await page.getByTestId("landing-nav").getByRole("link", { name: "For Doctors" }).click();
+  await page.goto("./#work-with-us"); // WS2: the For doctors menu item moves to its section; the form keeps its address
   await expect(page.getByTestId("apply-form")).toBeVisible();
   const d: [string, string][] = [["full_name", DR.name], ["email", DR.email], ["mobile", "+91 90000 10001"], ["qualification", "MBBS, MD (synthetic)"], ["specialization", "General medicine"], ["council", "Synthetic Medical Council"], ["registration_number", "SYN-DEMO-0042"], ["years_experience", "9"], ["practice_name", "Kavya Demo Care"], ["city", "Hyderabad"], ["country", "India"]];
   for (const [k, x] of d) await page.getByTestId(`apply-${k}`).fill(x);
@@ -273,8 +273,7 @@ test("13-16 doctor Work with Us and clinic Partner with Us: filled, then pending
   await page.getByTestId("apply-send").click();
   await expect(page.getByTestId("apply-done")).toBeVisible();
   await shot(page, "14-doctor-application-submitted-pending");
-  await page.goto("./");
-  await page.getByTestId("landing-nav").getByRole("link", { name: "For Clinics" }).click();
+  await page.goto("./#partner-with-us"); // WS2: the For clinics menu item moves to its section; the form keeps its address
   await expect(page.getByTestId("apply-form")).toBeVisible();
   const c: [string, string][] = [["clinic_name", "Demo Partner Clinic"], ["contact_person", CL.name], ["email", CL.email], ["mobile", "+91 90000 10002"], ["address", "12 Example Road"], ["city", "Vijayawada"], ["country", "India"], ["doctors_count", "5"], ["message", "We would like to bring our clinic to MedBridge (synthetic)."]];
   for (const [k, x] of c) await page.getByTestId(`apply-${k}`).fill(x);
@@ -510,8 +509,7 @@ async function googleApply(browser: Browser, who: { email: string; name: string 
   const ctx = await fresh(browser);
   const page = await ctx.newPage();
   await googleStandIn(page, who.email, who.name);
-  await page.goto(`${DEMO_ORIGIN}/`);
-  await page.getByTestId("landing-nav").getByRole("link", { name: join === "doctor" ? "For Doctors" : "For Clinics" }).click();
+  await page.goto(`${DEMO_ORIGIN}/${join === "doctor" ? "#work-with-us" : "#partner-with-us"}`); // WS2: the menu moves to sections
   await expect(page.getByTestId("apply-google")).toBeVisible();
   if (n === 41) await shot(page, `${n}-m13-work-with-us-apply-with-google`);
   await page.getByTestId("apply-start-link").click(); // P2: one start button to the dedicated application screen
@@ -737,9 +735,9 @@ test("70-75 M13 landing in English, Telugu and Hindi on desktop and phone", asyn
       const ctx = dev === "phone" ? await phone(browser) : await fresh(browser);
       const page = await ctx.newPage();
       await page.goto(`${DEMO_ORIGIN}/`);
-      await page.getByTestId("landing-lang").selectOption(lang);
+      await page.getByTestId("landing-lang").click(); await page.getByTestId(`landing-lang-option-${lang}`).click(); // WS2 17:33 CST: language listbox
       await expect(page.locator("html")).toHaveAttribute("lang", lang).catch(() => undefined);
-      await expect(page.getByTestId("landing-story")).toBeVisible();
+      await expect(page.getByTestId("landing-how")).toBeVisible(); // WS2: How it works replaced the care story
       await expect(page.getByTestId("landing-safety")).toBeAttached();
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(wide, "no sideways scroll").toBeLessThanOrEqual(w + 1);

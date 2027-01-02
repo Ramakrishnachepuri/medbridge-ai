@@ -114,12 +114,15 @@ describe("P2 home page status line (decision 6)", () => {
     vi.stubGlobal("fetch", fetchMock);
     await mount(createElement(Landing, { root }));
   };
-  it("open pilot: 'Pilot open ... until 2027-01-26 (IST).' with the made-up information line, and no 'invitation' anywhere", async () => {
+  it("open pilot: 'Pilot open ... until 2027-01-26 (IST).' for screen readers only (WS2), and no 'invitation' anywhere", async () => {
     await landing(vi.fn(async () => json(200, OPEN)));
     expect(q("landing-status")!.dataset.state).toBe("open");
     expect(q("landing-status")!.textContent).toBe("Pilot open: anyone can create a test account until 2027-01-26 (IST).");
     expect(q("landing-status")!.getAttribute("role")).toBe("status");
-    expect(q("landing-pilot-note")!.textContent).toBe(L("pilotMadeUp"));
+    // WS2 (owner UAT 2026-12-31, D3): no status pill or made-up-data line under Get started while accounts are open; the one
+    // small pilot notice at the top of the page says it (homeOptions.ts), until 26 January 2027
+    expect(q("landing-status")!.className).toContain("sr-only");
+    expect(q("landing-pilot-note")).toBeNull();
     expect(q("landing-journey-doctor-cta")!.getAttribute("href")).toBe("/signin.html?join=doctor");
     expect(q("landing-journey-clinic-cta")!.getAttribute("href")).toBe("/signin.html?join=clinic");
     expect(q("landing-journey-patient-cta")!.getAttribute("href")).toBe("/signin.html?start=patient");
@@ -164,12 +167,10 @@ describe("P2 home page status line (decision 6)", () => {
     for (const [lang, i] of [["te", 1], ["hi", 2]] as const) {
       localStorage.setItem("mb.lang", lang);
       await landing(vi.fn(async () => json(200, OPEN)));
-      if (q("landing-lang") && (q("landing-lang") as HTMLSelectElement).value !== lang) {
-        await act(async () => {
-          const s = q("landing-lang") as HTMLSelectElement;
-          s.value = lang;
-          s.dispatchEvent(new Event("change", { bubbles: true }));
-        });
+      // WS2 (owner 17:33 CST): the language is a listbox button now (data-value), not a <select>
+      if (q("landing-lang") && q("landing-lang")!.dataset.value !== lang) {
+        await act(async () => q("landing-lang")!.click());
+        await act(async () => q(`landing-lang-option-${lang}`)!.click());
       }
       expect(q("landing-status")!.textContent).toBe(LANDING_TEXT.statusOpen[i].replace("{date}", "2027-01-26 (IST)"));
       expect(q("landing-hero-start")!.textContent).toBe(LANDING_TEXT.getStarted[i]);
@@ -198,8 +199,8 @@ describe("P2 home page status line (decision 6)", () => {
   });
   it("no 'set up an authenticator' or 'by invitation' claims in the home page words; no dashes in the new words", () => {
     expect(L("trustMfa")).not.toMatch(/authenticator/i);
-    expect(L("aboutLine")).not.toMatch(/invitation/i);
-    for (const k of ["getStarted", "journeysTitle", "journeyPatient", "journeyDoctor", "journeyClinic", "doctorCta", "clinicCta", "statusChecking", "statusOpen", "statusPublic", "statusInvite", "statusClosed", "statusUnknown", "pilotMadeUp", "patientsCta"] as const)
+    expect(L("heroLine")).not.toMatch(/invitation/i);
+    for (const k of ["getStarted", "doctorCta", "clinicCta", "statusChecking", "statusOpen", "statusPublic", "statusInvite", "statusClosed", "statusUnknown", "pilotNotice", "patientsCta"] as const)
       for (const w of LANDING_TEXT[k]) expect(w.trim().length > 0 && !DASH.test(w), `${k}: ${w}`).toBe(true);
   });
 });

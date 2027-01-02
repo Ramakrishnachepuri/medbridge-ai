@@ -112,14 +112,15 @@ eachSize((size) => {
     await expect(page.getByTestId("withdraw-error")).toHaveCount(0);
   });
 
-  test("landing (O7): burgundy bar with MedBridge only, Sign in, sections reachable in view", async ({ page }) => {
+  test("landing (O7; WS2 white bar): MedBridge only, Sign in, sections reachable in view", async ({ page }) => {
     await page.goto("./welcome.html");
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
     await expectInView(page.getByTestId("landing-title"));
     await expectInView(page.getByTestId("landing-signin"));
     await expect(page.getByTestId("landing-brand").first()).toContainText("MedBridge");
     await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|AI-written/);
-    await expect(page.locator("img")).toHaveCount(0);
+    // WS2 (owner D2 2026-12-31): real product screens and two licensed photos, all served by this site
+    for (const src of await page.locator("img").evaluateAll((l) => l.map((i) => (i as HTMLImageElement).getAttribute("src")))) expect(src).toMatch(/^\/home\//);
     // P2 (owner 2026-12-28, mockup 01): one Sign in (header) to the common sign-in page, one Get started in the hero
     // (the role chooser; the old M10 "landing-get-started" stays gone), the three journey cards
     await expect(page.getByTestId("landing-get-started")).toHaveCount(0);
@@ -128,33 +129,36 @@ eachSize((size) => {
     await expectInView(page.getByTestId("landing-hero-start"));
     for (const j of ["patient", "doctor", "clinic"]) await expect(page.getByTestId(`landing-journey-${j}-cta`)).toBeAttached();
     await shot(page, "landing", size);
-    // a menu choice brings its section into view (FUNC-19), on every size. M12 nav fix (2026-12-22): For Clinics
-    // now opens Partner with Us (saas-m12-uiux.spec.ts), so the section item checked here is About
-    const desktop = (page.viewportSize()?.width ?? 0) >= 1280;
-    if (desktop) await page.getByTestId("landing-nav").getByRole("link", { name: "About" }).click();
+    // a menu choice brings its section into view (FUNC-19), on every size. WS2 (2026-12-31): every menu item is a
+    // section of the page; the one checked here is For clinics (the last one)
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+    if (desktop) await page.getByTestId("landing-nav").getByRole("link", { name: "For clinics" }).click();
     else {
       await page.getByTestId("landing-menu").locator("summary").click();
-      await page.getByTestId("landing-menu").getByRole("link", { name: "About" }).click();
+      await page.getByTestId("landing-menu").getByRole("link", { name: "For clinics" }).click();
       await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
     }
-    await expectInView(page.getByTestId("landing-about"));
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await expectInView(page.getByTestId("landing-clinics"));
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
     await expect(page.getByTestId("landing-ai-note")).toHaveCount(0);
     await noSideways(page);
-    await page.getByTestId("landing-lang").selectOption("en");
-    // M14 (owner, 2026-12-23): no health disclaimer banner on the public landing page (desktop and phones,
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
+    // M14 (owner, 2026-12-23; WS2 one safety line in the footer): no health disclaimer banner on the public landing page (desktop and phones,
     // English, Telugu and Hindi, whatever country this device chose); the legal links stay in the footer
     await page.evaluate(() => localStorage.setItem("mb.country", "IN"));
     await page.reload();
     for (const l of ["en", "te", "hi"]) {
-      await page.getByTestId("landing-lang").selectOption(l);
+      await page.getByTestId("landing-lang").click(); await page.getByTestId(`landing-lang-option-${l}`).click(); // WS2 17:33 CST: language listbox
       await expect(page.getByTestId("landing-emergency")).toHaveCount(0);
       const foot = await page.locator("footer").innerText();
-      expect(foot).not.toMatch(/not medical advice|emergency|వైద్య సలహా|चिकित्सा सलाह|\b(112|108|911|999)\b/i);
+      // WS2 (owner UAT 2026-12-31, N1.4): still no disclaimer banner and no country numbers, but the footer carries the
+      // one concise safety line (general emergency sentence, since no country is known on the public page)
+      expect(foot).not.toMatch(/not medical advice|వైద్య సలహా|चिकित्सा सलाह|\b(112|108|911|999)\b/i);
+      await expect(page.getByTestId("landing-footer-safety")).toHaveCount(1);
       await expect(page.getByTestId("landing-legal-terms")).toBeVisible();
     }
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     await page.evaluate(() => localStorage.removeItem("mb.country"));
   });
 });

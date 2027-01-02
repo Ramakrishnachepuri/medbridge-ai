@@ -57,7 +57,8 @@ async function expectLandingOnly(page: Page) {
   for (const id of ["start-personal", "start-demo", "service-grid", "nav-home", "logo", "hero", "prof-first", "data-page"]) await expect(page.getByTestId(id), id).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(0);
   await expect(page.locator("input, textarea")).toHaveCount(0);
-  await expect(page.locator("select")).toHaveCount(1); // the language choice only
+  await expect(page.locator("select")).toHaveCount(0); // WS2 17:33 CST: the language choice is a listbox button now
+  await expect(page.locator('[aria-haspopup="listbox"]')).toHaveCount(1); // the language choice only
   const hrefs = await page.locator("a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
   expect(hrefs.filter((h) => /records/i.test(h)), "no link to the v1.1.1 page").toEqual([]);
   expect(await page.content()).not.toMatch(/records\//i);
@@ -65,13 +66,15 @@ async function expectLandingOnly(page: Page) {
 }
 
 test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.1.1 at /records/", () => {
-  test("/ shows the landing page: burgundy bar, MedBridge alone, noindex, no v1.1.1 form and no link to it", async ({ page }) => {
+  test("/ shows the landing page: white bar with the burgundy Get started, MedBridge alone, noindex, no v1.1.1 form and no link to it", async ({ page }) => {
     await page.goto("./");
     await expectLandingOnly(page);
     await expect(page).toHaveTitle("MedBridge: Your health, connected for life");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    const bar = await page.locator("header > div").first().evaluate((e) => getComputedStyle(e).backgroundColor);
-    expect(bar).toBe("rgb(128, 0, 32)"); // #800020
+    // WS2 (owner D2 2026-12-31, premium redesign): a white header bar; burgundy #800020 is the main button (Get started)
+    const bar = await page.locator("header").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(bar).toMatch(/^(rgba?\(255, 255, 255|oklab\(0\.99\d* 0\.0000\d+ 0\.0000\d+)/); // white (Tailwind 4 writes white/95 in oklab)
+    expect(await page.getByTestId("landing-hero-start").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
     // an old v1.1.1 bookmark (/#/reports, /#/data) also opens the landing page, never the app
     for (const h of ["#/reports", "#/data", "#/welcome"]) {
       await page.goto(`./${h}`);
@@ -109,10 +112,10 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
       await expect(page.getByTestId("signin-email")).toBeVisible();
     }
     await page.goto("./");
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-hero-start")).toHaveText("ప్రారంభించండి");
     await expect(page.getByTestId("landing-journey-doctor-cta")).toHaveText("డాక్టర్‌గా దరఖాస్తు చేయండి");
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-journey-clinic-cta")).toHaveText("अपना क्लिनिक पंजीकृत करें");
     await expect(page.getByTestId("landing-status")).toHaveText("अभी नए खाते बंद हैं। अगर आपका खाता पहले से है, तो कृपया साइन इन करें।");
   });

@@ -44,7 +44,8 @@ export const APPLY_TEXT = Object.freeze({
   doctors: ["Number of doctors", "డాక్టర్ల సంఖ్య", "डॉक्टरों की संख्या"],
   message: ["Your question or message", "మీ ప్రశ్న లేదా సందేశం", "आपका सवाल या संदेश"],
   optional: ["optional", "ఐచ్ఛికం", "वैकल्पिक"],
-  terms: ["I agree to the Terms of Use and the Privacy Notice.", "ఉపయోగ నిబంధనలు, గోప్యతా ప్రకటనకు నేను అంగీకరిస్తున్నాను.", "मैं उपयोग की शर्तों और गोपनीयता सूचना से सहमत हूँ।"],
+  // WS2 (2026-12-31): the policies are now named Terms and Conditions and Privacy Policy
+  terms: ["I agree to the Terms and Conditions and the Privacy Policy.", "నిబంధనలు మరియు షరతులు, గోప్యతా విధానానికి నేను అంగీకరిస్తున్నాను.", "मैं नियम और शर्तों और गोपनीयता नीति से सहमत हूँ।"],
   send: ["Send application", "దరఖాస్తు పంపండి", "आवेदन भेजें"],
   sendEnquiry: ["Send", "పంపండి", "भेजें"],
   sending: ["Sending...", "పంపుతోంది...", "भेजा जा रहा है..."],
@@ -70,7 +71,7 @@ export const APPLY_TEXT = Object.freeze({
   synthetic: ["This test site accepts only @example.test addresses.", "ఈ పరీక్ష సైట్ @example.test చిరునామాలను మాత్రమే అంగీకరిస్తుంది.", "यह टेस्ट साइट केवल @example.test पते स्वीकार करती है।"],
   badMobile: ["Please enter a mobile number with digits (a + and the country code are fine).", "దయచేసి అంకెలతో మొబైల్ నంబర్ ఇవ్వండి (+ మరియు దేశ కోడ్ సరే).", "कृपया अंकों में मोबाइल नंबर लिखें (+ और देश कोड ठीक है)।"],
   badNumber: ["Please enter a whole number.", "దయచేసి పూర్ణ సంఖ్య ఇవ్వండి.", "कृपया पूरी संख्या लिखें।"],
-  needTerms: ["Please agree to the Terms of Use and the Privacy Notice.", "దయచేసి నిబంధనలు, గోప్యతా ప్రకటనకు అంగీకరించండి.", "कृपया शर्तों और गोपनीयता सूचना से सहमत हों।"],
+  needTerms: ["Please agree to the Terms and Conditions and the Privacy Policy.", "దయచేసి నిబంధనలు మరియు షరతులు, గోప్యతా విధానానికి అంగీకరించండి.", "कृपया नियम और शर्तों और गोपनीयता नीति से सहमत हों।"],
   tooMany: ["Too many tries from here. Please wait an hour and try again.", "ఇక్కడి నుంచి చాలా ప్రయత్నాలు. దయచేసి ఒక గంట ఆగి మళ్ళీ ప్రయత్నించండి.", "यहाँ से बहुत कोशिशें हुईं। कृपया एक घंटा रुककर फिर कोशिश करें।"],
   failed: ["Something did not work. Please try again.", "ఏదో పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "कुछ काम नहीं किया। कृपया फिर से कोशिश करें।"],
 } satisfies Record<string, T3>);

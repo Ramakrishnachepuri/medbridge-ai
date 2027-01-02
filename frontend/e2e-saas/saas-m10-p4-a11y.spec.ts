@@ -129,13 +129,21 @@ function suite(viewport: { width: number; height: number }) {
     });
   }
 
-  test("landing: named controls, AA contrast and no images, in English, Telugu and Hindi", async ({ page }) => {
+  test("landing: named controls, AA contrast, only self-hosted pictures with alt text (WS2), in English, Telugu and Hindi", async ({ page }) => {
     await page.goto("./welcome.html");
     await expect(page.getByTestId("landing-title")).toBeVisible({ timeout: 30_000 });
     const found: string[] = [];
     for (const lang of ["en", "te", "hi"]) {
-      await page.getByTestId("landing-lang").selectOption(lang);
-      for (const p of await problemsOnWholePage(page)) found.push(`${lang}: ${p}`);
+      await page.getByTestId("landing-lang").click(); await page.getByTestId(`landing-lang-option-${lang}`).click(); // WS2 17:33 CST: language listbox
+      // WS2 (owner 2026-12-31 15:41 and 17:33 CST) supersedes O6 on the public home page only: licensed photographs
+      // and real product screens are allowed there, each self-hosted under /home/ with a real alt text (checked below);
+      // every other finding still counts, and the workspaces above keep the no-image rule
+      for (const p of await problemsOnWholePage(page)) if (!/^image /.test(p)) found.push(`${lang}: ${p}`);
+      const imgs = await page.locator("img").evaluateAll((els) => els.map((e) => ({ src: (e as HTMLImageElement).getAttribute("src") ?? "", alt: (e as HTMLImageElement).alt })));
+      for (const i of imgs) {
+        if (!/^\/home\/[a-z0-9-]+\.webp$/.test(i.src)) found.push(`${lang}: image not from /home/: ${i.src}`);
+        if (i.alt.trim().length < 10) found.push(`${lang}: image without a real alt text: ${i.src}`);
+      }
     }
     expect(found).toEqual([]);
   });

@@ -186,7 +186,7 @@ test("demo bar is one slim bar on desktop and still says the data is made up; la
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
-    await expect(page.getByTestId("landing-hero-note")).toBeVisible();
+    await expect(page.getByTestId("landing-points")).toBeVisible(); // WS2: the three short points under the hero buttons
     await expect(page.getByTestId("landing-hero-start")).toBeVisible(); // P2: one Get started in the hero (Work with Us / Partner with Us moved to the journey cards)
     await expect(page.getByTestId("landing-journey-clinic-cta")).toBeAttached();
     await expect(page.getByTestId("landing-pricing")).toHaveCount(0); // M13: the Pricing "Coming soon" card is gone
@@ -199,7 +199,8 @@ test("demo bar is one slim bar on desktop and still says the data is made up; la
     // the heading stays inside the screen and the page has no images (drawn shapes only)
     const t = (await page.getByTestId("landing-title").boundingBox())!;
     expect(t.x + t.width).toBeLessThanOrEqual(size.width);
-    await expect(page.locator("img")).toHaveCount(0);
+    // WS2 (owner D2 2026-12-31): real product screens and two licensed photos, all served by this site
+    for (const src of await page.locator("img").evaluateAll((l) => l.map((i) => (i as HTMLImageElement).getAttribute("src")))) expect(src).toMatch(/^\/home\//);
     expect(await page.evaluate(() => document.body.innerText.includes("\u2014"))).toBe(false);
     await noSideways(page, `landing ${size.name}`);
   }

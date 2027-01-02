@@ -309,7 +309,9 @@ test.describe("v2 home and navigation", () => {
     for (const r of withNote.slice(0, 3)) {
       await page.goto(`./#/${r}`);
       const note = page.getByTestId("safety-note");
-      await expect(note).toContainText("Not medical advice");
+      // WS2 (owner D1 2026-12-31, N1.4): the one approved safety sentence replaced "For learning only. Not medical advice."
+      await expect(note).toContainText("MedBridge explains health information and does not replace a doctor.");
+      await expect(note).not.toContainText("Not medical advice");
       await expect(note).toContainText("108");
       await expect(note).not.toContainText("911");
       expect((await note.innerText()).length, "short").toBeLessThan(160);

@@ -82,7 +82,9 @@ describe("UX review: Ask lead and purpose", () => {
   });
   it("the full wording stays in the pilot notice and the Terms", () => {
     expect(JSON.stringify(PILOT_TEXT)).toContain("MedBridge is not a medical service. Do not rely on it for emergencies");
-    expect(JSON.stringify(TERMS)).toContain("It is not medical advice and it does not replace your doctor.");
+    // WS2 (N2.2): the Terms and Conditions say it in the one safety line's words, and that AI never diagnoses or prescribes
+    expect(JSON.stringify(TERMS)).toContain("MedBridge explains health information and does not replace a doctor.");
+    expect(JSON.stringify(TERMS)).toContain("AI features give explanations, not a diagnosis.");
   });
 });
 

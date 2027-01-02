@@ -165,16 +165,21 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(tsh2.getByTestId("pa-flag")).toHaveText("High");
     await expect(tsh2.getByTestId("pa-value-corrected")).toBeVisible();
 
-    // explanations in English, Telugu and Hindi, with the safety lines
+    // explanations in English, Telugu and Hindi, with the safety lines. WS2 (owner UAT 2026-12-31, N1.4): exactly one
+    // safety notice on the results screen, at its foot (disclaimer and the country's emergency line), not one per explanation
     const hb = report(page, "2026-06-18").getByTestId("pa-value").filter({ hasText: "HbA1c" });
+    const safe = page.getByTestId("pa-reports-panel").getByTestId("pa-report-safety");
     await hb.getByTestId("pa-value-explain").click();
     await expect(hb.getByTestId("pa-explain-meaning")).toContainText("This is above the range printed on your report.");
     await expect(hb.getByTestId("pa-explain-previous")).toContainText("6.1");
-    await expect(hb.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
+    await expect(hb.getByTestId("pa-report-safety")).toHaveCount(0);
+    await expect(page.getByTestId("pa-report-safety")).toHaveCount(1);
+    await expect(safe.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
     // emergency numbers only for a confirmed country (v1.1.1 rule; SaaS: Asha's own profile says in India, as Ask MedBridge)
-    await expect(hb.getByTestId("pa-emergency-line")).toHaveText("In an emergency, call 112 or 108 straight away.");
-    await expect(hb.getByTestId("pa-emergency-line")).not.toContainText("911");
-    await expect(hb.getByTestId("pa-ai-language-note")).toHaveCount(0);
+    await expect(safe.getByTestId("pa-emergency-line")).toHaveAttribute("data-country", "IN");
+    await expect(safe.getByTestId("pa-emergency-line")).toHaveText("In an emergency, call 112 or 108 straight away.");
+    await expect(safe.getByTestId("pa-emergency-line")).not.toContainText("911");
+    await expect(safe.getByTestId("pa-ai-language-note")).toHaveCount(0);
     await plainCopy(page);
     for (const [lang, high, script] of [
       ["te", "ఇది మీ రిపోర్ట్‌లో ఇచ్చిన రేంజ్ కంటే ఎక్కువ.", /[\u0C00-\u0C7F]/],
@@ -185,8 +190,8 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
       if (!(await h.getByTestId("pa-explain").isVisible())) await h.getByTestId("pa-value-explain").click();
       await expect(h.getByTestId("pa-explain-meaning")).toContainText(high);
       await expect(h.getByTestId("pa-explain-what")).toHaveText(script);
-      await expect(h.getByTestId("pa-emergency-line")).toContainText("108"); // India, in that language
-      await expect(h.getByTestId("pa-ai-language-note")).toContainText("AI");
+      await expect(safe.getByTestId("pa-emergency-line")).toContainText("108"); // India, in that language
+      await expect(safe.getByTestId("pa-ai-language-note")).toContainText("AI");
     }
     await page.getByTestId("pa-lang").selectOption("en");
     await expect(page.getByTestId("pa-report")).toHaveCount(3);

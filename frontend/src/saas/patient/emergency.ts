@@ -6,6 +6,7 @@
 import table from "../../../../data/emergency.json";
 import i18n from "../../../../data/i18n.json";
 import type { Lang } from "./types";
+import { SAFETY_TEXT } from "../safety/safetyText";
 
 type L = Record<Lang, string>;
 type Entry = { name: L; numbers: string[]; call: L; crisis: L | null; crisis_number?: string; topic_numbers: L };
@@ -17,11 +18,9 @@ const common = table.common as unknown as Record<
 const TITLE = (i18n as unknown as { strings: Record<string, L> }).strings.emergency_title;
 const get = (c: string | null | undefined): Entry | null => (c && Object.prototype.hasOwnProperty.call(countries, c) ? countries[c] : null);
 
-export const EDUCATIONAL: L = {
-  en: "Educational only, not medical advice.",
-  te: "ఇది అవగాహన కోసం మాత్రమే, వైద్య సలహా కాదు.",
-  hi: "यह केवल जानकारी के लिए है, डॉक्टर की सलाह नहीं।",
-};
+/** WS2 (owner UAT 2026-12-31, N1.4): the one concise safety line (safety/safetyText.ts), shown once per screen next to
+ * the emergency numbers; it replaces "Educational only, not medical advice". */
+export const EDUCATIONAL: L = { en: SAFETY_TEXT[0], te: SAFETY_TEXT[1], hi: SAFETY_TEXT[2] };
 
 /** Same rule as emergency.country_for: the patient's own profile says in India. */
 export function countryFor(inIndia: boolean | null): string | null {

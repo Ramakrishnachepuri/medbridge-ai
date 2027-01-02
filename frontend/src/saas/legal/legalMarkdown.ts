@@ -1,12 +1,12 @@
-// M10 final: the review copies of the Terms of Use and the Privacy Notice (docs/legal/TERMS-DRAFT.md and
-// PRIVACY-DRAFT.md) are made from legalText.ts, so the owner's legal review reads exactly what the screens show.
-// Regenerate: cd frontend && npx jiti scripts/legal-drafts.ts (legal.test.ts fails when a copy is out of date).
+// The review copies of the six policies (docs/legal/*-DRAFT.md) are made from legalText.ts, so the owner's and
+// counsel's review reads exactly what the screens show. Regenerate: cd frontend && npx jiti scripts/legal-drafts.ts
+// (legal.test.ts fails when a copy is out of date).
 import type { Lang } from "../shell/i18n";
-import { LEGAL, LEGAL_VERSION, type LegalDoc, lp } from "./legalText";
+import { DRAFT_STATUS, LEGAL, LEGAL_HASH, LEGAL_VERSION, type LegalDoc, SUMMARY_NOTE, UPDATED, lp } from "./legalText";
 
-const LANGS: readonly [Lang, string][] = [["en", "English (reference)"], ["te", "Telugu (AI-written draft, needs a human translator)"], ["hi", "Hindi (AI-written draft, needs a human translator)"]];
+const SUMMARIES: readonly [Lang, string][] = [["te", "Telugu summary (AI-written, needs a native speaker's review)"], ["hi", "Hindi summary (AI-written, needs a native speaker's review)"]];
 
-/** The review copy of one document in the three languages, with the review notice on top (docs only, never on screen). */
+/** The review copy of one policy: the English text, then the Telugu and Hindi summaries, with the review notice on top. */
 export function legalMarkdown(doc: LegalDoc): string {
   const t = LEGAL[doc];
   const name = lp("en", t.title);
@@ -15,23 +15,38 @@ export function legalMarkdown(doc: LegalDoc): string {
     "",
     `Version ${LEGAL_VERSION}. Source of truth: \`frontend/src/saas/legal/legalText.ts\` (this file is generated from it by \`frontend/scripts/legal-drafts.ts\`; \`legal.test.ts\` fails when it is out of date).`,
     "",
-    "**Review notice (this file only; the app shows none of it):**",
+    "**Review notice:**",
     "",
-    "* This is a plain-language draft written for the MedBridge preview. It is not legal advice and has not been reviewed by a lawyer. Counsel must review it before MedBridge is opened to real patients or to the public.",
-    "* It makes no claim that MedBridge meets any law, standard or certification. Each sentence describes how the app behaves today; counsel should check each one against the build that goes live.",
-    "* The Telugu and Hindi texts were written with AI help and must be checked by a human translator before real patient use.",
-    "* Open points for the owner and counsel: the legal name and address of the operator, a contact address for questions and complaints (the text now points people to their clinic or the person who invited them), the governing law and place of disputes, any age rule for own accounts, where data is hosted, a list of service providers, and retention periods for clinical records.",
-    "* Shown in the app at `welcome.html#terms` and `welcome.html#privacy`, linked from the landing page footer, every sign-in screen, and Profile (patient and family).",
+    "* This is a plain-language draft written by the MedBridge team with AI help. It is not legal advice and has not been reviewed by a lawyer. Counsel must review it before MedBridge is offered commercially (owner decision D4). Until then every policy page shows \"Draft under legal review\".",
+    "* It makes no claim that MedBridge meets any law, standard or certification. Each sentence about the product describes how MedBridge behaves today; counsel should check each one against the build that goes live.",
+    "* Items marked [OWNER TO FILL: ...] need details only the owner can give; items marked [COUNSEL TO CONFIRM: ...] need a legal decision. The full list is in uat-prod/ws2/POLICIES-FOR-COUNSEL.md.",
+    "* The Telugu and Hindi summaries were written with AI help and must be checked by a native speaker; the English text is the reference.",
+    `* Shown in the app at \`welcome.html${LEGAL_HASH[doc]}\`, linked from the footer of the home page, every sign-in screen and the doctor and clinic forms.`,
+    "",
+    "## English (reference)",
+    "",
+    `### ${name}`,
+    "",
+    `${lp("en", DRAFT_STATUS)}. ${lp("en", UPDATED)}`,
+    "",
+    lp("en", t.summary),
     "",
   ];
-  for (const [lang, label] of LANGS) {
-    out.push(`## ${label}`, "", `### ${lp(lang, t.title)}`, "", lp(lang, t.updated), "", lp(lang, t.intro), "", `> ${lp(lang, t.preview)}`, "");
-    for (const s of t.sections) {
-      out.push(`#### ${lp(lang, s.h)}`, "");
-      for (const p of s.p) out.push(lp(lang, p), "");
-    }
+  for (const s of t.sections) {
+    out.push(`#### ${s.h}`, "");
+    for (const p of s.p) out.push(p, "");
+  }
+  for (const [lang, label] of SUMMARIES) {
+    out.push(`## ${label}`, "", `### ${lp(lang, t.title)}`, "", `${lp(lang, DRAFT_STATUS)}. ${lp(lang, UPDATED)}`, "", lp(lang, t.summary), "", `> ${lp(lang, SUMMARY_NOTE)}`, "");
   }
   return `${out.join("\n").trimEnd()}\n`;
 }
 
-export const LEGAL_DRAFT_FILE: Readonly<Record<LegalDoc, string>> = { terms: "docs/legal/TERMS-DRAFT.md", privacy: "docs/legal/PRIVACY-DRAFT.md" };
+export const LEGAL_DRAFT_FILE: Readonly<Record<LegalDoc, string>> = {
+  terms: "docs/legal/TERMS-DRAFT.md",
+  privacy: "docs/legal/PRIVACY-DRAFT.md",
+  refund: "docs/legal/REFUND-DRAFT.md",
+  contact: "docs/legal/CONTACT-DRAFT.md",
+  grievance: "docs/legal/GRIEVANCE-DRAFT.md",
+  deletion: "docs/legal/DATA-DELETION-DRAFT.md",
+};

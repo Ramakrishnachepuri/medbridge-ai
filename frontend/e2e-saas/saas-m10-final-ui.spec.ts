@@ -197,31 +197,32 @@ test.describe("M10 final UI", () => {
     await page.getByTestId("landing-legal-terms").click();
     await expect(page.getByTestId("legal-page")).toHaveAttribute("data-doc", "terms");
     await expect(page).toHaveURL(/welcome\.html#terms$/);
-    await expect(page.getByTestId("legal-title")).toHaveText("Terms of Use");
+    await expect(page.getByTestId("legal-title")).toHaveText("Terms and Conditions"); // WS2: the six policies
     await expect(page.getByTestId("legal-title")).toBeFocused();
     await expectInView(page.getByTestId("legal-title"));
-    await expect(page).toHaveTitle("MedBridge: Terms of Use");
-    await expect(page.getByTestId("legal-section")).toHaveCount(9);
+    await expect(page).toHaveTitle("MedBridge: Terms and Conditions");
+    await expect(page.getByTestId("legal-section")).toHaveCount(13);
     await wholePage(page, "terms en", found);
-    for (const [lang, title] of [["te", "వినియోగ నిబంధనలు"], ["hi", "उपयोग की शर्तें"]] as const) {
+    for (const [lang, title] of [["te", "నిబంధనలు మరియు షరతులు"], ["hi", "नियम और शर्तें"]] as const) {
       await page.getByTestId("legal-lang").selectOption(lang);
       await expect(page.getByTestId("legal-title")).toHaveText(title);
       await wholePage(page, `terms ${lang}`, found);
     }
     await page.getByTestId("legal-lang").selectOption("en");
-    // Also read: the Privacy Notice
-    await page.getByTestId("legal-open-privacy").click();
+    // WS2: the policy page's footer carries the six links; the Privacy Policy, marked as a draft under legal review (D4)
+    await page.getByTestId("legal-footer-privacy").click();
     await expect(page).toHaveURL(/welcome\.html#privacy$/);
-    await expect(page.getByTestId("legal-title")).toHaveText("Privacy Notice");
-    await expect(page.getByTestId("legal-section")).toHaveCount(11);
-    await expect(page.getByTestId("legal-page")).not.toContainText(/draft|counsel|lawyer|AI-written|HIPAA|DPDP|ABDM|complian/i);
+    await expect(page.getByTestId("legal-title")).toHaveText("Privacy Policy");
+    await expect(page.getByTestId("legal-section")).toHaveCount(12);
+    await expect(page.getByTestId("legal-status")).toHaveText("Draft under legal review");
+    await expect(page.getByTestId("legal-page")).not.toContainText(/lawyer|AI-written|HIPAA|DPDP|ABDM|complian/i);
     await wholePage(page, "privacy en", found);
     // Back to home, then straight to an address with the hash (a link from the sign-in page)
     await page.getByTestId("legal-back").click();
     await expect(page.getByTestId("landing-title")).toBeVisible();
     await page.goto("./welcome.html#privacy");
-    await expect(page.getByTestId("legal-title")).toHaveText("Privacy Notice");
-    for (const id of ["legal-back", "legal-open-terms", "legal-lang"]) {
+    await expect(page.getByTestId("legal-title")).toHaveText("Privacy Policy");
+    for (const id of ["legal-back", "legal-footer-terms", "legal-lang"]) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box!.height, id).toBeGreaterThanOrEqual(44);
     }
@@ -236,17 +237,17 @@ test.describe("M10 final UI", () => {
     await expect(page.getByTestId("pa-profile")).toBeVisible();
     await page.getByTestId("pa-profile-terms").click();
     await expect(page.getByTestId("pa-legal-terms")).toBeVisible();
-    await expect(page.getByTestId("page-title")).toHaveText("Terms of Use");
+    await expect(page.getByTestId("page-title")).toHaveText("Terms and Conditions");
     await expect(page.getByTestId("page-title")).toBeFocused();
     await expect(page.getByTestId("legal-terms")).toContainText("not an emergency service");
     await page.getByTestId("legal-open-privacy").click();
-    await expect(page.getByTestId("page-title")).toHaveText("Privacy Notice");
+    await expect(page.getByTestId("page-title")).toHaveText("Privacy Policy");
     await page.getByTestId("pa-back").click();
     await expect(page.getByTestId("pa-profile")).toBeVisible();
     await page.getByTestId("pa-profile-privacy-notice").click();
     await expect(page.getByTestId("pa-legal-privacy")).toContainText("not sent to any AI service");
     await page.getByTestId("pa-lang").selectOption("hi");
-    await expect(page.getByTestId("page-title")).toHaveText("निजता सूचना");
+    await expect(page.getByTestId("page-title")).toHaveText("गोपनीयता नीति");
     await page.getByTestId("pa-lang").selectOption("en");
     // family
     await page.goto("./#/w/family");
@@ -353,6 +354,6 @@ test.describe("sign-in screens link the Terms and the Privacy Notice", () => {
     await expect(page.getByTestId("signin-legal-privacy")).toHaveAttribute("href", "/welcome.html#privacy");
     for (const id of ["signin-legal-terms", "signin-legal-privacy"]) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId("signin-legal-terms").click();
-    await expect(page.getByTestId("legal-title")).toHaveText("Terms of Use");
+    await expect(page.getByTestId("legal-title")).toHaveText("Terms and Conditions"); // WS2: the six policies
   });
 });

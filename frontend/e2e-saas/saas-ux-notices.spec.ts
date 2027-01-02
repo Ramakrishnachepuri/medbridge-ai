@@ -14,10 +14,12 @@ const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`
 test.use({ baseURL: DEMO });
 
 type Lang = "en" | "te" | "hi";
+// WS2 (owner UAT 2026-12-31, N1.4): the one concise safety line (src/saas/safety/safetyText.ts) replaced
+// "Educational only, not medical advice"; it is still shown once per screen, in the same places
 const EDU: Record<Lang, string> = {
-  en: "Educational only, not medical advice.",
-  te: "ఇది అవగాహన కోసం మాత్రమే, వైద్య సలహా కాదు.",
-  hi: "यह केवल जानकारी के लिए है, डॉक्टर की सलाह नहीं।",
+  en: "MedBridge explains health information and does not replace a doctor.",
+  te: "MedBridge ఆరోగ్య సమాచారాన్ని వివరిస్తుంది, డాక్టర్‌కు బదులు కాదు.",
+  hi: "MedBridge स्वास्थ्य जानकारी समझाता है, डॉक्टर की जगह नहीं लेता।",
 };
 const NOT_SUBSTITUTE: Record<Lang, string> = {
   en: "Not a substitute for a doctor's advice.",
