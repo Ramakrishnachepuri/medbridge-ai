@@ -1,0 +1,78 @@
+{
+ "image": "fi-path-us-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 92,
+ "text": "SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\n\nSURGICAL PATHOLOGY REPORT PL. discuss\n\nPatient: DOE, SAMPLE Accession: 526-0788\n\nSpecimen: Skin, left forearm, shave biopsy\n\nFinal Diagnosis:\n\nBasal cell carcinoma, nodular type, peripheral margin involved.\n\nMicroscopic Description:\n\nNests of basaloid cells with peripheral palisading.\n\nElectronically signed by Sample Pathologist, MD\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient =)\n",
+ "numberLineConfidence": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   91
+  ],
+  [
+   "Patient: DOE, SAMPLE Accession: 526-0788\n\n",
+   37
+  ]
+ ],
+ "numberWords": [
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE Accession: 526-0788\n\n",
+   [
+    [
+     "526-0788",
+     37
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "SAMPLE MEDICAL CENTER PATHOLOGY (SYNTHETIC)\n",
+   96
+  ],
+  [
+   "SURGICAL PATHOLOGY REPORT PL. discuss\n\n",
+   92
+  ],
+  [
+   "Specimen: Skin, left forearm, shave biopsy\n\n",
+   95
+  ],
+  [
+   "Final Diagnosis:\n\n",
+   95
+  ],
+  [
+   "Basal cell carcinoma, nodular type, peripheral margin involved.\n\n",
+   95
+  ],
+  [
+   "Microscopic Description:\n\n",
+   92
+  ],
+  [
+   "Nests of basaloid cells with peripheral palisading.\n\n",
+   93
+  ],
+  [
+   "Electronically signed by Sample Pathologist, MD\n\n",
+   95
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient =)\n",
+   94
+  ]
+ ]
+}

@@ -1,0 +1,173 @@
+{
+ "image": "fi-ecg-ge-01-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 86,
+ "text": "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n24x7 Helpline 1800-000-0000 | www.example.invalid\nID: 000001 Name: SAMPLE PERSON 39yrs Female PL. discuss\nVent. rate 64 BPM\nPR interval 168 ms\nQRS duration 90 ms\nQT/QTcB 400/412 ms\nP-RT axes 4855 36\nNormal sinus rhythm\nNormal ECG\nReferred by: Dr. D. Example Unconfirmed\n25mm/s 10 mm/mV 150 Hz\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient TN\n\nYNTHET)C\n/\nrd\n",
+ "numberLineConfidence": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n",
+   96
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "ID: 000001 Name: SAMPLE PERSON 39yrs Female PL. discuss\n",
+   82
+  ],
+  [
+   "Vent. rate 64 BPM\n",
+   86
+  ],
+  [
+   "PR interval 168 ms\n",
+   84
+  ],
+  [
+   "QRS duration 90 ms\n",
+   92
+  ],
+  [
+   "QT/QTcB 400/412 ms\n",
+   96
+  ],
+  [
+   "P-RT axes 4855 36\n",
+   61
+  ],
+  [
+   "25mm/s 10 mm/mV 150 Hz\n",
+   77
+  ]
+ ],
+ "numberWords": [
+  [
+   "GE MAC-STYLE RESTING 12 LEAD ECG (SYNTHETIC)\n\n",
+   [
+    [
+     "12",
+     96
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     91
+    ]
+   ]
+  ],
+  [
+   "ID: 000001 Name: SAMPLE PERSON 39yrs Female PL. discuss\n",
+   [
+    [
+     "000001",
+     88
+    ],
+    [
+     "39yrs",
+     82
+    ]
+   ]
+  ],
+  [
+   "Vent. rate 64 BPM\n",
+   [
+    [
+     "64",
+     86
+    ]
+   ]
+  ],
+  [
+   "PR interval 168 ms\n",
+   [
+    [
+     "168",
+     84
+    ]
+   ]
+  ],
+  [
+   "QRS duration 90 ms\n",
+   [
+    [
+     "90",
+     92
+    ]
+   ]
+  ],
+  [
+   "QT/QTcB 400/412 ms\n",
+   [
+    [
+     "400/412",
+     96
+    ]
+   ]
+  ],
+  [
+   "P-RT axes 4855 36\n",
+   [
+    [
+     "4855",
+     61
+    ],
+    [
+     "36",
+     96
+    ]
+   ]
+  ],
+  [
+   "25mm/s 10 mm/mV 150 Hz\n",
+   [
+    [
+     "25mm/s",
+     88
+    ],
+    [
+     "10",
+     77
+    ],
+    [
+     "150",
+     93
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Normal sinus rhythm\n",
+   95
+  ],
+  [
+   "Normal ECG\n",
+   96
+  ],
+  [
+   "Referred by: Dr. D. Example Unconfirmed\n",
+   94
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient TN\n\n",
+   92
+  ],
+  [
+   "YNTHET)C\n",
+   44
+  ],
+  [
+   "rd\n",
+   34
+  ]
+ ]
+}

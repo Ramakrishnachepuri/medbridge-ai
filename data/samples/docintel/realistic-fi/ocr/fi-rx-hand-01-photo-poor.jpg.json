@@ -1,0 +1,75 @@
+{
+ "image": "fi-rx-hand-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 45,
+ "text": "O or V- ETP oe, a pe - )\naT an Se ER a od\nRx\nTab etformi® 500 M9 1-0-1\nead mg 1-0-0\nReview 3 months\nemo vented datas not @ real patient\n",
+ "numberLineConfidence": [
+  [
+   "Tab etformi® 500 M9 1-0-1\n",
+   45
+  ],
+  [
+   "ead mg 1-0-0\n",
+   86
+  ],
+  [
+   "Review 3 months\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "Tab etformi® 500 M9 1-0-1\n",
+   [
+    [
+     "500",
+     88
+    ],
+    [
+     "M9",
+     45
+    ],
+    [
+     "1-0-1",
+     95
+    ]
+   ]
+  ],
+  [
+   "ead mg 1-0-0\n",
+   [
+    [
+     "1-0-0",
+     86
+    ]
+   ]
+  ],
+  [
+   "Review 3 months\n",
+   [
+    [
+     "3",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O or V- ETP oe, a pe - )\n",
+   6
+  ],
+  [
+   "aT an Se ER a od\n",
+   16
+  ],
+  [
+   "Rx\n",
+   69
+  ],
+  [
+   "emo vented datas not @ real patient\n",
+   59
+  ]
+ ]
+}

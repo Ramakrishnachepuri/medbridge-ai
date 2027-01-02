@@ -1,0 +1,79 @@
+{
+ "image": "fi-dis-in-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 35,
+ "text": "O SAMp AUTISPEC ay HOSP, (Nagy SYNTH Tic)\nCHARGE Stig SEH « rey\nNoe: Sapte ASWSer: sary Yo 2071120 Hd: Maing\nAdi; go” 2026 O0te of Opp 12/206\nEO 1 rg M0 (Gorrie ol\n(= A \\\n“i\n",
+ "numberLineConfidence": [
+  [
+   "Noe: Sapte ASWSer: sary Yo 2071120 Hd: Maing\n",
+   41
+  ],
+  [
+   "Adi; go” 2026 O0te of Opp 12/206\n",
+   0
+  ],
+  [
+   "EO 1 rg M0 (Gorrie ol\n",
+   22
+  ]
+ ],
+ "numberWords": [
+  [
+   "Noe: Sapte ASWSer: sary Yo 2071120 Hd: Maing\n",
+   [
+    [
+     "2071120",
+     41
+    ]
+   ]
+  ],
+  [
+   "Adi; go” 2026 O0te of Opp 12/206\n",
+   [
+    [
+     "2026",
+     90
+    ],
+    [
+     "O0te",
+     0
+    ],
+    [
+     "12/206",
+     29
+    ]
+   ]
+  ],
+  [
+   "EO 1 rg M0 (Gorrie ol\n",
+   [
+    [
+     "1",
+     22
+    ],
+    [
+     "M0",
+     41
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "O SAMp AUTISPEC ay HOSP, (Nagy SYNTH Tic)\n",
+   26
+  ],
+  [
+   "CHARGE Stig SEH « rey\n",
+   26
+  ],
+  [
+   "(= A \\\n",
+   61
+  ],
+  [
+   "“i\n",
+   22
+  ]
+ ]
+}

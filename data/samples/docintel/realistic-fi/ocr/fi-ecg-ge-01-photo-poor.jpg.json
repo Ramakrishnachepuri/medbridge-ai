@@ -1,0 +1,50 @@
+{
+ "image": "fi-ecg-ge-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 38,
+ "text": "fe) SE Mac.sry, L STING 12 160 Ec YNTHe,\neR Ee,\n» 39, bia Biscy gq\nVl\n|\n",
+ "numberLineConfidence": [
+  [
+   "fe) SE Mac.sry, L STING 12 160 Ec YNTHe,\n",
+   40
+  ],
+  [
+   "» 39, bia Biscy gq\n",
+   80
+  ]
+ ],
+ "numberWords": [
+  [
+   "fe) SE Mac.sry, L STING 12 160 Ec YNTHe,\n",
+   [
+    [
+     "12",
+     69
+    ],
+    [
+     "160",
+     40
+    ]
+   ]
+  ],
+  [
+   "» 39, bia Biscy gq\n",
+   [
+    [
+     "39,",
+     80
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "eR Ee,\n",
+   0
+  ],
+  [
+   "Vl\n",
+   15
+  ]
+ ]
+}

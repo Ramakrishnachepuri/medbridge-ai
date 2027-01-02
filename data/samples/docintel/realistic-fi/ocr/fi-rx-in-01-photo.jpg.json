@@ -1,0 +1,159 @@
+{
+ "image": "fi-rx-in-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 61,
+ "text": "O pr. U- example’ MBBS , MD Regd: No. 00000 (sY NTHETICO)\nECHL BENGALURU Seer ~ review\n\nName: sample person Age: 33 pate: 10/12/2026\n\npiagnosis: Ate gastroenteritis\n\nRx\n\n1. Tab Ondansetro? amg 1-0-1 x3 days pefore food\n\n2. Cap Racecadotri! 100 mg 111% 3 days\n\n3. Tab pantoprazol® 40 mg 1:00 pefore food X 5 days\n\nadvice: ORS 20 every loose 3%\" aeview if blood i stool.\n\nsignature\n\neo, data, not 2 real patient\n",
+ "numberLineConfidence": [
+  [
+   "O pr. U- example’ MBBS , MD Regd: No. 00000 (sY NTHETICO)\n",
+   96
+  ],
+  [
+   "Name: sample person Age: 33 pate: 10/12/2026\n\n",
+   77
+  ],
+  [
+   "1. Tab Ondansetro? amg 1-0-1 x3 days pefore food\n\n",
+   0
+  ],
+  [
+   "2. Cap Racecadotri! 100 mg 111% 3 days\n\n",
+   0
+  ],
+  [
+   "3. Tab pantoprazol® 40 mg 1:00 pefore food X 5 days\n\n",
+   10
+  ],
+  [
+   "advice: ORS 20 every loose 3%\" aeview if blood i stool.\n\n",
+   0
+  ],
+  [
+   "eo, data, not 2 real patient\n",
+   68
+  ]
+ ],
+ "numberWords": [
+  [
+   "O pr. U- example’ MBBS , MD Regd: No. 00000 (sY NTHETICO)\n",
+   [
+    [
+     "00000",
+     96
+    ]
+   ]
+  ],
+  [
+   "Name: sample person Age: 33 pate: 10/12/2026\n\n",
+   [
+    [
+     "33",
+     95
+    ],
+    [
+     "10/12/2026",
+     77
+    ]
+   ]
+  ],
+  [
+   "1. Tab Ondansetro? amg 1-0-1 x3 days pefore food\n\n",
+   [
+    [
+     "1.",
+     79
+    ],
+    [
+     "1-0-1",
+     0
+    ],
+    [
+     "x3",
+     0
+    ]
+   ]
+  ],
+  [
+   "2. Cap Racecadotri! 100 mg 111% 3 days\n\n",
+   [
+    [
+     "2.",
+     0
+    ],
+    [
+     "100",
+     92
+    ],
+    [
+     "111%",
+     46
+    ],
+    [
+     "3",
+     90
+    ]
+   ]
+  ],
+  [
+   "3. Tab pantoprazol® 40 mg 1:00 pefore food X 5 days\n\n",
+   [
+    [
+     "3.",
+     10
+    ],
+    [
+     "40",
+     92
+    ],
+    [
+     "1:00",
+     71
+    ],
+    [
+     "5",
+     91
+    ]
+   ]
+  ],
+  [
+   "advice: ORS 20 every loose 3%\" aeview if blood i stool.\n\n",
+   [
+    [
+     "20",
+     0
+    ],
+    [
+     "3%\"",
+     16
+    ]
+   ]
+  ],
+  [
+   "eo, data, not 2 real patient\n",
+   [
+    [
+     "2",
+     68
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "ECHL BENGALURU Seer ~ review\n\n",
+   10
+  ],
+  [
+   "piagnosis: Ate gastroenteritis\n\n",
+   25
+  ],
+  [
+   "Rx\n\n",
+   89
+  ],
+  [
+   "signature\n\n",
+   93
+  ]
+ ]
+}

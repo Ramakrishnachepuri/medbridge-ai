@@ -1,0 +1,217 @@
+{
+ "image": "fi-ecg-ge-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 41,
+ "text": "Q GE MAC-sTy ¢ RESTING 12 LEAD Ecc (SYNTHET(, f\n= 4\n12: 00000; Nam: sappy £ PeRson 2s ale Seer . Teviery\nWent rag, 104 gray\nPR intoryyy 150 my\nORS uray, 102 my\norg 10447 pny\nPRT drag 6020 79\nSs tac yang\nty\nmcm CUTE su 72\nAbriorne cg\nMetered by: oy, 5, Exam Uncantimeg\nI my 150 1p\nSTTHENC py gy a nl TT SH 2\nEEA ~ VERIFIED\n/\n/\n9 rd\na\n",
+ "numberLineConfidence": [
+  [
+   "Q GE MAC-sTy ¢ RESTING 12 LEAD Ecc (SYNTHET(, f\n",
+   96
+  ],
+  [
+   "= 4\n",
+   34
+  ],
+  [
+   "12: 00000; Nam: sappy £ PeRson 2s ale Seer . Teviery\n",
+   10
+  ],
+  [
+   "Went rag, 104 gray\n",
+   92
+  ],
+  [
+   "PR intoryyy 150 my\n",
+   64
+  ],
+  [
+   "ORS uray, 102 my\n",
+   78
+  ],
+  [
+   "org 10447 pny\n",
+   45
+  ],
+  [
+   "PRT drag 6020 79\n",
+   47
+  ],
+  [
+   "mcm CUTE su 72\n",
+   34
+  ],
+  [
+   "Metered by: oy, 5, Exam Uncantimeg\n",
+   37
+  ],
+  [
+   "I my 150 1p\n",
+   56
+  ],
+  [
+   "STTHENC py gy a nl TT SH 2\n",
+   38
+  ],
+  [
+   "9 rd\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "Q GE MAC-sTy ¢ RESTING 12 LEAD Ecc (SYNTHET(, f\n",
+   [
+    [
+     "12",
+     96
+    ]
+   ]
+  ],
+  [
+   "= 4\n",
+   [
+    [
+     "4",
+     34
+    ]
+   ]
+  ],
+  [
+   "12: 00000; Nam: sappy £ PeRson 2s ale Seer . Teviery\n",
+   [
+    [
+     "12:",
+     61
+    ],
+    [
+     "00000;",
+     77
+    ],
+    [
+     "2s",
+     10
+    ]
+   ]
+  ],
+  [
+   "Went rag, 104 gray\n",
+   [
+    [
+     "104",
+     92
+    ]
+   ]
+  ],
+  [
+   "PR intoryyy 150 my\n",
+   [
+    [
+     "150",
+     64
+    ]
+   ]
+  ],
+  [
+   "ORS uray, 102 my\n",
+   [
+    [
+     "102",
+     78
+    ]
+   ]
+  ],
+  [
+   "org 10447 pny\n",
+   [
+    [
+     "10447",
+     45
+    ]
+   ]
+  ],
+  [
+   "PRT drag 6020 79\n",
+   [
+    [
+     "6020",
+     47
+    ],
+    [
+     "79",
+     66
+    ]
+   ]
+  ],
+  [
+   "mcm CUTE su 72\n",
+   [
+    [
+     "72",
+     34
+    ]
+   ]
+  ],
+  [
+   "Metered by: oy, 5, Exam Uncantimeg\n",
+   [
+    [
+     "5,",
+     37
+    ]
+   ]
+  ],
+  [
+   "I my 150 1p\n",
+   [
+    [
+     "150",
+     86
+    ],
+    [
+     "1p",
+     56
+    ]
+   ]
+  ],
+  [
+   "STTHENC py gy a nl TT SH 2\n",
+   [
+    [
+     "2",
+     38
+    ]
+   ]
+  ],
+  [
+   "9 rd\n",
+   [
+    [
+     "9",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Ss tac yang\n",
+   32
+  ],
+  [
+   "ty\n",
+   41
+  ],
+  [
+   "Abriorne cg\n",
+   15
+  ],
+  [
+   "EEA ~ VERIFIED\n",
+   44
+  ],
+  [
+   "a\n",
+   9
+  ]
+ ]
+}

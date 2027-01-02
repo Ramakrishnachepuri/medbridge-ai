@@ -1,0 +1,219 @@
+{
+ "image": "fi-lab-us-03-scan.png",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 92,
+ "text": "SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000\n24x7 Helpline 1800-000-0000 | www.example.invalid\n\nPatient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 Seen - review\n\nOrdering Physician: Sample Doctor, MD Reported: 12/10/2026\n\nTest Name In Range Out Of Range Reference Range Lab\n\nGLUCOSE 78 65-99 mg/dL 01\n\nSODIUM 255 H 135-146 mmol/L 01\n\nPOTASSIUM 581 3.5-5.3 mmol/L 01\n\nCREATININE 1.06 0.60-1.29 mg/dL 01\n\nALT 6L 9-46 U/L 01\n\nTSH 2.65 0.40-4.50 mIU/L EN\n\nPerforming Laboratory 01: Sample Reference Lab, 123 Example Way\n\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+ "numberLineConfidence": [
+  [
+   "SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000\n",
+   64
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   90
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 Seen - review\n\n",
+   95
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n\n",
+   95
+  ],
+  [
+   "GLUCOSE 78 65-99 mg/dL 01\n\n",
+   92
+  ],
+  [
+   "SODIUM 255 H 135-146 mmol/L 01\n\n",
+   86
+  ],
+  [
+   "POTASSIUM 581 3.5-5.3 mmol/L 01\n\n",
+   79
+  ],
+  [
+   "CREATININE 1.06 0.60-1.29 mg/dL 01\n\n",
+   90
+  ],
+  [
+   "ALT 6L 9-46 U/L 01\n\n",
+   75
+  ],
+  [
+   "TSH 2.65 0.40-4.50 mIU/L EN\n\n",
+   91
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D000\n",
+   [
+    [
+     "00D000",
+     64
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     90
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 Seen - review\n\n",
+   [
+    [
+     "01/01/1975",
+     95
+    ],
+    [
+     "12/09/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n\n",
+   [
+    [
+     "12/10/2026",
+     95
+    ]
+   ]
+  ],
+  [
+   "GLUCOSE 78 65-99 mg/dL 01\n\n",
+   [
+    [
+     "78",
+     96
+    ],
+    [
+     "65-99",
+     95
+    ],
+    [
+     "01",
+     92
+    ]
+   ]
+  ],
+  [
+   "SODIUM 255 H 135-146 mmol/L 01\n\n",
+   [
+    [
+     "255",
+     86
+    ],
+    [
+     "135-146",
+     96
+    ],
+    [
+     "01",
+     95
+    ]
+   ]
+  ],
+  [
+   "POTASSIUM 581 3.5-5.3 mmol/L 01\n\n",
+   [
+    [
+     "581",
+     79
+    ],
+    [
+     "3.5-5.3",
+     92
+    ],
+    [
+     "01",
+     91
+    ]
+   ]
+  ],
+  [
+   "CREATININE 1.06 0.60-1.29 mg/dL 01\n\n",
+   [
+    [
+     "1.06",
+     96
+    ],
+    [
+     "0.60-1.29",
+     90
+    ],
+    [
+     "01",
+     92
+    ]
+   ]
+  ],
+  [
+   "ALT 6L 9-46 U/L 01\n\n",
+   [
+    [
+     "6L",
+     75
+    ],
+    [
+     "9-46",
+     96
+    ],
+    [
+     "01",
+     91
+    ]
+   ]
+  ],
+  [
+   "TSH 2.65 0.40-4.50 mIU/L EN\n\n",
+   [
+    [
+     "2.65",
+     96
+    ],
+    [
+     "0.40-4.50",
+     91
+    ]
+   ]
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n\n",
+   [
+    [
+     "01:",
+     96
+    ],
+    [
+     "123",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Test Name In Range Out Of Range Reference Range Lab\n\n",
+   96
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient\n",
+   95
+  ]
+ ]
+}

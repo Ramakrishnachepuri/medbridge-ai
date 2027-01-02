@@ -1,0 +1,154 @@
+{
+ "image": "fi-ecg-ph-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 77,
+ "text": "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n24x7 Helpline 1800-000-0000 | www.example.invalid\nPatient: SAMPLE, TEST Age: 67 Gender: Male ~~ Room: 4B K .\nRate 58 PR 210 QRSD 96 QT 420 Qk 413\n~AXIS- P55 QRS20 T40\nSinus rhythm\nFirst degree AV block\nBorderline ECG\nQTc calculated with Bazett formula\nTechnician: S. Example Requested by: Dr. E. Example —\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient / rr \\\n¢ <0\\\nTINA TN | [ _a\\F\\EY)\n\\ JER |\n\\ /\n",
+ "numberLineConfidence": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   91
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   91
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male ~~ Room: 4B K .\n",
+   61
+  ],
+  [
+   "Rate 58 PR 210 QRSD 96 QT 420 Qk 413\n",
+   87
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   72
+  ],
+  [
+   "¢ <0\\\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)\n",
+   [
+    [
+     "12-LEAD",
+     91
+    ]
+   ]
+  ],
+  [
+   "24x7 Helpline 1800-000-0000 | www.example.invalid\n",
+   [
+    [
+     "24x7",
+     91
+    ],
+    [
+     "1800-000-0000",
+     92
+    ]
+   ]
+  ],
+  [
+   "Patient: SAMPLE, TEST Age: 67 Gender: Male ~~ Room: 4B K .\n",
+   [
+    [
+     "67",
+     61
+    ],
+    [
+     "4B",
+     88
+    ]
+   ]
+  ],
+  [
+   "Rate 58 PR 210 QRSD 96 QT 420 Qk 413\n",
+   [
+    [
+     "58",
+     96
+    ],
+    [
+     "210",
+     89
+    ],
+    [
+     "96",
+     92
+    ],
+    [
+     "420",
+     87
+    ],
+    [
+     "413",
+     91
+    ]
+   ]
+  ],
+  [
+   "~AXIS- P55 QRS20 T40\n",
+   [
+    [
+     "P55",
+     76
+    ],
+    [
+     "QRS20",
+     72
+    ],
+    [
+     "T40",
+     77
+    ]
+   ]
+  ],
+  [
+   "¢ <0\\\n",
+   [
+    [
+     "<0\\",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "Sinus rhythm\n",
+   96
+  ],
+  [
+   "First degree AV block\n",
+   95
+  ],
+  [
+   "Borderline ECG\n",
+   96
+  ],
+  [
+   "QTc calculated with Bazett formula\n",
+   93
+  ],
+  [
+   "Technician: S. Example Requested by: Dr. E. Example —\n",
+   81
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient / rr \\\n",
+   81
+  ],
+  [
+   "TINA TN | [ _a\\F\\EY)\n",
+   41
+  ],
+  [
+   "\\ JER |\n",
+   72
+  ]
+ ]
+}

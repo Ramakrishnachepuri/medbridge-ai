@@ -1,0 +1,33 @@
+{
+ "image": "fi-pft-us-01-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "O NERS wEDICAY ceNTER umn cone Lp8ORRT «\n~~ r \"\nA os\n",
+ "numberLineConfidence": [
+  [
+   "O NERS wEDICAY ceNTER umn cone Lp8ORRT «\n",
+   0
+  ]
+ ],
+ "numberWords": [
+  [
+   "O NERS wEDICAY ceNTER umn cone Lp8ORRT «\n",
+   [
+    [
+     "Lp8ORRT",
+     0
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "~~ r \"\n",
+   31
+  ],
+  [
+   "A os\n",
+   35
+  ]
+ ]
+}

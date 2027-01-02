@@ -1,0 +1,269 @@
+{
+ "image": "fi-lab-us-01-photo.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 66,
+ "text": "rr CT uu fe a b= = b - = aan\n~~ ee fr a = > ie oe ey\n7 \\ c ADI E REEER rs A SYN\" ) 1A\n~ (() SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D00O!\n: PBN yin... BN\n\\_/ 26x? Helpine 1800-00000 | www.example.invalid\nElsi) BONE EES I ) ) 3 _ i\nPatient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 een - review\nOrdering Physician: Sample Doctor, MD Reported: 12/10/2026\nTest Name InRange Out Of Range Reference Range Lab\nGLUCOSE 92 65-99 mg/dL 01\nSODIUM 142 135-146 mmol/L 01\nPOTASSIUM 271 3.5-5.3 mmol/L 01\nCREATININE 1.27 0.60-1.29 mg/dL 01\nALT 44 9-46 U/L 01\nTSH 477TH 0.40-4.50 mIU/L EN\nPerforming Laboratory 01: Sample Reference Lab, 123 Example Way\nSYNTHETIC TEST DOCUMENT - invented data, not a real patient —\n/\nNC\nNoe\n",
+ "numberLineConfidence": [
+  [
+   "7 \\ c ADI E REEER rs A SYN\" ) 1A\n",
+   46
+  ],
+  [
+   "~ (() SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D00O!\n",
+   47
+  ],
+  [
+   "\\_/ 26x? Helpine 1800-00000 | www.example.invalid\n",
+   0
+  ],
+  [
+   "Elsi) BONE EES I ) ) 3 _ i\n",
+   45
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 een - review\n",
+   96
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n",
+   96
+  ],
+  [
+   "GLUCOSE 92 65-99 mg/dL 01\n",
+   84
+  ],
+  [
+   "SODIUM 142 135-146 mmol/L 01\n",
+   91
+  ],
+  [
+   "POTASSIUM 271 3.5-5.3 mmol/L 01\n",
+   92
+  ],
+  [
+   "CREATININE 1.27 0.60-1.29 mg/dL 01\n",
+   89
+  ],
+  [
+   "ALT 44 9-46 U/L 01\n",
+   70
+  ],
+  [
+   "TSH 477TH 0.40-4.50 mIU/L EN\n",
+   0
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n",
+   96
+  ]
+ ],
+ "numberWords": [
+  [
+   "7 \\ c ADI E REEER rs A SYN\" ) 1A\n",
+   [
+    [
+     "7",
+     48
+    ],
+    [
+     "1A",
+     46
+    ]
+   ]
+  ],
+  [
+   "~ (() SAMPLE REFERENCE LABORATORIES (SYNTHETIC) CLIA 00D00O!\n",
+   [
+    [
+     "00D00O!",
+     47
+    ]
+   ]
+  ],
+  [
+   "\\_/ 26x? Helpine 1800-00000 | www.example.invalid\n",
+   [
+    [
+     "26x?",
+     0
+    ],
+    [
+     "1800-00000",
+     2
+    ]
+   ]
+  ],
+  [
+   "Elsi) BONE EES I ) ) 3 _ i\n",
+   [
+    [
+     "3",
+     45
+    ]
+   ]
+  ],
+  [
+   "Patient: DOE, SAMPLE DOB: 01/01/1975 Collected: 12/09/2026 een - review\n",
+   [
+    [
+     "01/01/1975",
+     96
+    ],
+    [
+     "12/09/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "Ordering Physician: Sample Doctor, MD Reported: 12/10/2026\n",
+   [
+    [
+     "12/10/2026",
+     96
+    ]
+   ]
+  ],
+  [
+   "GLUCOSE 92 65-99 mg/dL 01\n",
+   [
+    [
+     "92",
+     93
+    ],
+    [
+     "65-99",
+     96
+    ],
+    [
+     "01",
+     84
+    ]
+   ]
+  ],
+  [
+   "SODIUM 142 135-146 mmol/L 01\n",
+   [
+    [
+     "142",
+     95
+    ],
+    [
+     "135-146",
+     96
+    ],
+    [
+     "01",
+     91
+    ]
+   ]
+  ],
+  [
+   "POTASSIUM 271 3.5-5.3 mmol/L 01\n",
+   [
+    [
+     "271",
+     92
+    ],
+    [
+     "3.5-5.3",
+     92
+    ],
+    [
+     "01",
+     94
+    ]
+   ]
+  ],
+  [
+   "CREATININE 1.27 0.60-1.29 mg/dL 01\n",
+   [
+    [
+     "1.27",
+     89
+    ],
+    [
+     "0.60-1.29",
+     92
+    ],
+    [
+     "01",
+     94
+    ]
+   ]
+  ],
+  [
+   "ALT 44 9-46 U/L 01\n",
+   [
+    [
+     "44",
+     70
+    ],
+    [
+     "9-46",
+     96
+    ],
+    [
+     "01",
+     93
+    ]
+   ]
+  ],
+  [
+   "TSH 477TH 0.40-4.50 mIU/L EN\n",
+   [
+    [
+     "477TH",
+     0
+    ],
+    [
+     "0.40-4.50",
+     92
+    ]
+   ]
+  ],
+  [
+   "Performing Laboratory 01: Sample Reference Lab, 123 Example Way\n",
+   [
+    [
+     "01:",
+     96
+    ],
+    [
+     "123",
+     96
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "rr CT uu fe a b= = b - = aan\n",
+   5
+  ],
+  [
+   "~~ ee fr a = > ie oe ey\n",
+   24
+  ],
+  [
+   ": PBN yin... BN\n",
+   23
+  ],
+  [
+   "Test Name InRange Out Of Range Reference Range Lab\n",
+   91
+  ],
+  [
+   "SYNTHETIC TEST DOCUMENT - invented data, not a real patient —\n",
+   89
+  ],
+  [
+   "NC\n",
+   47
+  ],
+  [
+   "Noe\n",
+   26
+  ]
+ ]
+}

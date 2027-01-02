@@ -1,0 +1,67 @@
+{
+ "image": "fi-lab-in-02-photo-poor.jpg",
+ "engine": "tesseract.js eng rotateAuto",
+ "confidence": 31,
+ "text": "O SAMPLE ononos™E pvt 0 (NAB: pccReo SYNTH el\n267 Walphn® p00 rr\" pt\n» guro \" ac 0A000 L000 Seen” revic®\npe pon pe\n~~ A WE \\\n",
+ "numberLineConfidence": [
+  [
+   "O SAMPLE ononos™E pvt 0 (NAB: pccReo SYNTH el\n",
+   47
+  ],
+  [
+   "267 Walphn® p00 rr\" pt\n",
+   10
+  ],
+  [
+   "» guro \" ac 0A000 L000 Seen” revic®\n",
+   31
+  ]
+ ],
+ "numberWords": [
+  [
+   "O SAMPLE ononos™E pvt 0 (NAB: pccReo SYNTH el\n",
+   [
+    [
+     "0",
+     47
+    ]
+   ]
+  ],
+  [
+   "267 Walphn® p00 rr\" pt\n",
+   [
+    [
+     "267",
+     17
+    ],
+    [
+     "p00",
+     10
+    ]
+   ]
+  ],
+  [
+   "» guro \" ac 0A000 L000 Seen” revic®\n",
+   [
+    [
+     "0A000",
+     45
+    ],
+    [
+     "L000",
+     31
+    ]
+   ]
+  ]
+ ],
+ "textLineConfidence": [
+  [
+   "pe pon pe\n",
+   29
+  ],
+  [
+   "~~ A WE \\\n",
+   36
+  ]
+ ]
+}
