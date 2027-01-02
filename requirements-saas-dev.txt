@@ -24,3 +24,5 @@ argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 cffi==2.1.1
 pycparser==3.12
+# IANA time zone data for zoneinfo (Apache-2.0, pure Python, free). Same pin as requirements-saas.txt.
+tzdata==2026.6
