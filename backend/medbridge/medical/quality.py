@@ -577,6 +577,8 @@ def repeated_values(a: dict) -> list[str]:
         if f in ("a2_what_it_says", "a5_measurements", "a14_comparison", "cannot_determine"):
             continue
         txt = txt.replace(_24H[lang], " ").replace(_2W[lang], " ")
+        # WS4 4.6 (held-out adapter error): a date is not a restated value ("dated 2026-04-15" against a count of 15)
+        txt = re.sub(r"(?<!\d)\d{4}-\d{1,2}-\d{1,2}(?!\d)|(?<!\d)\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}(?!\d)", " ", txt)
         for v in vals:
             if re.search(rf"(?<![\d.]){re.escape(v)}(?![\d])", txt):
                 hits.append(f"{f}:{v}")

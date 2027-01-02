@@ -88,3 +88,28 @@ def test_a_negated_red_flag_or_an_ordinary_finding_on_an_unrecognised_document_i
     for f in ("No cord compression is seen.", "Mild disc bulge at T7-T8."):
         a = analyze_report([SCAN.format(finding=f)])
         assert a.type.type == "other" and a.triage.urgency != "emergency" and not a.triage.red_flags
+
+
+# the adapter error: a unitless count equal to the day of the report date was taken as a value restated in answer 1
+HOLTER = (
+    "Kaveri Heart Centre\nSYNTHETIC TEST DOCUMENT - NOT A REAL PERSON OR REAL RESULT\nHolter monitor report\n"
+    "Patient Name: Test Person TP-HQ21    Age: 58 years    Sex: Male\nReport Date: 2026-09-21    Sample ID: SYN-900021\n\n"
+    "Recording duration: 24 hours\nMinimum heart rate: 52 bpm\nAverage heart rate: 71 bpm\nMaximum heart rate: 131 bpm\n"
+    "Supraventricular ectopic beats (SVE): 21\n\nConclusion\nSinus rhythm throughout. No pauses recorded.\n\nReported by: Dr. Synthetic Iyer\n"
+)
+
+
+def test_a_count_equal_to_the_report_dates_day_is_not_a_restated_value():
+    from medbridge.medical.quality import repeated_values
+
+    a = analyze_report([HOLTER])
+    assert a.answers is not None and repeated_values(a.answers) == []
+    assert not any("value repeated" in i for i in a.issues)
+
+
+def test_a_value_with_its_unit_restated_outside_answer_5_is_still_found():
+    from medbridge.medical.quality import repeated_values
+
+    a = analyze_report([HOLTER])
+    b = {**a.answers, "a1_what_report": {**a.answers["a1_what_report"], "text": a.answers["a1_what_report"]["text"] + " The top rate was 131 bpm."}}
+    assert repeated_values(b) == ["a1_what_report:131 bpm"]
